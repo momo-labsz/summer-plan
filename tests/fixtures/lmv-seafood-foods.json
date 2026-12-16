@@ -1,0 +1,863 @@
+{
+ "source": "Livsmedelsverket (Swedish Food Agency), Livsmedelsdatabasen, open API dataportal.livsmedelsverket.se, fetched 2026-12-16",
+ "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+ "selection": "Every food whose main group (Huvudgrupp) or EuroFIR group (LanguaL facet A) is a fish or shellfish group, except frog legs (an amphibian, not fish, crustacean or mollusc). Used to test that the seafood check blocks every one of them.",
+ "foods": [
+  {
+   "nummer": 258,
+   "namn": "Laxpudding"
+  },
+  {
+   "nummer": 259,
+   "namn": "Sillpudding"
+  },
+  {
+   "nummer": 770,
+   "namn": "Vol-au-vent m. räkstuvning"
+  },
+  {
+   "nummer": 776,
+   "namn": "Fiskburgare m. bröd tillbehör"
+  },
+  {
+   "nummer": 1200,
+   "namn": "Braxen rå"
+  },
+  {
+   "nummer": 1201,
+   "namn": "Regnbågslax rå"
+  },
+  {
+   "nummer": 1202,
+   "namn": "Sej rå"
+  },
+  {
+   "nummer": 1203,
+   "namn": "Hälleflundra vild rå"
+  },
+  {
+   "nummer": 1236,
+   "namn": "Torsksufflé"
+  },
+  {
+   "nummer": 1237,
+   "namn": "Kolja rå"
+  },
+  {
+   "nummer": 1238,
+   "namn": "Kummel rå"
+  },
+  {
+   "nummer": 1240,
+   "namn": "Siklöja rå"
+  },
+  {
+   "nummer": 1241,
+   "namn": "Sill rå"
+  },
+  {
+   "nummer": 1242,
+   "namn": "Flundra rå"
+  },
+  {
+   "nummer": 1243,
+   "namn": "Strömming rå"
+  },
+  {
+   "nummer": 1244,
+   "namn": "Röding rå"
+  },
+  {
+   "nummer": 1246,
+   "namn": "Torsk rå"
+  },
+  {
+   "nummer": 1247,
+   "namn": "Vitling rå"
+  },
+  {
+   "nummer": 1248,
+   "namn": "Ål rå"
+  },
+  {
+   "nummer": 1249,
+   "namn": "Öring odlad rå"
+  },
+  {
+   "nummer": 1250,
+   "namn": "Pinklax rå"
+  },
+  {
+   "nummer": 1251,
+   "namn": "Piggvar rå"
+  },
+  {
+   "nummer": 1252,
+   "namn": "Sik urtagen varmrökt"
+  },
+  {
+   "nummer": 1253,
+   "namn": "Abborre rå"
+  },
+  {
+   "nummer": 1255,
+   "namn": "Lax odlad Norge fjordlax rå"
+  },
+  {
+   "nummer": 1256,
+   "namn": "Öring Sverige rå"
+  },
+  {
+   "nummer": 1257,
+   "namn": "Lake rå"
+  },
+  {
+   "nummer": 1258,
+   "namn": "Rödspätta rå"
+  },
+  {
+   "nummer": 1259,
+   "namn": "Sik rå"
+  },
+  {
+   "nummer": 1260,
+   "namn": "Makrill rå"
+  },
+  {
+   "nummer": 1261,
+   "namn": "Regnbågslax odlad rå"
+  },
+  {
+   "nummer": 1262,
+   "namn": "Gädda rå"
+  },
+  {
+   "nummer": 1263,
+   "namn": "Gös rå"
+  },
+  {
+   "nummer": 1265,
+   "namn": "Ansjovis skarpsill konserv."
+  },
+  {
+   "nummer": 1266,
+   "namn": "Böckling varmrökt"
+  },
+  {
+   "nummer": 1267,
+   "namn": "Fisk torkad"
+  },
+  {
+   "nummer": 1269,
+   "namn": "Lax kallrökt"
+  },
+  {
+   "nummer": 1270,
+   "namn": "Sardeller konserv."
+  },
+  {
+   "nummer": 1271,
+   "namn": "Sardiner i olja konserv."
+  },
+  {
+   "nummer": 1272,
+   "namn": "Sardiner i tomatsås konserv."
+  },
+  {
+   "nummer": 1273,
+   "namn": "Saltsill rå"
+  },
+  {
+   "nummer": 1274,
+   "namn": "Saltströmming rå"
+  },
+  {
+   "nummer": 1275,
+   "namn": "Tonfisk i olja konserv. avrunnen"
+  },
+  {
+   "nummer": 1277,
+   "namn": "Ål varmrökt rundrökt"
+  },
+  {
+   "nummer": 1278,
+   "namn": "Tonfisk i vatten konserv. avrunnen"
+  },
+  {
+   "nummer": 1279,
+   "namn": "Makrill urtagen varmrökt"
+  },
+  {
+   "nummer": 1280,
+   "namn": "Lutfisk rå frysvara"
+  },
+  {
+   "nummer": 1281,
+   "namn": "Sill matjessill konserv."
+  },
+  {
+   "nummer": 1282,
+   "namn": "Marulk rå"
+  },
+  {
+   "nummer": 1283,
+   "namn": "Makrill filé i olja konserv."
+  },
+  {
+   "nummer": 1284,
+   "namn": "Saltsill urvattnad konserv."
+  },
+  {
+   "nummer": 1285,
+   "namn": "Lax gravad"
+  },
+  {
+   "nummer": 1286,
+   "namn": "Lax rimmad"
+  },
+  {
+   "nummer": 1287,
+   "namn": "Böckling dubbelfilé varmrökt"
+  },
+  {
+   "nummer": 1288,
+   "namn": "Lax varmrökt urtagen"
+  },
+  {
+   "nummer": 1289,
+   "namn": "Makrill filé varmrökt"
+  },
+  {
+   "nummer": 1290,
+   "namn": "Regnbågslax kallrökt"
+  },
+  {
+   "nummer": 1291,
+   "namn": "Regnbågslax urtagen varmrökt"
+  },
+  {
+   "nummer": 1292,
+   "namn": "Röding urtagen varmrökt"
+  },
+  {
+   "nummer": 1293,
+   "namn": "Ål varmrökt flatrökt"
+  },
+  {
+   "nummer": 1294,
+   "namn": "Fiskpinnar stekta"
+  },
+  {
+   "nummer": 1296,
+   "namn": "Makrill filé i tomatsås konserv."
+  },
+  {
+   "nummer": 1297,
+   "namn": "Surströmming"
+  },
+  {
+   "nummer": 1298,
+   "namn": "Lutfisk kokt"
+  },
+  {
+   "nummer": 1299,
+   "namn": "Saltsill panerad stekt hemlagad"
+  },
+  {
+   "nummer": 1300,
+   "namn": "Strömmingsflundra panerad stekt hemlagad"
+  },
+  {
+   "nummer": 1301,
+   "namn": "Torsk filé panerad stekt hemlagad"
+  },
+  {
+   "nummer": 1302,
+   "namn": "Ål inkokt hemlagad"
+  },
+  {
+   "nummer": 1303,
+   "namn": "Ål ugnsstekt hemlagad"
+  },
+  {
+   "nummer": 1304,
+   "namn": "Abborre kokt m. salt"
+  },
+  {
+   "nummer": 1305,
+   "namn": "Abborre filé panerad stekt"
+  },
+  {
+   "nummer": 1306,
+   "namn": "Fisk friterad"
+  },
+  {
+   "nummer": 1308,
+   "namn": "Regnbågslax inkokt m. salt"
+  },
+  {
+   "nummer": 1309,
+   "namn": "Regnbågslax panerad stekt"
+  },
+  {
+   "nummer": 1310,
+   "namn": "Gädda kokt m. salt"
+  },
+  {
+   "nummer": 1311,
+   "namn": "Gädda panerad stekt"
+  },
+  {
+   "nummer": 1312,
+   "namn": "Hälleflundra kokt m. salt"
+  },
+  {
+   "nummer": 1313,
+   "namn": "Hälleflundra panerad stekt"
+  },
+  {
+   "nummer": 1314,
+   "namn": "Kolja kokt m. salt"
+  },
+  {
+   "nummer": 1315,
+   "namn": "Kolja panerad stekt m. salt"
+  },
+  {
+   "nummer": 1316,
+   "namn": "Lax stekt m. salt"
+  },
+  {
+   "nummer": 1317,
+   "namn": "Lax kokt m. salt"
+  },
+  {
+   "nummer": 1318,
+   "namn": "Makrill kokt m. salt"
+  },
+  {
+   "nummer": 1319,
+   "namn": "Makrill panerad stekt"
+  },
+  {
+   "nummer": 1320,
+   "namn": "Makrill stekt m. salt"
+  },
+  {
+   "nummer": 1321,
+   "namn": "Piggvar kokt m. salt"
+  },
+  {
+   "nummer": 1322,
+   "namn": "Rödspätta filé kokt m. salt"
+  },
+  {
+   "nummer": 1323,
+   "namn": "Rödspätta filé panerad stekt m. salt"
+  },
+  {
+   "nummer": 1324,
+   "namn": "Rödspätta filé stekt m. salt"
+  },
+  {
+   "nummer": 1325,
+   "namn": "Sik kokt m. salt"
+  },
+  {
+   "nummer": 1326,
+   "namn": "Sik panerad stekt"
+  },
+  {
+   "nummer": 1327,
+   "namn": "Saltsill kokt"
+  },
+  {
+   "nummer": 1328,
+   "namn": "Sill panerad stekt m. salt"
+  },
+  {
+   "nummer": 1329,
+   "namn": "Strömming kokt m. salt"
+  },
+  {
+   "nummer": 1331,
+   "namn": "Ättikströmming"
+  },
+  {
+   "nummer": 1332,
+   "namn": "Kräftströmming"
+  },
+  {
+   "nummer": 1333,
+   "namn": "Strömming filé stekt m. salt"
+  },
+  {
+   "nummer": 1334,
+   "namn": "Tonfisk stekt m. salt"
+  },
+  {
+   "nummer": 1335,
+   "namn": "Torsk filé kokt m. salt"
+  },
+  {
+   "nummer": 1336,
+   "namn": "Torsk panerad stekt"
+  },
+  {
+   "nummer": 1337,
+   "namn": "Torsk stekt"
+  },
+  {
+   "nummer": 1338,
+   "namn": "Vitling kokt m. salt"
+  },
+  {
+   "nummer": 1339,
+   "namn": "Vitling filé panerad stekt"
+  },
+  {
+   "nummer": 1340,
+   "namn": "Fisk varmrökt"
+  },
+  {
+   "nummer": 1344,
+   "namn": "Fiskbullar konserv. u. buljong"
+  },
+  {
+   "nummer": 1345,
+   "namn": "Fiskbullar m. hummersås konserv. tillagad"
+  },
+  {
+   "nummer": 1346,
+   "namn": "Laxpastej lättrökt"
+  },
+  {
+   "nummer": 1347,
+   "namn": "Böcklingpastej"
+  },
+  {
+   "nummer": 1348,
+   "namn": "Fiskpudding m. ris hemlagad"
+  },
+  {
+   "nummer": 1349,
+   "namn": "Fiskgratäng u. potatismos hemlagad"
+  },
+  {
+   "nummer": 1350,
+   "namn": "Böcklinglåda m. äggstanning"
+  },
+  {
+   "nummer": 1351,
+   "namn": "Fiskbullar panerade stekta"
+  },
+  {
+   "nummer": 1354,
+   "namn": "Fisksoppa bouillabaisse"
+  },
+  {
+   "nummer": 1356,
+   "namn": "Fiskpaté m. räkor"
+  },
+  {
+   "nummer": 1357,
+   "namn": "Fiskfärs kokt"
+  },
+  {
+   "nummer": 1358,
+   "namn": "Fiskgratäng m. dillsås"
+  },
+  {
+   "nummer": 1359,
+   "namn": "Fiskgratäng m. räkor u. potatismos"
+  },
+  {
+   "nummer": 1360,
+   "namn": "Laxmousse"
+  },
+  {
+   "nummer": 1361,
+   "namn": "Sillbullar"
+  },
+  {
+   "nummer": 1362,
+   "namn": "Sillsallad"
+  },
+  {
+   "nummer": 1363,
+   "namn": "Sushi nigiri m. lax"
+  },
+  {
+   "nummer": 1364,
+   "namn": "Sushi nigiri m. hälleflundra"
+  },
+  {
+   "nummer": 1365,
+   "namn": "Sushi nigiri m. tonfisk"
+  },
+  {
+   "nummer": 1366,
+   "namn": "Sushi rulle m. crabfish gurka"
+  },
+  {
+   "nummer": 1367,
+   "namn": "Sallad m. tonfisk potatis bönor tomat sallad u. dressing"
+  },
+  {
+   "nummer": 1371,
+   "namn": "Fisk m. mandel ströbröd frysvara"
+  },
+  {
+   "nummer": 1372,
+   "namn": "Fiskgratäng m. potatismos dillsås tillagad frysvara"
+  },
+  {
+   "nummer": 1373,
+   "namn": "Laxpaté"
+  },
+  {
+   "nummer": 1374,
+   "namn": "Fiskgratäng m. potatismos räksås tillagad frysvara"
+  },
+  {
+   "nummer": 1376,
+   "namn": "Fiskrom torsk sill rå"
+  },
+  {
+   "nummer": 1377,
+   "namn": "Påläggskaviar orökt"
+  },
+  {
+   "nummer": 1378,
+   "namn": "Påläggskaviar original"
+  },
+  {
+   "nummer": 1379,
+   "namn": "Påläggskaviar lätt"
+  },
+  {
+   "nummer": 1381,
+   "namn": "Stenbitsrom"
+  },
+  {
+   "nummer": 1382,
+   "namn": "Löjrom saltad"
+  },
+  {
+   "nummer": 1384,
+   "namn": "Bläckfisk rå"
+  },
+  {
+   "nummer": 1385,
+   "namn": "Blåmussla kokt m. vin avrunnen"
+  },
+  {
+   "nummer": 1386,
+   "namn": "Ostron"
+  },
+  {
+   "nummer": 1387,
+   "namn": "Snigel vinbergssnäcka"
+  },
+  {
+   "nummer": 1389,
+   "namn": "Mussla konserv. m. lag"
+  },
+  {
+   "nummer": 1390,
+   "namn": "Mussla konserv. u. lag"
+  },
+  {
+   "nummer": 1391,
+   "namn": "Ostron konserv. m. lag"
+  },
+  {
+   "nummer": 1392,
+   "namn": "Krabba Blå krabba kokt"
+  },
+  {
+   "nummer": 1393,
+   "namn": "Hummer kokt"
+  },
+  {
+   "nummer": 1394,
+   "namn": "Kräfta kokt"
+  },
+  {
+   "nummer": 1395,
+   "namn": "Räka kokt"
+  },
+  {
+   "nummer": 1396,
+   "namn": "Hummer kokt el. konserv."
+  },
+  {
+   "nummer": 1397,
+   "namn": "Krabba kokt"
+  },
+  {
+   "nummer": 1398,
+   "namn": "Krabba konserv."
+  },
+  {
+   "nummer": 1399,
+   "namn": "Räka konserv. m. lag"
+  },
+  {
+   "nummer": 1400,
+   "namn": "Räka konserv. u. lag"
+  },
+  {
+   "nummer": 1403,
+   "namn": "Havskräfta kokt"
+  },
+  {
+   "nummer": 1404,
+   "namn": "Räka friterad"
+  },
+  {
+   "nummer": 1406,
+   "namn": "Räka friterad tillagad på restaurang"
+  },
+  {
+   "nummer": 1407,
+   "namn": "Bläckfisk friterad panerad"
+  },
+  {
+   "nummer": 1408,
+   "namn": "Bläckfisk friterad panerad tillagad på restaurang"
+  },
+  {
+   "nummer": 1410,
+   "namn": "Sallad m. räkor sparris tomat champinjoner ägg"
+  },
+  {
+   "nummer": 1411,
+   "namn": "Räka stuvad"
+  },
+  {
+   "nummer": 1412,
+   "namn": "Räksoppa ätf."
+  },
+  {
+   "nummer": 1413,
+   "namn": "Västkustsallad m. musslor räkor champinjon dressing hemlagad"
+  },
+  {
+   "nummer": 1414,
+   "namn": "Västkustsallad m. musslor räkor champinjon hemlagad"
+  },
+  {
+   "nummer": 1417,
+   "namn": "Skaldjurspaté"
+  },
+  {
+   "nummer": 2035,
+   "namn": "Surimi fisk"
+  },
+  {
+   "nummer": 2107,
+   "namn": "Skagenröra hemlagad"
+  },
+  {
+   "nummer": 2108,
+   "namn": "Fisksoppa m. rotfrukter"
+  },
+  {
+   "nummer": 2109,
+   "namn": "Tonfiskröra hemlagad"
+  },
+  {
+   "nummer": 2468,
+   "namn": "Tilapia rå"
+  },
+  {
+   "nummer": 2943,
+   "namn": "Vit fisk panerad och stekt"
+  },
+  {
+   "nummer": 2949,
+   "namn": "Gryta fisk skaldjur m. grädde/crème fraiche"
+  },
+  {
+   "nummer": 2950,
+   "namn": "Fiskgratäng m. grönsaker"
+  },
+  {
+   "nummer": 3035,
+   "namn": "Sill inlagd m. gräddfilssås"
+  },
+  {
+   "nummer": 3036,
+   "namn": "Sill inlagd m. senapssås"
+  },
+  {
+   "nummer": 3500,
+   "namn": "Sill inlagd olika smaker"
+  },
+  {
+   "nummer": 3800,
+   "namn": "Lax odlad Norge fjordlax rå över disk"
+  },
+  {
+   "nummer": 3873,
+   "namn": "Skagenröra m. majonnäs kylvara"
+  },
+  {
+   "nummer": 4187,
+   "namn": "Lax panerad stekt m. salt"
+  },
+  {
+   "nummer": 4226,
+   "namn": "Pangasiusmal rå"
+  },
+  {
+   "nummer": 4586,
+   "namn": "Hoki rå"
+  },
+  {
+   "nummer": 4600,
+   "namn": "Pilgrimsmussla"
+  },
+  {
+   "nummer": 4601,
+   "namn": "Laxbullar tillagade m. sås"
+  },
+  {
+   "nummer": 4602,
+   "namn": "Fiskpinnar ugnsstekta"
+  },
+  {
+   "nummer": 4607,
+   "namn": "Skarpsill"
+  },
+  {
+   "nummer": 4608,
+   "namn": "Sill inlagd u. lag"
+  },
+  {
+   "nummer": 4609,
+   "namn": "Sill höstsill inlagd u. lag"
+  },
+  {
+   "nummer": 4610,
+   "namn": "Sill inlagd senapssill u. sås"
+  },
+  {
+   "nummer": 4611,
+   "namn": "Kapkummel rå"
+  },
+  {
+   "nummer": 4612,
+   "namn": "Guldsparid rå"
+  },
+  {
+   "nummer": 4613,
+   "namn": "Havsabborre rå"
+  },
+  {
+   "nummer": 4615,
+   "namn": "Alaska pollock rå"
+  },
+  {
+   "nummer": 4616,
+   "namn": "Guldsparid grillad m. salt"
+  },
+  {
+   "nummer": 4617,
+   "namn": "Havsabborre grillad m. salt"
+  },
+  {
+   "nummer": 4736,
+   "namn": "Pastasås m. tonfisk curry"
+  },
+  {
+   "nummer": 5837,
+   "namn": "Fisk m. apelsin chili ugnsstekt"
+  },
+  {
+   "nummer": 5926,
+   "namn": "Hälleflundra odlad Atlanten rå"
+  },
+  {
+   "nummer": 6052,
+   "namn": "Pastasås m. lax crème fraiche grädde dill"
+  },
+  {
+   "nummer": 6132,
+   "namn": "Fisk Bordelaise"
+  },
+  {
+   "nummer": 6168,
+   "namn": "Kräfta kräftstjärtar konserv. u. lag"
+  },
+  {
+   "nummer": 6169,
+   "namn": "Sikrom Nordamerikansk"
+  },
+  {
+   "nummer": 6170,
+   "namn": "Påläggskaviar m. färskost"
+  },
+  {
+   "nummer": 6173,
+   "namn": "Lax vildfångad Sverige rå"
+  },
+  {
+   "nummer": 6174,
+   "namn": "Lax odlad Norge fjordlax rå frysvara"
+  },
+  {
+   "nummer": 6225,
+   "namn": "Lax odlad Norge fjordlax rå förpackad"
+  },
+  {
+   "nummer": 6249,
+   "namn": "Barnmat fiskgryta konserv."
+  },
+  {
+   "nummer": 6366,
+   "namn": "Fisk cornflakesfisk panerad ugnsstekt"
+  },
+  {
+   "nummer": 6367,
+   "namn": "Gryta fiskgryta m. torsk kokosmjölk curry"
+  },
+  {
+   "nummer": 6373,
+   "namn": "Fisk mager m. fänkål tomat crème fraiche ångkokt"
+  },
+  {
+   "nummer": 6381,
+   "namn": "Fisk Björkeby m. ströbröd smör persilja ugnsstekt"
+  },
+  {
+   "nummer": 6382,
+   "namn": "Fisk m. soltorkad tomat persilja vitlök"
+  },
+  {
+   "nummer": 6386,
+   "namn": "Gryta fiskgryta brasiliansk fiskgryta m. kokosmjölk krossad tomat paprika"
+  },
+  {
+   "nummer": 6389,
+   "namn": "Gryta fisk m. crème fraiche curry apelsin"
+  },
+  {
+   "nummer": 6478,
+   "namn": "Öring Sverige höst rå"
+  },
+  {
+   "nummer": 7156,
+   "namn": "Tonfisk gulfenad rå"
+  },
+  {
+   "nummer": 7166,
+   "namn": "Krabba vitt kött kokt"
+  },
+  {
+   "nummer": 7167,
+   "namn": "Krabba brunt kött kokt"
+  }
+ ]
+}

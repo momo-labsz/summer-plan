@@ -23,6 +23,14 @@ test('viewport meta never blocks zoom', async ({ page }) => {
   expect(content).not.toContain('maximum-scale');
 });
 
+test('text follows the phone font size: text-scale opt-in, and no text-size-adjust', async ({ page }) => {
+  await expect(page.locator('meta[name="text-scale"]')).toHaveAttribute('content', 'scale');
+  const css = await page.evaluate(() => Array.from(document.styleSheets).flatMap((s) => Array.from(s.cssRules)).map((r) => r.cssText).join('\n'));
+  expect(css).not.toMatch(/text-size-adjust/);
+  // The root font size must not be pinned, or the opt-in cannot scale it.
+  expect(css).not.toMatch(/(^|[^-])(html|:root)\s*\{[^}]*font-size/);
+});
+
 test('four tab buttons, each at least 48 x 48 px', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Main' });
   for (const name of ['This week', 'Shopping list', 'Progress', 'Settings']) {

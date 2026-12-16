@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { planWeek, swapMeal, type WeekPlan } from '../domain/planner';
+import { isUsablePlan, planWeek, swapMeal, type WeekPlan } from '../domain/planner';
 import type { MealSlot } from '../domain/types';
 import * as db from '../storage/db';
 import { INGREDIENT_MAP, RECIPES, seedForWeek } from './data';
@@ -8,6 +8,7 @@ import { WeekTab } from './WeekTab';
 import { ShoppingTab } from './ShoppingTab';
 import { ProgressTab } from './ProgressTab';
 import { SettingsTab } from './SettingsTab';
+import { ErrorBoundary } from './ErrorBoundary';
 
 export type TabId = 'week' | 'shopping' | 'progress' | 'settings';
 
@@ -25,7 +26,8 @@ async function loadWeek(): Promise<Loaded> {
   const weekStart = currentWeekStart(now);
   const settings = await db.getSettings();
   let plan = await db.getWeekPlan(weekStart);
-  if (!plan) {
+  // A plan from an older app version or an old backup may name recipes that no longer exist.
+  if (!plan || !isUsablePlan(plan, weekStart, RECIPES)) {
     plan = planWeek(weekStart, RECIPES, INGREDIENT_MAP, settings, seedForWeek(weekStart));
     await db.saveWeekPlan(plan);
   }
@@ -106,10 +108,14 @@ export function App() {
           </p>
         )}
         {!data && !failed && <p>Loading your week…</p>}
-        {data && tab === 'week' && <WeekTab plan={data.plan} today={data.today} targets={data.settings} onSwap={swap} onReplan={replan} />}
-        {data && tab === 'shopping' && <ShoppingTab plan={data.plan} />}
-        {data && tab === 'progress' && <ProgressTab settings={data.settings} today={data.today} onSaveSettings={saveSettings} />}
-        {data && tab === 'settings' && <SettingsTab settings={data.settings} onSaveSettings={saveSettings} onImported={reloadAll} />}
+        {data && (
+          <ErrorBoundary resetKey={tab}>
+            {tab === 'week' && <WeekTab plan={data.plan} today={data.today} targets={data.settings} onSwap={swap} onReplan={replan} />}
+            {tab === 'shopping' && <ShoppingTab plan={data.plan} />}
+            {tab === 'progress' && <ProgressTab settings={data.settings} today={data.today} onSaveSettings={saveSettings} />}
+            {tab === 'settings' && <SettingsTab settings={data.settings} onSaveSettings={saveSettings} onImported={reloadAll} />}
+          </ErrorBoundary>
+        )}
       </main>
     </>
   );

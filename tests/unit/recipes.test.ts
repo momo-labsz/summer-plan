@@ -57,3 +57,15 @@ describe('recipe library', () => {
     }
   });
 });
+
+describe('recipe steps and batch sizes', () => {
+  it('no step names a fixed number of boxes or portions (the batch size comes from the plan)', () => {
+    for (const r of recipes) {
+      for (const s of r.stepsEn) expect(s, `${r.id}: ${s}`).not.toMatch(/\b\d+\s+(lunch\s+)?(boxes|portions)\b/i);
+    }
+  });
+
+  it('every lunch recipe says how many boxes to fill, with the {n} placeholder', () => {
+    for (const r of recipes.filter((r) => r.slot === 'lunch')) expect(r.stepsEn.join(' '), r.id).toContain('{n} lunch boxes');
+  });
+});

@@ -12,7 +12,6 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'script-defer',
-      includeAssets: ['icons/icon.svg'],
       manifest: {
         name: 'Summer plan',
         short_name: 'Summer plan',
@@ -21,7 +20,6 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
-        orientation: 'portrait',
         background_color: '#ffffff',
         theme_color: '#1d5c36',
         icons: [
@@ -34,6 +32,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
+        // A fixed version reaches the phone the next time the app opens, not only after every
+        // window is closed. Safe here: the app is one JS bundle and keeps no state in memory.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

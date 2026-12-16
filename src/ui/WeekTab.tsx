@@ -3,7 +3,7 @@ import { dayFits, dayMacros, BATCH_SLOTS, type DayPlan, type PlannedMeal, type T
 import { macrosPerPortion } from '../domain/nutrition';
 import type { MealSlot } from '../domain/types';
 import { INGREDIENT_MAP, RECIPES, RECIPE_MAP } from './data';
-import { formatDayLong, formatGrams, formatKcal, formatPortions, formatWeekRange } from './format';
+import { formatDayLong, formatGrams, formatKcal, formatPortions, formatWeekRange, stepText } from './format';
 
 const SLOT_NAMES: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -135,7 +135,7 @@ function MealCard({ meal, date, today, batch, onSwap }: { meal: PlannedMeal; dat
           <h4>Steps</h4>
           <ol class="steps">
             {recipe.stepsEn.map((s) => (
-              <li>{s}</li>
+              <li>{stepText(s, makePortions)}</li>
             ))}
           </ol>
         </div>
@@ -192,7 +192,7 @@ function Day({ day, today, cook, targets, batches, onSwap }: { day: DayPlan; tod
           </button>
         </h2>
       )}
-      <div id={bodyId} class="day-body" hidden={!open}>
+      <div id={bodyId} class="day-body" hidden={!(isToday || open)}>
         {day.meals.map((meal) => (
           <MealCard key={`${day.date}-${meal.slot}-${meal.recipeId}`} meal={meal} date={day.date} today={today} batch={batches.get(`${day.date}|${meal.slot}`)} onSwap={onSwap} />
         ))}

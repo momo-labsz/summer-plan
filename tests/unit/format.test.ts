@@ -43,3 +43,12 @@ describe('format', () => {
     expect(formatLoss(0)).toBe('stayed the same');
   });
 });
+
+import { stepText } from '../../src/ui/format';
+
+describe('stepText', () => {
+  it('fills the batch size into a step', () => {
+    expect(stepText('Share into {n} lunch boxes and cool them.', 3)).toBe('Share into 3 lunch boxes and cool them.');
+    expect(stepText('Boil the rice.', 2)).toBe('Boil the rice.');
+  });
+});

@@ -80,7 +80,10 @@ export function ProgressTab(props: Props) {
   const { settings, today } = props;
   const [weights, setWeights] = useState<WeightEntry[] | null>(null);
   const [input, setInput] = useState('');
-  const [date, setDate] = useState(today);
+  // Only a date the user picked is kept; otherwise the field follows today (also after the app was
+  // left open overnight), and it goes back to today after each save.
+  const [picked, setPicked] = useState<string | null>(null);
+  const date = picked ?? today;
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
 
@@ -105,6 +108,7 @@ export function ProgressTab(props: Props) {
     setWeights(await db.listWeights());
     setError('');
     setInput('');
+    setPicked(null);
     setSaved(`Saved ${formatKg(kg)} for ${formatDayLong(date)}.`);
   };
 
@@ -136,7 +140,7 @@ export function ProgressTab(props: Props) {
           onInput={(e) => setInput((e.currentTarget as HTMLInputElement).value)}
         />
         <label for="kg-date">Date</label>
-        <input id="kg-date" type="date" max={today} value={date} onInput={(e) => setDate((e.currentTarget as HTMLInputElement).value)} />
+        <input id="kg-date" type="date" max={today} value={date} onInput={(e) => setPicked((e.currentTarget as HTMLInputElement).value || null)} />
         <button type="submit" class="btn btn-primary btn-wide">
           Save weight
         </button>

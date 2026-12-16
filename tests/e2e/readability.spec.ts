@@ -10,7 +10,7 @@ import AxeBuilder from '@axe-core/playwright';
 const NOW = new Date('2027-01-20T08:00:00+01:00'); // a Wednesday, three weeks in
 
 const TABS = ['This week', 'Shopping list', 'Progress', 'Settings'] as const;
-const WIDTHS = [360, 412] as const;
+const WIDTHS = [320, 360, 412] as const; // 320: a small phone, or "display size: large"
 const FONTS = [
   { name: 'normal', size: '' },
   { name: 'font200', size: '200%' },

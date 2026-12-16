@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 360, height: 780 } });
@@ -134,6 +135,93 @@ test('the weight chart draws once two weeks have enough weigh-ins (bug: it measu
   await tab(page, 'Progress').click();
   await expect(page.locator('svg.chart-svg')).toBeVisible();
   await expect(page.locator('svg.chart-svg path.chart-line')).toHaveCount(1);
+});
+
+/** The app comes back from the background on a new day (it was left open overnight). */
+async function resumeOn(page: Page, when: string) {
+  await page.clock.setFixedTime(new Date(when));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
+
+test("after resuming on a new day, today's meals are shown (review: they were hidden)", async ({ page }) => {
+  await resumeOn(page, '2026-12-22T07:00:00+01:00');
+  const today = page.getByTestId('day').first();
+  await expect(today.getByRole('heading', { level: 2 })).toHaveText(/Today, Tuesday 22 December/);
+  await expect(today.getByTestId('meal-breakfast')).toBeVisible();
+});
+
+test('a weigh-in after resuming on a new day is saved on the new day (review: it overwrote yesterday)', async ({ page }) => {
+  await tab(page, 'Progress').click();
+  await page.getByLabel('Weight in kg').fill('99,4');
+  await page.getByRole('button', { name: 'Save weight' }).click();
+  await expect(page.getByTestId('weigh-ins')).toContainText('99.4 kg');
+  await resumeOn(page, '2026-12-22T07:00:00+01:00');
+  await page.getByLabel('Weight in kg').fill('99,2');
+  await page.getByRole('button', { name: 'Save weight' }).click();
+  await expect(page.getByTestId('weigh-ins')).toContainText('Tue 22 Dec');
+  await expect(page.getByTestId('weigh-ins')).toContainText('99.2 kg');
+  await expect(page.getByTestId('weigh-ins')).toContainText('Mon 21 Dec');
+  await expect(page.getByTestId('weigh-ins')).toContainText('99.4 kg');
+});
+
+test('a stored plan with an unknown recipe is replaced, and every tab still works (review: all tabs went blank)', async ({ page }) => {
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res, rej) => {
+      const r = indexedDB.open('summer-plan', 1);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction('plans', 'readwrite');
+    const store = tx.objectStore('plans');
+    const plan = await new Promise<{ days: { meals: { recipeId: string }[] }[] }>((res) => {
+      const g = store.get('2026-12-21');
+      g.onsuccess = () => res(g.result);
+    });
+    plan.days[0]!.meals[0]!.recipeId = 'a-recipe-that-was-removed';
+    store.put(plan);
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.reload();
+  await expect(page.getByTestId('day')).toHaveCount(7);
+  for (const name of ['Shopping list', 'Progress', 'Settings']) {
+    await tab(page, name).click();
+    await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('Settings shows the targets from an opened backup (review: it kept the old ones)', async ({ page }, testInfo) => {
+  const backup = {
+    version: 1,
+    app: 'summer-plan',
+    settings: { kcal: 2425, protein: 165, startDate: '2026-12-21' },
+    weights: [{ date: '2026-12-21', kg: 100 }],
+    plans: [],
+    ticks: [],
+  };
+  const file = testInfo.outputPath('backup.json');
+  fs.writeFileSync(file, JSON.stringify(backup));
+  await tab(page, 'Settings').click();
+  await expect(page.getByLabel('Calories, kcal a day')).toHaveValue('2600');
+  await page.locator('input[type=file]').setInputFiles(file);
+  await page.getByRole('button', { name: 'Replace my data' }).click();
+  await expect(page.getByRole('status')).toContainText('Backup opened');
+  await expect(page.getByLabel('Calories, kcal a day')).toHaveValue('2425');
+  await expect(page.getByLabel('Protein, g a day')).toHaveValue('165');
+});
+
+test('the built service worker takes over at once, so updates reach the phone (review: they waited for every window to close)', async ({ page }) => {
+  const sw = await (await page.request.get('sw.js')).text();
+  expect(sw).toContain('clientsClaim()');
+  expect(sw).not.toContain('SKIP_WAITING');
+});
+
+test('the manifest does not lock the screen orientation (WCAG 1.3.4)', async ({ page }) => {
+  const manifest = await (await page.request.get('manifest.webmanifest')).json();
+  expect(['any', undefined]).toContain(manifest.orientation);
 });
 
 test.describe('without the service worker', () => {

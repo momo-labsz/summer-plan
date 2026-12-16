@@ -31,13 +31,15 @@ export function checkDates(startDate: string, until: string): string[] {
 
 /**
  * Weekly loss at a check: the average of the week before the last week minus the average of the
- * last week (the 7 days just before the check date). Rounded to 0.01 kg so 100.0 - 99.7 is 0.3.
+ * last week (the 7 days just before the check date). Rounded to 0.1 kg, the way the screen shows it,
+ * so the advice never contradicts the number next to it (0.26 shows as 0.3, so it counts as 0.3).
  */
 function lossAt(checkDate: string, entries: WeightEntry[]): number | null {
   const current = weekAverage(entries, addDays(checkDate, -7));
   const previous = weekAverage(entries, addDays(checkDate, -14));
   if (current === null || previous === null) return null;
-  return Math.round((previous - current) * 100) / 100;
+  // The tiny epsilon keeps a value like 0.25 (stored as 0.2499999...) from rounding the wrong way.
+  return Math.round((previous - current) * 10 + 1e-9) / 10;
 }
 
 /**

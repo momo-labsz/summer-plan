@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import * as db from '../storage/db';
 import { formatDayLong } from './format';
 
@@ -16,6 +16,18 @@ export function SettingsTab({ settings, onSaveSettings, onImported }: Props) {
   const [status, setStatus] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+
+  // When the targets change from outside (a restored backup), show them. Not on the first render:
+  // the fields already start from the settings, and a late reset would wipe what was just typed.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    setKcal(String(settings.kcal));
+    setProtein(String(settings.protein));
+  }, [settings.kcal, settings.protein]);
 
   const saveTargets = async (e: Event) => {
     e.preventDefault();

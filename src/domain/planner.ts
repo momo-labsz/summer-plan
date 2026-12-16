@@ -254,3 +254,28 @@ export function swapMeal(
   }
   return { error: 'no-alternative' };
 }
+
+/**
+ * Whether a stored or restored plan can still be shown: the right week, 7 days in order, the five
+ * meals each day from recipes that exist in this slot, sane portions, cook days inside the week.
+ * A plan saved by an older version of the app (a recipe renamed or removed) fails, and is re-planned.
+ */
+export function isUsablePlan(plan: WeekPlan, weekStart: string, recipes: Recipe[]): boolean {
+  try {
+    if (!plan || plan.weekStart !== weekStart || !Array.isArray(plan.days) || plan.days.length !== 7) return false;
+    if (!Array.isArray(plan.cookDays)) return false;
+    const slotOf = new Map(recipes.map((r) => [r.id, r.slot]));
+    const dates = plan.days.map((_, i) => addDays(weekStart, i));
+    if (!plan.cookDays.every((c) => dates.includes(c))) return false;
+    return plan.days.every((day, i) => {
+      if (day.date !== dates[i] || !Array.isArray(day.meals) || day.meals.length !== SLOT_ORDER.length) return false;
+      const slots = day.meals.map((m) => m.slot).sort();
+      if (slots.join() !== [...SLOT_ORDER].sort().join()) return false;
+      return day.meals.every(
+        (m) => slotOf.get(m.recipeId) === m.slot && typeof m.portions === 'number' && m.portions > 0 && m.portions <= 4 && typeof m.isLeftover === 'boolean',
+      );
+    });
+  } catch {
+    return false;
+  }
+}

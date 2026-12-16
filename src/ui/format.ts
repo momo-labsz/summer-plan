@@ -58,3 +58,8 @@ export function formatLoss(lossPerWeek: number): string {
   if (lossPerWeek === 0) return 'stayed the same';
   return lossPerWeek > 0 ? `lost ${lossPerWeek.toFixed(1)} kg a week` : `gained ${(-lossPerWeek).toFixed(1)} kg a week`;
 }
+
+/** A recipe step with the batch size filled in: "Share into {n} lunch boxes" -> "Share into 3 lunch boxes". */
+export function stepText(step: string, portions: number): string {
+  return step.split('{n}').join(String(portions));
+}

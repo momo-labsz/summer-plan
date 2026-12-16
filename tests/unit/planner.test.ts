@@ -132,3 +132,36 @@ describe('swapMeal', () => {
     expect(seen.size).toBeGreaterThanOrEqual(3);
   });
 });
+
+import { isUsablePlan } from '../../src/domain/planner';
+
+describe('isUsablePlan (a stored or restored plan must still match the recipe library)', () => {
+  const plan = planWeek('2026-12-21', recipes, ingredientMap, targets, 1);
+
+  it('accepts a plan made by planWeek', () => {
+    expect(isUsablePlan(plan, '2026-12-21', recipes)).toBe(true);
+  });
+
+  it('refuses a plan with a recipe that is no longer in the library', () => {
+    const p = structuredClone(plan);
+    p.days[2]!.meals[0]!.recipeId = 'renamed-recipe';
+    expect(isUsablePlan(p, '2026-12-21', recipes)).toBe(false);
+  });
+
+  it('refuses a recipe in the wrong slot, a missing meal, a wrong week or odd portions', () => {
+    const wrongSlot = structuredClone(plan);
+    wrongSlot.days[0]!.meals.find((m) => m.slot === 'breakfast')!.recipeId = recipes.find((r) => r.slot === 'dinner')!.id;
+    const missing = structuredClone(plan);
+    missing.days[0]!.meals.pop();
+    const badPortions = structuredClone(plan);
+    badPortions.days[0]!.meals[0]!.portions = -1;
+    const sixDays = structuredClone(plan);
+    sixDays.days.pop();
+    expect(isUsablePlan(wrongSlot, '2026-12-21', recipes)).toBe(false);
+    expect(isUsablePlan(missing, '2026-12-21', recipes)).toBe(false);
+    expect(isUsablePlan(badPortions, '2026-12-21', recipes)).toBe(false);
+    expect(isUsablePlan(sixDays, '2026-12-21', recipes)).toBe(false);
+    expect(isUsablePlan(plan, '2026-12-28', recipes)).toBe(false);
+    expect(isUsablePlan({ nonsense: true } as unknown as WeekPlan, '2026-12-21', recipes)).toBe(false);
+  });
+});

@@ -112,3 +112,26 @@ describe('parseKg', () => {
     expect(parseKg('300')).toBe(300);
   });
 });
+
+describe('adviceAt uses the loss as it is shown (one decimal)', () => {
+  /** Two weeks before the check with averages `prev` and `cur`, and the same drop before the check before. */
+  function drop(loss: number): WeightEntry[] {
+    return [...week(START, 100), ...week('2026-12-28', 100 - loss), ...week('2027-01-04', 100 - 2 * loss), ...week('2027-01-11', 100 - 3 * loss)];
+  }
+
+  it('0.26 kg a week is shown as 0.3 and counts as 0.3: keep', () => {
+    expect(adviceAt('2027-01-18', drop(0.26), START)).toEqual({ kind: 'keep', lossPerWeek: 0.3 });
+  });
+
+  it('0.24 kg a week is shown as 0.2: two checks in a row, eat less', () => {
+    expect(adviceAt('2027-01-18', drop(0.24), START)).toEqual({ kind: 'eat-less', lossPerWeek: 0.2, deltaKcal: -175 });
+  });
+
+  it('1.24 kg a week is shown as 1.2: keep', () => {
+    expect(adviceAt('2027-01-04', drop(1.24), START)).toEqual({ kind: 'keep', lossPerWeek: 1.2 });
+  });
+
+  it('1.26 kg a week is shown as 1.3: eat more', () => {
+    expect(adviceAt('2027-01-04', drop(1.26), START)).toEqual({ kind: 'eat-more', lossPerWeek: 1.3, deltaKcal: 175 });
+  });
+});

@@ -89,42 +89,42 @@
   {
     "id": "chicken-rice-stirfry", "nameEn": "Chicken and rice stir-fry", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "ris", "grams": 320 }, { "ingredientId": "wokmix", "grams": 800 }, { "ingredientId": "sojasas", "grams": 40 }, { "ingredientId": "rapsolja", "grams": 30 }, { "ingredientId": "vitlok", "grams": 10 }],
-    "stepsEn": ["Cook the rice.", "Cut the chicken into strips and fry it in the oil until cooked through.", "Add the crushed garlic and the frozen vegetables, fry for 5 minutes.", "Stir in the soy sauce and the rice.", "Share into 4 lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Cook the rice.", "Cut the chicken into strips and fry it in the oil until cooked through.", "Add the crushed garlic and the frozen vegetables, fry for 5 minutes.", "Stir in the soy sauce and the rice.", "Share into {n} lunch boxes and cool them in the fridge."],
     "pantrySv": ["svartpeppar", "chiliflakes"]
   },
   {
     "id": "chili-con-carne", "nameEn": "Chili con carne with rice", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "kidneybonor", "grams": 380 }, { "ingredientId": "krossadetomater", "grams": 800 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "paprika", "grams": 150 }, { "ingredientId": "tomatpure", "grams": 30 }, { "ingredientId": "ris", "grams": 280 }],
-    "stepsEn": ["Cook the rice.", "Fry the mince with the chopped onion until brown.", "Add the diced pepper, tomato paste, crushed tomatoes, drained beans and the spices.", "Let it simmer for 20 minutes.", "Share with the rice into 4 lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Cook the rice.", "Fry the mince with the chopped onion until brown.", "Add the diced pepper, tomato paste, crushed tomatoes, drained beans and the spices.", "Let it simmer for 20 minutes.", "Share with the rice into {n} lunch boxes and cool them in the fridge."],
     "pantrySv": ["salt", "chilipulver", "spiskummin"]
   },
   {
     "id": "chicken-lentil-curry", "nameEn": "Chicken and lentil curry with rice", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklingfile", "grams": 500 }, { "ingredientId": "linser", "grams": 160 }, { "ingredientId": "krossadetomater", "grams": 400 }, { "ingredientId": "kokosmjolk", "grams": 400 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "spenat", "grams": 150 }, { "ingredientId": "ris", "grams": 280 }],
-    "stepsEn": ["Cook the rice.", "Fry the chopped onion and the diced chicken with the curry powder.", "Add the rinsed lentils, crushed tomatoes, coconut milk and 2 dl water.", "Simmer for 20 minutes, stir in the spinach at the end.", "Share with the rice into 4 lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Cook the rice.", "Fry the chopped onion and the diced chicken with the curry powder.", "Add the rinsed lentils, crushed tomatoes, coconut milk and 2 dl water.", "Simmer for 20 minutes, stir in the spinach at the end.", "Share with the rice into {n} lunch boxes and cool them in the fridge."],
     "pantrySv": ["salt", "currypulver"]
   },
   {
     "id": "pasta-bolognese", "nameEn": "Pasta bolognese with extra vegetables", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "pasta", "grams": 360 }, { "ingredientId": "krossadetomater", "grams": 800 }, { "ingredientId": "morot", "grams": 150 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "zucchini", "grams": 200 }, { "ingredientId": "tomatpure", "grams": 30 }],
-    "stepsEn": ["Fry the mince with the chopped onion until brown.", "Add the grated carrot, diced zucchini, tomato paste and crushed tomatoes.", "Simmer for 20 minutes.", "Cook the pasta.", "Share into 4 lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Fry the mince with the chopped onion until brown.", "Add the grated carrot, diced zucchini, tomato paste and crushed tomatoes.", "Simmer for 20 minutes.", "Cook the pasta.", "Share into {n} lunch boxes and cool them in the fridge."],
     "pantrySv": ["salt", "svartpeppar", "oregano"]
   },
   {
     "id": "taco-bowl", "nameEn": "Taco bowl with rice and beans", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "tacokrydda", "grams": 28 }, { "ingredientId": "ris", "grams": 280 }, { "ingredientId": "kidneybonor", "grams": 230 }, { "ingredientId": "majs", "grams": 200 }, { "ingredientId": "paprika", "grams": 150 }, { "ingredientId": "salsa", "grams": 200 }],
-    "stepsEn": ["Cook the rice.", "Fry the mince until brown, add the taco spice and a little water.", "Add the drained beans, the corn and the diced pepper, heat through.", "Share with the rice into 4 lunch boxes, salsa on top, and cool them in the fridge."]
+    "stepsEn": ["Cook the rice.", "Fry the mince until brown, add the taco spice and a little water.", "Add the drained beans, the corn and the diced pepper, heat through.", "Share with the rice into {n} lunch boxes, salsa on top, and cool them in the fridge."]
   },
   {
     "id": "chicken-thighs-potatoes", "nameEn": "Oven chicken thighs with potatoes and carrots", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklinglar", "grams": 700 }, { "ingredientId": "potatis", "grams": 1000 }, { "ingredientId": "morot", "grams": 300 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "rapsolja", "grams": 30 }, { "ingredientId": "broccoli", "grams": 400 }],
-    "stepsEn": ["Heat the oven to 225 °C.", "Cut the potatoes, carrots and onion into pieces, mix with the oil and spices on a tray.", "Put the chicken on top and roast for 35 to 40 minutes, until the chicken is cooked through.", "Boil the broccoli for 3 minutes.", "Share into 4 lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Heat the oven to 225 °C.", "Cut the potatoes, carrots and onion into pieces, mix with the oil and spices on a tray.", "Put the chicken on top and roast for 35 to 40 minutes, until the chicken is cooked through.", "Boil the broccoli for 3 minutes.", "Share into {n} lunch boxes and cool them in the fridge."],
     "pantrySv": ["salt", "svartpeppar", "paprikapulver"]
   },
   {
     "id": "turkey-bulgur", "nameEn": "Turkey with bulgur, chickpeas and vegetables", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kalkonfile", "grams": 600 }, { "ingredientId": "bulgur", "grams": 280 }, { "ingredientId": "paprika", "grams": 200 }, { "ingredientId": "zucchini", "grams": 200 }, { "ingredientId": "kikartor", "grams": 230 }, { "ingredientId": "rapsolja", "grams": 20 }, { "ingredientId": "cremefraiche", "grams": 100 }],
-    "stepsEn": ["Cook the bulgur.", "Cut the turkey into pieces and fry it in the oil until cooked through.", "Add the diced pepper, zucchini and drained chickpeas, fry for 5 minutes.", "Stir in the crème fraiche and the bulgur.", "Share into 4 lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Cook the bulgur.", "Cut the turkey into pieces and fry it in the oil until cooked through.", "Add the diced pepper, zucchini and drained chickpeas, fry for 5 minutes.", "Stir in the crème fraiche and the bulgur.", "Share into {n} lunch boxes and cool them in the fridge."],
     "pantrySv": ["salt", "svartpeppar", "spiskummin"]
   },
 
