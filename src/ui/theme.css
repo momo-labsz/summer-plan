@@ -1,0 +1,104 @@
+/*
+  Summer plan theme.
+  Readability rules (hard requirements, see README):
+  - every size is in rem, so text follows the phone's font size setting;
+  - body text 1.25rem (20 px at default), nothing below 1rem (16 px);
+  - text contrast at least 7:1 (WCAG AAA), checked by scripts/contrast.mjs;
+  - tap targets at least 3rem (48 px).
+  Typeface: Atkinson Hyperlegible Next, drawn by the Braille Institute for low-vision readers.
+*/
+:root {
+  --bg: #ffffff;
+  --surface: #eef4f0;
+  --today: #e3eefc;
+  --text: #10291c;
+  --accent: #1f3f94;
+  --on-accent: #ffffff;
+  --ok: #164a2c;
+  --warn: #6e2e00;
+  --line: #10291c;
+  --focus: #1f3f94;
+
+  --step-0: 1.25rem;  /* body, 20 px */
+  --step-1: 1.5rem;   /* card titles */
+  --step-2: 2rem;     /* screen title */
+  --step--1: 1.125rem; /* the smallest text in the app, 18 px */
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.25rem;
+  --radius-big: 1rem;
+  --radius-small: 0.5rem;
+  --tap: 3rem;
+
+  color-scheme: light;
+  font-family: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-size: var(--step-0);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 { line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+h1 { font-size: var(--step-2); font-weight: 700; }
+h2 { font-size: var(--step-1); font-weight: 700; }
+h3 { font-size: var(--step-0); font-weight: 700; }
+p { margin: 0; }
+
+button, input, select { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 0.25rem solid var(--focus);
+  outline-offset: 0.1875rem;
+}
+
+/* Navigation: four big buttons in a 2 x 2 grid at the top. Not sticky, so it
+   never covers content when the page is zoomed in or the font is big. */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface);
+  border-bottom: 0.125rem solid var(--line);
+}
+
+.tab {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: var(--space-1) var(--space-2);
+  border: 0.125rem solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tab[aria-current='page'] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.screen {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-2) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

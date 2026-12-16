@@ -1,0 +1,18 @@
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  fullyParallel: true,
+  reporter: [['list']],
+  use: {
+    baseURL: 'http://localhost:4173/summer-plan/',
+    ...devices['Desktop Chrome'],
+    viewport: { width: 360, height: 780 },
+  },
+  webServer: {
+    command: 'npx vite build && npx vite preview --port 4173 --strictPort',
+    url: 'http://localhost:4173/summer-plan/',
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+  },
+});
