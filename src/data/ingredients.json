@@ -1,0 +1,675 @@
+[
+  {
+    "id": "banan",
+    "nameSv": "Banan",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 95,
+      "protein": 1.1,
+      "fat": 0.1,
+      "carbs": 21.3
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 553 \"Banan\", version 2026-06-29"
+  },
+  {
+    "id": "apple",
+    "nameSv": "Äpple",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 48,
+      "protein": 0,
+      "fat": 0,
+      "carbs": 10.6
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 588 \"Äpple m. skal\", version 2026-06-29"
+  },
+  {
+    "id": "lok",
+    "nameSv": "Gul lök",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 39,
+      "protein": 1.2,
+      "fat": 0.1,
+      "carbs": 7.3
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 344 \"Lök gul\", version 2026-06-29"
+  },
+  {
+    "id": "vitlok",
+    "nameSv": "Vitlök",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 128,
+      "protein": 6.8,
+      "fat": 0.2,
+      "carbs": 21.9
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 371 \"Vitlök\", version 2026-06-29"
+  },
+  {
+    "id": "morot",
+    "nameSv": "Morötter",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 36,
+      "protein": 0.7,
+      "fat": 0.2,
+      "carbs": 6.6
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 289 \"Morot\", version 2026-06-29"
+  },
+  {
+    "id": "paprika",
+    "nameSv": "Paprika röd",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 22,
+      "protein": 0.5,
+      "fat": 0.2,
+      "carbs": 4.1
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 351 \"Paprika röd\", version 2026-06-29"
+  },
+  {
+    "id": "tomat",
+    "nameSv": "Tomater",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 18,
+      "protein": 0.8,
+      "fat": 0.1,
+      "carbs": 2.6
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 364 \"Tomat\", version 2026-07-01"
+  },
+  {
+    "id": "gurka",
+    "nameSv": "Gurka",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 13,
+      "protein": 0.8,
+      "fat": 0.1,
+      "carbs": 2.3
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 339 \"Gurka\", version 2026-06-29"
+  },
+  {
+    "id": "isberg",
+    "nameSv": "Isbergssallad",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 14,
+      "protein": 0.8,
+      "fat": 0.1,
+      "carbs": 2.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 340 \"Isbergssallat\", version 2026-06-29"
+  },
+  {
+    "id": "potatis",
+    "nameSv": "Potatis",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 81,
+      "protein": 1.8,
+      "fat": 0.1,
+      "carbs": 16.8
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 230 \"Potatis höst rå\", version 2026-06-29"
+  },
+  {
+    "id": "sotpotatis",
+    "nameSv": "Sötpotatis",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 71,
+      "protein": 1.6,
+      "fat": 0.4,
+      "carbs": 12.9
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 3765 \"Sötpotatis rå\", version 2026-06-29"
+  },
+  {
+    "id": "champinjon",
+    "nameSv": "Champinjoner",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 27,
+      "protein": 2.4,
+      "fat": 0.2,
+      "carbs": 2.7
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 333 \"Champinjon\", version 2026-06-29"
+  },
+  {
+    "id": "vitkal",
+    "nameSv": "Vitkål",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 32,
+      "protein": 1.2,
+      "fat": 0,
+      "carbs": 5.7
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 370 \"Vitkål\", version 2026-06-30"
+  },
+  {
+    "id": "purjolok",
+    "nameSv": "Purjolök",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 30,
+      "protein": 1.6,
+      "fat": 0.2,
+      "carbs": 4.1
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 354 \"Purjolök\", version 2026-06-29"
+  },
+  {
+    "id": "zucchini",
+    "nameSv": "Zucchini (squash)",
+    "section": "frukt-gront",
+    "per100g": {
+      "kcal": 14,
+      "protein": 0,
+      "fat": 0.1,
+      "carbs": 2.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 362 \"Squash\", version 2026-06-29"
+  },
+  {
+    "id": "kycklingfile",
+    "nameSv": "Kycklingfilé",
+    "section": "kott-chark",
+    "per100g": {
+      "kcal": 104,
+      "protein": 23.1,
+      "fat": 1.2,
+      "carbs": 0
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1173 \"Kyckling bröstfilé rå u. skinn\", version 2026-06-29"
+  },
+  {
+    "id": "kycklinglar",
+    "nameSv": "Kycklinglårfilé",
+    "section": "kott-chark",
+    "per100g": {
+      "kcal": 114,
+      "protein": 19.6,
+      "fat": 3.9,
+      "carbs": 0
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1174 \"Kyckling lår rå u. skinn\", version 2026-06-29"
+  },
+  {
+    "id": "notfars",
+    "nameSv": "Nötfärs 10 %",
+    "section": "kott-chark",
+    "per100g": {
+      "kcal": 182,
+      "protein": 20.1,
+      "fat": 11.3,
+      "carbs": 0
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 951 \"Nöt färs rå fett 10%\", version 2026-06-29"
+  },
+  {
+    "id": "flaskfile",
+    "nameSv": "Fläskfilé",
+    "section": "kott-chark",
+    "per100g": {
+      "kcal": 107,
+      "protein": 20.6,
+      "fat": 2.6,
+      "carbs": 0
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 970 \"Gris fläskfilé rå\", version 2026-06-29"
+  },
+  {
+    "id": "kalkonfile",
+    "nameSv": "Kalkonfilé",
+    "section": "kott-chark",
+    "per100g": {
+      "kcal": 106,
+      "protein": 24.1,
+      "fat": 0.9,
+      "carbs": 0
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1162 \"Kalkon filé rå\", version 2026-06-29"
+  },
+  {
+    "id": "skinka",
+    "nameSv": "Rökt skinka, skivad",
+    "section": "kott-chark",
+    "per100g": {
+      "kcal": 99,
+      "protein": 18.4,
+      "fat": 2.2,
+      "carbs": 1.3
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1010 \"Gris skinka skivad rökt fett 1-3%\", version 2026-06-29"
+  },
+  {
+    "id": "agg",
+    "nameSv": "Ägg",
+    "section": "mejeri",
+    "per100g": {
+      "kcal": 136,
+      "protein": 12.1,
+      "fat": 9.8,
+      "carbs": 0
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1225 \"Ägg rått\", version 2026-06-29",
+    "pieceGrams": 50
+  },
+  {
+    "id": "kvarg",
+    "nameSv": "Kvarg naturell 0,2 %",
+    "section": "mejeri",
+    "per100g": {
+      "kcal": 64,
+      "protein": 10,
+      "fat": 0.2,
+      "carbs": 5.2
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 3243 \"Kvarg naturell fett 0,2%\", version 2026-06-29"
+  },
+  {
+    "id": "keso",
+    "nameSv": "Cottage cheese 4 %",
+    "section": "mejeri",
+    "per100g": {
+      "kcal": 100,
+      "protein": 13.4,
+      "fat": 4.3,
+      "carbs": 1.9
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 70 \"Färskost cottage cheese naturell fett 4%\", version 2026-06-29"
+  },
+  {
+    "id": "mellanmjolk",
+    "nameSv": "Mellanmjölk 1,5 %",
+    "section": "mejeri",
+    "per100g": {
+      "kcal": 47,
+      "protein": 3.6,
+      "fat": 1.5,
+      "carbs": 4.7
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 150 \"Mellanmjölk fett 1,5% berikad\", version 2026-06-29"
+  },
+  {
+    "id": "yoghurt",
+    "nameSv": "Yoghurt naturell 3 %",
+    "section": "mejeri",
+    "per100g": {
+      "kcal": 56,
+      "protein": 3.4,
+      "fat": 2.7,
+      "carbs": 4.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 124 \"Yoghurt naturell fett 3% berikad\", version 2026-06-29"
+  },
+  {
+    "id": "ost",
+    "nameSv": "Hårdost 17 %",
+    "section": "mejeri",
+    "per100g": {
+      "kcal": 287,
+      "protein": 30.4,
+      "fat": 17.7,
+      "carbs": 1.7
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 95 \"Ost hårdost fett 17%\", version 2026-06-29"
+  },
+  {
+    "id": "cremefraiche",
+    "nameSv": "Lätt crème fraiche 13 %",
+    "section": "mejeri",
+    "per100g": {
+      "kcal": 138,
+      "protein": 2.9,
+      "fat": 11.9,
+      "carbs": 5.2
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 7139 \"Crème fraiche lätt fett 13%\", version 2026-06-29"
+  },
+  {
+    "id": "havregryn",
+    "nameSv": "Havregryn",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 375,
+      "protein": 9.5,
+      "fat": 7,
+      "carbs": 64.1
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 702 \"Havregryn fullkorn\", version 2026-06-29"
+  },
+  {
+    "id": "ris",
+    "nameSv": "Ris, långkornigt",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 352,
+      "protein": 7.8,
+      "fat": 0.7,
+      "carbs": 76.9
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 2481 \"Ris långkornigt okokt\", version 2026-06-29"
+  },
+  {
+    "id": "pasta",
+    "nameSv": "Pasta",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 358,
+      "protein": 11.9,
+      "fat": 1.3,
+      "carbs": 71.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 845 \"Pasta okokt\", version 2026-06-29"
+  },
+  {
+    "id": "fullkornspasta",
+    "nameSv": "Fullkornspasta",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 345,
+      "protein": 11,
+      "fat": 1.5,
+      "carbs": 66.6
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 848 \"Pasta fullkorn okokt\", version 2026-06-29"
+  },
+  {
+    "id": "bulgur",
+    "nameSv": "Bulgur",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 353,
+      "protein": 12.3,
+      "fat": 1.3,
+      "carbs": 68.2
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 829 \"Bulgur\", version 2026-06-29"
+  },
+  {
+    "id": "aggnudlar",
+    "nameSv": "Äggnudlar",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 377,
+      "protein": 14,
+      "fat": 4.2,
+      "carbs": 68.2
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 870 \"Nudlar äggnudlar okokta\", version 2026-06-29"
+  },
+  {
+    "id": "krossadetomater",
+    "nameSv": "Krossade tomater",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 22,
+      "protein": 0.8,
+      "fat": 0.2,
+      "carbs": 3.7
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 422 \"Tomat krossad konserv. m. lag\", version 2026-06-29"
+  },
+  {
+    "id": "tomatpure",
+    "nameSv": "Tomatpuré",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 84,
+      "protein": 4.4,
+      "fat": 0.2,
+      "carbs": 13.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 410 \"Tomatpuré konc. konserv.\", version 2026-06-29"
+  },
+  {
+    "id": "kidneybonor",
+    "nameSv": "Kidneybönor (burk)",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 110,
+      "protein": 8.8,
+      "fat": 0.7,
+      "carbs": 13.4
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 3816 \"Kidneybönor röda bönor konserv. u. lag\", version 2026-06-29"
+  },
+  {
+    "id": "kikartor",
+    "nameSv": "Kikärtor (burk)",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 128,
+      "protein": 7.5,
+      "fat": 2.5,
+      "carbs": 15.7
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 3815 \"Kikärtor konserv. u. lag\", version 2026-06-29"
+  },
+  {
+    "id": "linser",
+    "nameSv": "Röda linser (torra)",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 339,
+      "protein": 24.4,
+      "fat": 0.8,
+      "carbs": 52.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 884 \"Linser torkade\", version 2026-06-29"
+  },
+  {
+    "id": "kokosmjolk",
+    "nameSv": "Kokosmjölk lätt",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 80,
+      "protein": 0.6,
+      "fat": 7.1,
+      "carbs": 3
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1566 \"Kokosmjölk fett ca 6%\", version 2026-06-29"
+  },
+  {
+    "id": "rapsolja",
+    "nameSv": "Rapsolja",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 884,
+      "protein": 0,
+      "fat": 100,
+      "carbs": 0
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 2189 \"Rapsolja\", version 2026-06-29"
+  },
+  {
+    "id": "jordnotssmor",
+    "nameSv": "Jordnötssmör",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 615,
+      "protein": 22.6,
+      "fat": 51,
+      "carbs": 14.3
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1559 \"Jordnötssmör\", version 2026-06-29"
+  },
+  {
+    "id": "valnotter",
+    "nameSv": "Valnötter",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 680,
+      "protein": 13.8,
+      "fat": 64.8,
+      "carbs": 8.3
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1576 \"Valnötter\", version 2026-06-29"
+  },
+  {
+    "id": "honung",
+    "nameSv": "Honung",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 332,
+      "protein": 0.3,
+      "fat": 0,
+      "carbs": 81.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 1896 \"Honung\", version 2026-06-29"
+  },
+  {
+    "id": "salsa",
+    "nameSv": "Salsa",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 25,
+      "protein": 1.2,
+      "fat": 0.2,
+      "carbs": 3.8
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 462 \"Tomatsalsa kall\", version 2026-06-29"
+  },
+  {
+    "id": "tacokrydda",
+    "nameSv": "Tacokrydda",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 284,
+      "protein": 5.6,
+      "fat": 3.6,
+      "carbs": 50.9
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 5973 \"Kryddblandning taco\", version 2026-06-29"
+  },
+  {
+    "id": "sojasas",
+    "nameSv": "Japansk soja",
+    "section": "skafferi",
+    "per100g": {
+      "kcal": 57,
+      "protein": 7.5,
+      "fat": 0,
+      "carbs": 6.6
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 909 \"Sojasås\", version 2026-06-29"
+  },
+  {
+    "id": "blabar",
+    "nameSv": "Blåbär, frysta",
+    "section": "frys",
+    "per100g": {
+      "kcal": 43,
+      "protein": 0.5,
+      "fat": 0.5,
+      "carbs": 7.6
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 556 \"Blåbär frysvara\", version 2026-06-29"
+  },
+  {
+    "id": "broccoli",
+    "nameSv": "Broccoli, fryst",
+    "section": "frys",
+    "per100g": {
+      "kcal": 18,
+      "protein": 2.2,
+      "fat": 0,
+      "carbs": 0.8
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 326 \"Broccoli frysvara\", version 2026-06-30"
+  },
+  {
+    "id": "wokmix",
+    "nameSv": "Grönsaksblandning, fryst",
+    "section": "frys",
+    "per100g": {
+      "kcal": 38,
+      "protein": 2.4,
+      "fat": 0.5,
+      "carbs": 4.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 387 \"Grönsaksblandning m. ärtor bönor morot blomkål typ sommargrönsaker frysvara\", version 2026-06-29"
+  },
+  {
+    "id": "spenat",
+    "nameSv": "Spenat, fryst",
+    "section": "frys",
+    "per100g": {
+      "kcal": 20,
+      "protein": 2.2,
+      "fat": 0.6,
+      "carbs": 0.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 361 \"Spenat frysvara\", version 2026-06-29"
+  },
+  {
+    "id": "arter",
+    "nameSv": "Gröna ärtor, frysta",
+    "section": "frys",
+    "per100g": {
+      "kcal": 69,
+      "protein": 5.2,
+      "fat": 0.4,
+      "carbs": 8.9
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 374 \"Gröna ärtor frysvara\", version 2026-06-29"
+  },
+  {
+    "id": "majs",
+    "nameSv": "Majs, fryst",
+    "section": "frys",
+    "per100g": {
+      "kcal": 81,
+      "protein": 3.2,
+      "fat": 1.9,
+      "carbs": 10.1
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 347 \"Majskorn frysvara\", version 2026-06-30"
+  },
+  {
+    "id": "fullkornsbrod",
+    "nameSv": "Fullkornsbröd",
+    "section": "brod",
+    "per100g": {
+      "kcal": 256,
+      "protein": 7.4,
+      "fat": 4,
+      "carbs": 42.6
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 3794 \"Bröd fullkorn vete råg fibrer ca 6%\", version 2026-06-29"
+  },
+  {
+    "id": "knackebrod",
+    "nameSv": "Knäckebröd, fullkorn",
+    "section": "brod",
+    "per100g": {
+      "kcal": 348,
+      "protein": 11.1,
+      "fat": 2,
+      "carbs": 62.8
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 166 \"Hårt bröd fullkorn råg fibrer 16% typ Finn crisp\", version 2026-06-29"
+  },
+  {
+    "id": "tortilla",
+    "nameSv": "Tortillabröd",
+    "section": "brod",
+    "per100g": {
+      "kcal": 306,
+      "protein": 8.4,
+      "fat": 4.8,
+      "carbs": 55.5
+    },
+    "source": "Livsmedelsverket livsmedelsdatabas nr 5974 \"Bröd vitt vetetortilla\", version 2026-06-29"
+  }
+]
