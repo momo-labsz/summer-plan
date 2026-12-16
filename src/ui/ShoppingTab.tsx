@@ -19,7 +19,7 @@ const SECTION_NAMES: Record<StoreSection, string> = {
 function amount(line: ShoppingLine): string {
   const piece = INGREDIENT_MAP.get(line.ingredientId)?.pieceGrams;
   const text = formatAmount(line.grams);
-  return piece ? `${text}, about ${Math.ceil(line.grams / piece)}` : text;
+  return piece ? `about ${Math.ceil(line.grams / piece)} (${text})` : text;
 }
 
 function Row({ line, ticked, onToggle }: { line: ShoppingLine; ticked: boolean; onToggle: (id: string, on: boolean) => void }) {
@@ -33,7 +33,9 @@ function Row({ line, ticked, onToggle }: { line: ShoppingLine; ticked: boolean; 
           aria-label={`${line.nameSv}, ${amountText}`}
           onChange={(e) => onToggle(line.ingredientId, (e.currentTarget as HTMLInputElement).checked)}
         />
-        <span class="tick-name">{line.nameSv}</span>
+        <span class="tick-name" lang="sv">
+          {line.nameSv}
+        </span>
         <span class="tick-amount">{amountText}</span>
       </label>
     </li>
@@ -87,7 +89,7 @@ export function ShoppingTab({ plan }: { plan: WeekPlan }) {
       {pantry.length > 0 && (
         <section class="shop-section" aria-labelledby="sec-pantry">
           <h2 id="sec-pantry">Check you have at home</h2>
-          <p>{pantry.join(', ')}</p>
+          <p lang="sv">{pantry.join(', ')}</p>
         </section>
       )}
       {done.length > 0 && (

@@ -49,9 +49,11 @@ body {
   overflow-wrap: break-word;
 }
 
-h1, h2, h3 { line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
-h1 { font-size: var(--step-2); font-weight: 700; }
-h2 { font-size: var(--step-1); font-weight: 700; }
+/* Headings grow with the font setting but never past what fits the screen width, and never below
+   body size: at 200 % font a 64 px "Wednesday" would have to break in the middle of the word. */
+h1, h2, h3 { line-height: 1.2; margin: 0; overflow-wrap: break-word; }
+h1 { font-size: max(var(--step-0), min(var(--step-2), 9vw)); font-weight: 700; }
+h2 { font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); font-weight: 700; }
 h3 { font-size: var(--step-0); font-weight: 700; }
 p { margin: 0; }
 
@@ -66,7 +68,8 @@ button, input, select { font: inherit; color: inherit; }
    never covers content when the page is zoomed in or the font is big. */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Two columns while "Shopping list" fits on one line (8rem), one column at big font sizes. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, calc(50% - 0.25rem))), 1fr));
   gap: var(--space-1);
   padding: var(--space-1);
   background: var(--surface);
@@ -184,7 +187,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 }
 .day.is-today { padding-top: var(--space-2); }
 .day-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
-.day.is-today .day-head h2 { font-size: var(--step-2); }
+.day.is-today .day-head h2 { font-size: max(var(--step-0), min(var(--step-2), 9vw)); }
 
 .badge {
   display: inline-block;
@@ -203,7 +206,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 }
 .day.is-today .meal { background: var(--today); }
 .meal-slot { font-weight: 700; }
-.meal-name { font-size: var(--step-1); }
+.meal-name { font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); }
 .meal-note { border-left: 0.25rem solid var(--ok); padding-left: var(--space-1); }
 .meal-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-1); }
 .meal-actions .btn { flex: 1 1 8rem; padding-inline: 0.5rem; }
@@ -230,7 +233,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 
 .day-body { display: flex; flex-direction: column; gap: var(--space-2); }
 .day-body[hidden] { display: none; }
-.day-toggle-heading { font-size: var(--step-1); }
+.day-toggle-heading { font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); }
 .day-toggle {
   width: 100%;
   min-height: var(--tap);
@@ -257,7 +260,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
   font-size: var(--step-1);
 }
 .past { gap: var(--space-3); }
-.past-title { font-weight: 700; font-size: var(--step-1); }
+.past-title { font-weight: 700; font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); }
 
 /* ---------- Shopping list ---------- */
 
@@ -285,8 +288,8 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 
 .weigh-form { display: flex; flex-direction: column; gap: var(--space-1); }
 .weigh-form .btn { margin-top: var(--space-2); }
-.kg-input { font-size: var(--step-2); font-weight: 700; }
-.advice { font-weight: 700; font-size: var(--step-1); line-height: 1.3; }
+.kg-input { font-size: max(var(--step-0), min(var(--step-2), 9vw)); font-weight: 700; }
+.advice { font-weight: 700; font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); line-height: 1.3; }
 
 .chart { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .chart-readout { font-weight: 700; }

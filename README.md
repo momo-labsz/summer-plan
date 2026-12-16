@@ -3,17 +3,45 @@
 A small phone web app: a seafood-free meal plan for the week, a shopping list and weight progress.
 It installs on the home screen and works offline. Everything personal stays on the phone.
 
-## Run it on a computer
+## Put it on your Android home screen
+
+1. Open the app's link in **Chrome** on the phone.
+2. Tap the **three dots** at the top right.
+3. Tap **Add to home screen** (on some phones it says **Install app**).
+4. If Chrome asks, choose **Install**, not "Create shortcut".
+5. The sun icon is now on your home screen. Open the app from there.
+
+After the first visit it also works without internet, for example in the store.
+
+## Your data
+
+- Your weights, ticks, swaps and targets are saved **only on this phone**. Nothing is sent anywhere.
+  There are no accounts and no tracking.
+- To keep a copy, open **Settings** and tap **Save backup file**. To bring it back, tap **Open backup file**.
+- If you clear Chrome's site data or uninstall the app, the data on the phone is gone, so save a
+  backup now and then.
+
+## Food safety
+
+No fish, crustaceans, molluscs or seaweed in any recipe. The shopping list names foods, not
+brands: always check the label for fish, as you do now.
+
+## Nutrition data
+
+Nutrition values come from the food database of Livsmedelsverket, the Swedish Food Agency,
+published as open data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+How each value was taken is in [docs/nutrition-sources.md](docs/nutrition-sources.md).
+
+## For developers
 
 ```
 npm install
-npm run dev
-```
-
-## Checks
-
-```
-npx vitest run          # unit tests
-npx playwright test     # screen tests at phone size
+npm run dev                     # local server
+npx vitest run                  # unit tests
+npx playwright test             # screen tests at phone size (360 and 412 px, normal and 200 % font)
 npm run build && npm run size   # the JS must stay at or below 100 kB gzipped
+node scripts/fetch-nutrition.mjs   # rebuild src/data/ingredients.json from Livsmedelsverket
 ```
+
+Tech: TypeScript, Preact, Vite, vite-plugin-pwa, idb. Deployed to GitHub Pages by
+`.github/workflows/deploy.yml` on every push to `main`.

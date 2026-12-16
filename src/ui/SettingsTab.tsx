@@ -121,7 +121,8 @@ export function SettingsTab({ settings, onSaveSettings, onImported }: Props) {
           Plan started on {formatDayLong(settings.startDate)} {settings.startDate.slice(0, 4)}.
         </p>
         <p>
-          Nutrition values come from the food database of Livsmedelsverket, the Swedish Food Agency (
+          Nutrition values come from the food database of{' '}
+          <span lang="sv">Livsmedels{'\u00AD'}verket</span>, the Swedish Food Agency (
           <a href="https://www.livsmedelsverket.se/en/about-us/open-data/food-composition-data/" target="_blank" rel="noopener noreferrer">
             open data, CC BY 4.0
           </a>

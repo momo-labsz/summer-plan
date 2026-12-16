@@ -21,15 +21,15 @@ type Props = {
   onReplan: () => Promise<void>;
 };
 
-/** For each batch meal: how many portions its batch makes, and the cook day it came from. */
-type BatchInfo = { cookDate: string; batchPortions: number };
+/** For each batch meal: how many portions its batch makes, its cook day and the days it is eaten. */
+type BatchInfo = { cookDate: string; batchPortions: number; dates: string[] };
 
 function batchInfo(plan: WeekPlan): Map<string, BatchInfo> {
   const info = new Map<string, BatchInfo>();
   for (const slot of BATCH_SLOTS) {
     let current: { cookDate: string; dates: string[]; portions: number } | null = null;
     const close = () => {
-      if (current) for (const d of current.dates) info.set(`${d}|${slot}`, { cookDate: current.cookDate, batchPortions: current.portions });
+      if (current) for (const d of current.dates) info.set(`${d}|${slot}`, { cookDate: current.cookDate, batchPortions: current.portions, dates: current.dates });
     };
     for (const day of plan.days) {
       const meal = day.meals.find((m) => m.slot === slot);
@@ -62,7 +62,13 @@ function amountText(ingredientId: string, grams: number): string {
   return formatGrams(grams);
 }
 
-function MealCard({ meal, date, batch, onSwap }: { meal: PlannedMeal; date: string; batch?: BatchInfo; onSwap: Props['onSwap'] }) {
+/** "today and Tuesday", "today, Saturday and Sunday" */
+function daysText(dates: string[], today: string): string {
+  const names = dates.map((d) => (d === today ? 'today' : weekday(d)));
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function MealCard({ meal, date, today, batch, onSwap }: { meal: PlannedMeal; date: string; today: string; batch?: BatchInfo; onSwap: Props['onSwap'] }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -88,9 +94,9 @@ function MealCard({ meal, date, batch, onSwap }: { meal: PlannedMeal; date: stri
       <p class="meal-numbers">
         {formatPortions(meal.portions)}: {formatKcal(m.kcal * meal.portions)}, {formatGrams(m.protein * meal.portions)} protein
       </p>
-      {batch && !meal.isLeftover && batch.batchPortions > meal.portions && (
+      {batch && !meal.isLeftover && batch.dates.length > 1 && (
         <p class="meal-note">
-          Cook {formatPortions(batch.batchPortions)}: eat 1 now, keep {batch.batchPortions - meal.portions} in the fridge.
+          Cook {formatPortions(batch.batchPortions)}: for {daysText(batch.dates, today)}.
         </p>
       )}
       {meal.isLeftover && batch && <p class="meal-note">Leftovers from {weekday(batch.cookDate)}. Heat until hot all the way through.</p>}
@@ -98,9 +104,12 @@ function MealCard({ meal, date, batch, onSwap }: { meal: PlannedMeal; date: stri
         <button type="button" class="btn btn-secondary" aria-expanded={open} aria-controls={recipeId} onClick={() => setOpen(!open)}>
           {open ? 'Hide recipe' : 'Show recipe'}
         </button>
-        <button type="button" class="btn btn-secondary" onClick={swap} disabled={busy}>
-          Swap meal
-        </button>
+        {/* Swapping only makes sense for meals still ahead; a leftover is swapped on its cook day. */}
+        {date >= today && !meal.isLeftover && (
+          <button type="button" class="btn btn-secondary" onClick={swap} disabled={busy}>
+            Swap meal
+          </button>
+        )}
       </div>
       {message && (
         <p class="message message-warn" role="status">
@@ -113,12 +122,16 @@ function MealCard({ meal, date, batch, onSwap }: { meal: PlannedMeal; date: stri
           <ul class="ingredients">
             {recipe.ingredients.map((item) => (
               <li>
-                <span>{INGREDIENT_MAP.get(item.ingredientId)!.nameSv}</span>
+                <span lang="sv">{INGREDIENT_MAP.get(item.ingredientId)!.nameSv}</span>
                 <span class="amount">{amountText(item.ingredientId, (item.grams * makePortions) / recipe.portions)}</span>
               </li>
             ))}
           </ul>
-          {recipe.pantrySv && recipe.pantrySv.length > 0 && <p>Also: {recipe.pantrySv.join(', ')}.</p>}
+          {recipe.pantrySv && recipe.pantrySv.length > 0 && (
+            <p>
+              Also: <span lang="sv">{recipe.pantrySv.join(', ')}</span>.
+            </p>
+          )}
           <h4>Steps</h4>
           <ol class="steps">
             {recipe.stepsEn.map((s) => (
@@ -181,7 +194,7 @@ function Day({ day, today, cook, targets, batches, onSwap }: { day: DayPlan; tod
       )}
       <div id={bodyId} class="day-body" hidden={!open}>
         {day.meals.map((meal) => (
-          <MealCard key={`${day.date}-${meal.slot}-${meal.recipeId}`} meal={meal} date={day.date} batch={batches.get(`${day.date}|${meal.slot}`)} onSwap={onSwap} />
+          <MealCard key={`${day.date}-${meal.slot}-${meal.recipeId}`} meal={meal} date={day.date} today={today} batch={batches.get(`${day.date}|${meal.slot}`)} onSwap={onSwap} />
         ))}
         <DayTotal day={day} targets={targets} />
       </div>

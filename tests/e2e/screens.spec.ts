@@ -27,6 +27,30 @@ test('swapping a meal changes its name', async ({ page }) => {
   await expect(card.getByTestId('meal-name')).not.toHaveText(before!);
 });
 
+test('leftovers and past days have no swap button; a cook day says which days its batch covers', async ({ page }) => {
+  // Monday is a cook day: the lunch batch covers Monday and Tuesday.
+  const monday = page.getByTestId('day').first();
+  await expect(monday.getByTestId('meal-lunch')).toContainText('Cook 2 portions: for today and Tuesday.');
+  // Tuesday's lunch is a leftover: no swap (it was cooked on Monday).
+  await page.getByRole('button', { name: /Tuesday 22 December/ }).click();
+  const tuesdayLunch = page.getByTestId('day').nth(1).getByTestId('meal-lunch');
+  await expect(tuesdayLunch).toContainText('Leftovers from Monday');
+  await expect(tuesdayLunch.getByRole('button', { name: 'Swap meal' })).toHaveCount(0);
+  await expect(page.getByTestId('day').nth(1).getByTestId('meal-breakfast').getByRole('button', { name: 'Swap meal' })).toHaveCount(1);
+  // On Wednesday, Monday and Tuesday are past: nothing there can be swapped.
+  await page.clock.setFixedTime(new Date('2026-12-23T08:00:00+01:00'));
+  await page.reload();
+  await page.getByRole('button', { name: /Monday 21 December/ }).click();
+  const pastMonday = page.getByTestId('day').filter({ has: page.getByRole('button', { name: /Monday 21 December/ }) });
+  await expect(pastMonday.getByTestId('meal-breakfast')).toBeVisible();
+  await expect(pastMonday.getByRole('button', { name: 'Swap meal' })).toHaveCount(0);
+});
+
+test('eggs show the count first', async ({ page }) => {
+  await tab(page, 'Shopping list').click();
+  await expect(page.getByRole('checkbox', { name: /^Ägg, about \d+ \(/ })).toHaveCount(1);
+});
+
 test('a ticked shopping line survives a reload', async ({ page }) => {
   await tab(page, 'Shopping list').click();
   // Ticked lines move to "In the basket", so find the line by its name, not by its place.

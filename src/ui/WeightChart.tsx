@@ -85,9 +85,11 @@ function Plot({ points, width, font, active, onActive }: { points: WeekPoint[]; 
   // A label like "28 Dec" is about 3.4 em wide in this font; first is start-anchored, last end-anchored.
   const labelW = label * 3.6;
   const gap = label;
-  const xLabels = [0, points.length - 1];
-  const mid = Math.round((points.length - 1) / 2);
-  if (points.length > 2 && x(mid) - labelW / 2 > x(0) + labelW + gap && x(mid) + labelW / 2 < x(points.length - 1) - labelW - gap) {
+  // With a big font the plot can be too narrow for two labels: then only the latest week is named.
+  const lastIndex = points.length - 1;
+  const xLabels = x(lastIndex) - labelW - gap > x(0) + labelW ? [0, lastIndex] : [lastIndex];
+  const mid = Math.round(lastIndex / 2);
+  if (xLabels.length === 2 && points.length > 2 && x(mid) - labelW / 2 > x(0) + labelW + gap && x(mid) + labelW / 2 < x(lastIndex) - labelW - gap) {
     xLabels.splice(1, 0, mid);
   }
 
@@ -118,12 +120,12 @@ function Plot({ points, width, font, active, onActive }: { points: WeekPoint[]; 
           </text>
         </g>
       ))}
-      {xLabels.map((i, n) => (
+      {xLabels.map((i) => (
         <text
           class="chart-text"
           x={x(i)}
           y={height - label * 0.5}
-          text-anchor={n === 0 ? 'start' : i === last ? 'end' : 'middle'}
+          text-anchor={i === last ? 'end' : i === 0 ? 'start' : 'middle'}
         >
           {formatDayShort(points[i]!.weekStart).slice(4)}
         </text>
