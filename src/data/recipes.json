@@ -1,0 +1,179 @@
+[
+  {
+    "id": "porridge-quark-berries", "nameEn": "Oat porridge with quark and blueberries", "slot": "breakfast", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "havregryn", "grams": 70 }, { "ingredientId": "mellanmjolk", "grams": 250 }, { "ingredientId": "kvarg", "grams": 150 }, { "ingredientId": "blabar", "grams": 100 }],
+    "stepsEn": ["Boil the oats and milk for 3 minutes, stirring.", "Take off the heat and stir in the quark.", "Top with the blueberries."],
+    "pantrySv": ["salt"]
+  },
+  {
+    "id": "overnight-oats-banana", "nameEn": "Overnight oats with banana", "slot": "breakfast", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "havregryn", "grams": 70 }, { "ingredientId": "kvarg", "grams": 200 }, { "ingredientId": "mellanmjolk", "grams": 150 }, { "ingredientId": "banan", "grams": 100 }, { "ingredientId": "honung", "grams": 10 }],
+    "stepsEn": ["In the evening, mix the oats, quark, milk and honey in a jar.", "Keep it in the fridge overnight.", "In the morning, slice the banana on top."],
+    "pantrySv": ["kanel"]
+  },
+  {
+    "id": "quark-bowl", "nameEn": "Quark bowl with oats, berries and walnuts", "slot": "breakfast", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "kvarg", "grams": 300 }, { "ingredientId": "havregryn", "grams": 50 }, { "ingredientId": "blabar", "grams": 100 }, { "ingredientId": "valnotter", "grams": 15 }],
+    "stepsEn": ["Put the quark in a bowl.", "Top with the oats, the thawed blueberries and the walnuts."]
+  },
+  {
+    "id": "eggs-on-bread", "nameEn": "Scrambled eggs on wholegrain bread", "slot": "breakfast", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "agg", "grams": 150 }, { "ingredientId": "fullkornsbrod", "grams": 80 }, { "ingredientId": "skinka", "grams": 40 }, { "ingredientId": "tomat", "grams": 100 }, { "ingredientId": "rapsolja", "grams": 5 }],
+    "stepsEn": ["Whisk the eggs with a pinch of salt.", "Heat the oil in a pan and stir the eggs on low heat until just set.", "Serve on the bread with the ham and sliced tomato."],
+    "pantrySv": ["salt", "svartpeppar"]
+  },
+  {
+    "id": "yoghurt-apple-oats", "nameEn": "Yoghurt and quark with oats, apple and walnuts", "slot": "breakfast", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "yoghurt", "grams": 200 }, { "ingredientId": "kvarg", "grams": 150 }, { "ingredientId": "havregryn", "grams": 50 }, { "ingredientId": "apple", "grams": 150 }, { "ingredientId": "valnotter", "grams": 15 }],
+    "stepsEn": ["Stir the yoghurt and quark together.", "Dice the apple.", "Top with the oats, apple and walnuts."],
+    "pantrySv": ["kanel"]
+  },
+
+  {
+    "id": "cottage-cheese-apple", "nameEn": "Cottage cheese and an apple", "slot": "snack", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "keso", "grams": 200 }, { "ingredientId": "apple", "grams": 150 }],
+    "stepsEn": ["Eat the cottage cheese with the apple, sliced or whole."]
+  },
+  {
+    "id": "quark-blueberries", "nameEn": "Quark with blueberries and honey", "slot": "snack", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "kvarg", "grams": 250 }, { "ingredientId": "blabar", "grams": 100 }, { "ingredientId": "honung", "grams": 10 }],
+    "stepsEn": ["Stir the honey into the quark.", "Top with the blueberries."]
+  },
+  {
+    "id": "crispbread-ham-cheese", "nameEn": "Crispbread with ham and cheese", "slot": "snack", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "knackebrod", "grams": 40 }, { "ingredientId": "skinka", "grams": 50 }, { "ingredientId": "ost", "grams": 20 }, { "ingredientId": "gurka", "grams": 50 }],
+    "stepsEn": ["Top the crispbread with the cheese, ham and sliced cucumber."]
+  },
+  {
+    "id": "banana-peanut-milk", "nameEn": "Banana with peanut butter and a glass of milk", "slot": "snack", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "banan", "grams": 120 }, { "ingredientId": "jordnotssmor", "grams": 20 }, { "ingredientId": "mellanmjolk", "grams": 250 }],
+    "stepsEn": ["Spread the peanut butter on the banana.", "Drink the milk with it."]
+  },
+  {
+    "id": "eggs-carrots-crispbread", "nameEn": "Boiled eggs, carrots and crispbread", "slot": "snack", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "agg", "grams": 100 }, { "ingredientId": "morot", "grams": 150 }, { "ingredientId": "knackebrod", "grams": 20 }],
+    "stepsEn": ["Boil the eggs for 8 minutes, then cool them in cold water.", "Peel the carrots and cut them into sticks.", "Eat with the crispbread."],
+    "pantrySv": ["salt"]
+  },
+
+  {
+    "id": "egg-sandwich-milk", "nameEn": "Egg sandwiches and a glass of milk", "slot": "evening", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "fullkornsbrod", "grams": 80 }, { "ingredientId": "agg", "grams": 100 }, { "ingredientId": "mellanmjolk", "grams": 250 }, { "ingredientId": "gurka", "grams": 50 }],
+    "stepsEn": ["Boil the eggs for 8 minutes, then cool them in cold water.", "Slice the eggs and cucumber onto the bread.", "Drink the milk with it."],
+    "pantrySv": ["salt"]
+  },
+  {
+    "id": "crispbread-cottage-ham", "nameEn": "Crispbread with cottage cheese and ham", "slot": "evening", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "knackebrod", "grams": 40 }, { "ingredientId": "keso", "grams": 150 }, { "ingredientId": "skinka", "grams": 40 }, { "ingredientId": "tomat", "grams": 100 }],
+    "stepsEn": ["Spread the cottage cheese on the crispbread.", "Top with the ham and sliced tomato."],
+    "pantrySv": ["svartpeppar"]
+  },
+  {
+    "id": "ham-cheese-omelette", "nameEn": "Ham and cheese omelette", "slot": "evening", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "agg", "grams": 150 }, { "ingredientId": "skinka", "grams": 50 }, { "ingredientId": "ost", "grams": 20 }, { "ingredientId": "spenat", "grams": 50 }, { "ingredientId": "rapsolja", "grams": 5 }, { "ingredientId": "fullkornsbrod", "grams": 40 }],
+    "stepsEn": ["Whisk the eggs with a pinch of salt.", "Heat the oil, add the spinach and let it thaw.", "Pour in the eggs, add the ham and grated cheese, fold when set.", "Eat with the bread."],
+    "pantrySv": ["salt", "svartpeppar"]
+  },
+  {
+    "id": "quark-peanut-banana", "nameEn": "Quark with peanut butter and banana", "slot": "evening", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "kvarg", "grams": 250 }, { "ingredientId": "jordnotssmor", "grams": 15 }, { "ingredientId": "banan", "grams": 100 }],
+    "stepsEn": ["Stir the peanut butter into the quark.", "Slice the banana on top."]
+  },
+  {
+    "id": "milk-porridge", "nameEn": "Oat porridge with milk and blueberries", "slot": "evening", "portions": 1, "reheats": false,
+    "ingredients": [{ "ingredientId": "havregryn", "grams": 60 }, { "ingredientId": "mellanmjolk", "grams": 300 }, { "ingredientId": "blabar", "grams": 75 }],
+    "stepsEn": ["Boil the oats and milk for 3 minutes, stirring.", "Top with the blueberries."],
+    "pantrySv": ["salt"]
+  },
+
+  {
+    "id": "chicken-rice-stirfry", "nameEn": "Chicken and rice stir-fry", "slot": "lunch", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "ris", "grams": 320 }, { "ingredientId": "wokmix", "grams": 800 }, { "ingredientId": "sojasas", "grams": 40 }, { "ingredientId": "rapsolja", "grams": 30 }, { "ingredientId": "vitlok", "grams": 10 }],
+    "stepsEn": ["Cook the rice.", "Cut the chicken into strips and fry it in the oil until cooked through.", "Add the crushed garlic and the frozen vegetables, fry for 5 minutes.", "Stir in the soy sauce and the rice.", "Share into 4 lunch boxes and cool them in the fridge."],
+    "pantrySv": ["svartpeppar", "chiliflakes"]
+  },
+  {
+    "id": "chili-con-carne", "nameEn": "Chili con carne with rice", "slot": "lunch", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "kidneybonor", "grams": 380 }, { "ingredientId": "krossadetomater", "grams": 800 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "paprika", "grams": 150 }, { "ingredientId": "tomatpure", "grams": 30 }, { "ingredientId": "ris", "grams": 280 }],
+    "stepsEn": ["Cook the rice.", "Fry the mince with the chopped onion until brown.", "Add the diced pepper, tomato paste, crushed tomatoes, drained beans and the spices.", "Let it simmer for 20 minutes.", "Share with the rice into 4 lunch boxes and cool them in the fridge."],
+    "pantrySv": ["salt", "chilipulver", "spiskummin"]
+  },
+  {
+    "id": "chicken-lentil-curry", "nameEn": "Chicken and lentil curry with rice", "slot": "lunch", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "kycklingfile", "grams": 500 }, { "ingredientId": "linser", "grams": 160 }, { "ingredientId": "krossadetomater", "grams": 400 }, { "ingredientId": "kokosmjolk", "grams": 400 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "spenat", "grams": 150 }, { "ingredientId": "ris", "grams": 280 }],
+    "stepsEn": ["Cook the rice.", "Fry the chopped onion and the diced chicken with the curry powder.", "Add the rinsed lentils, crushed tomatoes, coconut milk and 2 dl water.", "Simmer for 20 minutes, stir in the spinach at the end.", "Share with the rice into 4 lunch boxes and cool them in the fridge."],
+    "pantrySv": ["salt", "currypulver"]
+  },
+  {
+    "id": "pasta-bolognese", "nameEn": "Pasta bolognese with extra vegetables", "slot": "lunch", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "pasta", "grams": 360 }, { "ingredientId": "krossadetomater", "grams": 800 }, { "ingredientId": "morot", "grams": 150 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "zucchini", "grams": 200 }, { "ingredientId": "tomatpure", "grams": 30 }],
+    "stepsEn": ["Fry the mince with the chopped onion until brown.", "Add the grated carrot, diced zucchini, tomato paste and crushed tomatoes.", "Simmer for 20 minutes.", "Cook the pasta.", "Share into 4 lunch boxes and cool them in the fridge."],
+    "pantrySv": ["salt", "svartpeppar", "oregano"]
+  },
+  {
+    "id": "taco-bowl", "nameEn": "Taco bowl with rice and beans", "slot": "lunch", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "tacokrydda", "grams": 28 }, { "ingredientId": "ris", "grams": 280 }, { "ingredientId": "kidneybonor", "grams": 230 }, { "ingredientId": "majs", "grams": 200 }, { "ingredientId": "paprika", "grams": 150 }, { "ingredientId": "salsa", "grams": 200 }],
+    "stepsEn": ["Cook the rice.", "Fry the mince until brown, add the taco spice and a little water.", "Add the drained beans, the corn and the diced pepper, heat through.", "Share with the rice into 4 lunch boxes, salsa on top, and cool them in the fridge."]
+  },
+  {
+    "id": "chicken-thighs-potatoes", "nameEn": "Oven chicken thighs with potatoes and carrots", "slot": "lunch", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "kycklinglar", "grams": 700 }, { "ingredientId": "potatis", "grams": 1000 }, { "ingredientId": "morot", "grams": 300 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "rapsolja", "grams": 30 }, { "ingredientId": "broccoli", "grams": 400 }],
+    "stepsEn": ["Heat the oven to 225 °C.", "Cut the potatoes, carrots and onion into pieces, mix with the oil and spices on a tray.", "Put the chicken on top and roast for 35 to 40 minutes, until the chicken is cooked through.", "Boil the broccoli for 3 minutes.", "Share into 4 lunch boxes and cool them in the fridge."],
+    "pantrySv": ["salt", "svartpeppar", "paprikapulver"]
+  },
+  {
+    "id": "turkey-bulgur", "nameEn": "Turkey with bulgur, chickpeas and vegetables", "slot": "lunch", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "kalkonfile", "grams": 600 }, { "ingredientId": "bulgur", "grams": 280 }, { "ingredientId": "paprika", "grams": 200 }, { "ingredientId": "zucchini", "grams": 200 }, { "ingredientId": "kikartor", "grams": 230 }, { "ingredientId": "rapsolja", "grams": 20 }, { "ingredientId": "cremefraiche", "grams": 100 }],
+    "stepsEn": ["Cook the bulgur.", "Cut the turkey into pieces and fry it in the oil until cooked through.", "Add the diced pepper, zucchini and drained chickpeas, fry for 5 minutes.", "Stir in the crème fraiche and the bulgur.", "Share into 4 lunch boxes and cool them in the fridge."],
+    "pantrySv": ["salt", "svartpeppar", "spiskummin"]
+  },
+
+  {
+    "id": "pork-mushroom-sauce", "nameEn": "Pork tenderloin with potatoes and mushroom sauce", "slot": "dinner", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "flaskfile", "grams": 700 }, { "ingredientId": "potatis", "grams": 1000 }, { "ingredientId": "champinjon", "grams": 250 }, { "ingredientId": "cremefraiche", "grams": 200 }, { "ingredientId": "broccoli", "grams": 400 }, { "ingredientId": "rapsolja", "grams": 15 }],
+    "stepsEn": ["Boil the potatoes.", "Slice the pork, fry it in the oil until cooked through, then take it out.", "Fry the sliced mushrooms, add the crème fraiche and 1 dl water, put the pork back.", "Boil the broccoli for 3 minutes.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "pantrySv": ["salt", "svartpeppar"]
+  },
+  {
+    "id": "chicken-spinach-pasta", "nameEn": "Creamy chicken pasta with spinach", "slot": "dinner", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "fullkornspasta", "grams": 360 }, { "ingredientId": "spenat", "grams": 300 }, { "ingredientId": "cremefraiche", "grams": 200 }, { "ingredientId": "vitlok", "grams": 10 }, { "ingredientId": "ost", "grams": 40 }],
+    "stepsEn": ["Cook the pasta.", "Cut the chicken into pieces and fry until cooked through.", "Add the garlic, the spinach and the crème fraiche, simmer for 5 minutes.", "Mix with the pasta and the grated cheese.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "pantrySv": ["salt", "svartpeppar"]
+  },
+  {
+    "id": "chicken-coconut-curry", "nameEn": "Chicken curry with coconut milk and rice", "slot": "dinner", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "kokosmjolk", "grams": 400 }, { "ingredientId": "arter", "grams": 200 }, { "ingredientId": "paprika", "grams": 150 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "ris", "grams": 280 }],
+    "stepsEn": ["Cook the rice.", "Fry the chopped onion and the diced chicken with the curry powder.", "Add the coconut milk, the diced pepper and the peas, simmer for 10 minutes.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "pantrySv": ["salt", "currypulver"]
+  },
+  {
+    "id": "meatballs-potatoes", "nameEn": "Homemade meatballs with potatoes and broccoli", "slot": "dinner", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "notfars", "grams": 600 }, { "ingredientId": "agg", "grams": 50 }, { "ingredientId": "havregryn", "grams": 40 }, { "ingredientId": "lok", "grams": 100 }, { "ingredientId": "potatis", "grams": 1000 }, { "ingredientId": "broccoli", "grams": 400 }, { "ingredientId": "rapsolja", "grams": 15 }],
+    "stepsEn": ["Boil the potatoes.", "Mix the mince, egg, oats, grated onion, salt and pepper.", "Roll into small balls and fry them in the oil until cooked through.", "Boil the broccoli for 3 minutes.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "pantrySv": ["salt", "svartpeppar"]
+  },
+  {
+    "id": "chicken-wraps", "nameEn": "Chicken tortilla wraps", "slot": "dinner", "portions": 4, "reheats": false,
+    "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "tortilla", "grams": 320 }, { "ingredientId": "paprika", "grams": 200 }, { "ingredientId": "isberg", "grams": 200 }, { "ingredientId": "salsa", "grams": 200 }, { "ingredientId": "cremefraiche", "grams": 100 }, { "ingredientId": "ost", "grams": 60 }, { "ingredientId": "majs", "grams": 150 }],
+    "stepsEn": ["Cut the chicken into strips and fry with the spices until cooked through.", "Slice the pepper and the lettuce.", "Fill each tortilla with chicken, vegetables, corn, salsa, crème fraiche and cheese.", "Eat 1 portion now. For the leftovers, keep the chicken in a box and build fresh wraps."],
+    "pantrySv": ["salt", "paprikapulver", "spiskummin"]
+  },
+  {
+    "id": "turkey-noodle-stirfry", "nameEn": "Turkey noodle stir-fry", "slot": "dinner", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "kalkonfile", "grams": 600 }, { "ingredientId": "aggnudlar", "grams": 280 }, { "ingredientId": "wokmix", "grams": 800 }, { "ingredientId": "sojasas", "grams": 40 }, { "ingredientId": "rapsolja", "grams": 30 }],
+    "stepsEn": ["Cook the noodles.", "Cut the turkey into strips and fry in the oil until cooked through.", "Add the frozen vegetables and fry for 5 minutes.", "Stir in the noodles and the soy sauce.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "pantrySv": ["chiliflakes"]
+  },
+  {
+    "id": "chicken-sweet-potato-tray", "nameEn": "Chicken and sweet potato traybake", "slot": "dinner", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "kycklinglar", "grams": 700 }, { "ingredientId": "sotpotatis", "grams": 900 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "paprika", "grams": 200 }, { "ingredientId": "rapsolja", "grams": 30 }],
+    "stepsEn": ["Heat the oven to 225 °C.", "Cut the sweet potato, onion and pepper into pieces and mix with the oil and spices on a tray.", "Put the chicken on top and roast for 35 to 40 minutes, until the chicken is cooked through.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "pantrySv": ["salt", "svartpeppar", "paprikapulver"]
+  },
+  {
+    "id": "beef-cabbage-potatoes", "nameEn": "Beef and cabbage fry with potatoes", "slot": "dinner", "portions": 4, "reheats": true,
+    "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "vitkal", "grams": 600 }, { "ingredientId": "potatis", "grams": 900 }, { "ingredientId": "purjolok", "grams": 200 }, { "ingredientId": "rapsolja", "grams": 20 }, { "ingredientId": "sojasas", "grams": 20 }],
+    "stepsEn": ["Boil the potatoes.", "Fry the mince in the oil until brown.", "Add the shredded cabbage and sliced leek, fry for 10 minutes until soft.", "Season with the soy sauce and pepper.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "pantrySv": ["svartpeppar"]
+  }
+]
