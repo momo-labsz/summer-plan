@@ -120,3 +120,26 @@ describe('backup', () => {
     expect(await db.exportAll()).toBe(before);
   });
 });
+
+describe('applied advice', () => {
+  it('remembers which check dates were applied, also through a backup', async () => {
+    expect(await db.getAppliedChecks()).toEqual([]);
+    await db.markCheckApplied('2027-01-18');
+    await db.markCheckApplied('2027-01-04');
+    await db.markCheckApplied('2027-01-18');
+    expect(await db.getAppliedChecks()).toEqual(['2027-01-04', '2027-01-18']);
+
+    const json = await db.exportAll();
+    globalThis.indexedDB = new IDBFactory();
+    vi.resetModules();
+    db = await import('../../src/storage/db');
+    await db.importAll(json);
+    expect(await db.getAppliedChecks()).toEqual(['2027-01-04', '2027-01-18']);
+  });
+
+  it('imports an older backup without applied checks', async () => {
+    const old = JSON.stringify({ version: 1, app: 'summer-plan', settings: { kcal: 2600, protein: 170, startDate: '2026-12-21' }, weights: [], plans: [], ticks: [] });
+    await db.importAll(old);
+    expect(await db.getAppliedChecks()).toEqual([]);
+  });
+});

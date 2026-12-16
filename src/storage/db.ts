@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: Settings = { kcal: 2600, protein: 170, startDate:
 type TickRow = { weekStart: string; ids: string[] };
 
 interface SummerPlanDb extends DBSchema {
-  settings: { key: string; value: Settings };
+  settings: { key: string; value: Settings | string[] };
   weights: { key: string; value: WeightEntry };
   plans: { key: string; value: WeekPlan };
   ticks: { key: string; value: TickRow };
@@ -22,6 +22,7 @@ interface SummerPlanDb extends DBSchema {
 
 const DB_NAME = 'summer-plan';
 const SETTINGS_KEY = 'settings';
+const APPLIED_KEY = 'appliedChecks';
 const STORES = ['settings', 'weights', 'plans', 'ticks'] as const;
 
 let dbPromise: Promise<IDBPDatabase<SummerPlanDb>> | null = null;
@@ -39,7 +40,7 @@ function db(): Promise<IDBPDatabase<SummerPlanDb>> {
 }
 
 export async function getSettings(): Promise<Settings> {
-  return (await (await db()).get('settings', SETTINGS_KEY)) ?? { ...DEFAULT_SETTINGS };
+  return ((await (await db()).get('settings', SETTINGS_KEY)) as Settings | undefined) ?? { ...DEFAULT_SETTINGS };
 }
 
 export async function saveSettings(s: Settings): Promise<void> {
@@ -79,7 +80,29 @@ export async function setTick(weekStart: string, ingredientId: string, ticked: b
   await tx.done;
 }
 
-type Backup = { version: 1; app: 'summer-plan'; settings: Settings; weights: WeightEntry[]; plans: WeekPlan[]; ticks: TickRow[] };
+/** Check dates whose advice the user applied, so the same advice is never applied twice. */
+export async function getAppliedChecks(): Promise<string[]> {
+  return ((await (await db()).get('settings', APPLIED_KEY)) as string[] | undefined) ?? [];
+}
+
+export async function markCheckApplied(checkDate: string): Promise<void> {
+  const d = await db();
+  const tx = d.transaction('settings', 'readwrite');
+  const list = new Set(((await tx.store.get(APPLIED_KEY)) as string[] | undefined) ?? []);
+  list.add(checkDate);
+  await tx.store.put([...list].sort(), APPLIED_KEY);
+  await tx.done;
+}
+
+type Backup = {
+  version: 1;
+  app: 'summer-plan';
+  settings: Settings;
+  weights: WeightEntry[];
+  plans: WeekPlan[];
+  ticks: TickRow[];
+  appliedChecks?: string[];
+};
 
 /** All of the user's data as JSON, for a backup file. */
 export async function exportAll(): Promise<string> {
@@ -91,6 +114,7 @@ export async function exportAll(): Promise<string> {
     weights: await d.getAll('weights'),
     plans: await d.getAll('plans'),
     ticks: await d.getAll('ticks'),
+    appliedChecks: await getAppliedChecks(),
   };
   return JSON.stringify(backup);
 }
@@ -107,6 +131,7 @@ function validBackup(v: unknown): v is Backup {
   if (!Array.isArray(v.weights) || !v.weights.every((w) => isObj(w) && isDate(w.date) && isNum(w.kg, 30, 300))) return false;
   if (!Array.isArray(v.plans) || !v.plans.every((p) => isObj(p) && isDate(p.weekStart) && Array.isArray(p.days) && Array.isArray(p.cookDays))) return false;
   if (!Array.isArray(v.ticks) || !v.ticks.every((t) => isObj(t) && isDate(t.weekStart) && Array.isArray(t.ids) && t.ids.every((i) => typeof i === 'string'))) return false;
+  if (v.appliedChecks !== undefined && !(Array.isArray(v.appliedChecks) && v.appliedChecks.every(isDate))) return false;
   return true;
 }
 
@@ -126,6 +151,7 @@ export async function importAll(json: string): Promise<void> {
   const tx = d.transaction(STORES, 'readwrite');
   await Promise.all(STORES.map((s) => tx.objectStore(s).clear()));
   await tx.objectStore('settings').put(parsed.settings, SETTINGS_KEY);
+  await tx.objectStore('settings').put([...(parsed.appliedChecks ?? [])].sort(), APPLIED_KEY);
   for (const w of parsed.weights) await tx.objectStore('weights').put(w);
   for (const p of parsed.plans) await tx.objectStore('plans').put(p);
   for (const t of parsed.ticks) await tx.objectStore('ticks').put(t);

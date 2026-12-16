@@ -1,0 +1,123 @@
+import { test, expect, type Page } from '@playwright/test';
+
+test.use({ viewport: { width: 360, height: 780 } });
+
+// A fixed "now": Monday 21 December 2026, 08:00 in Stockholm (the plan's first day).
+const NOW = new Date('2026-12-21T08:00:00+01:00');
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1, name: 'This week' })).toBeVisible();
+});
+
+const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
+
+test('the first visit shows this week with 7 days, today first', async ({ page }) => {
+  const days = page.getByTestId('day');
+  await expect(days).toHaveCount(7);
+  await expect(days.first().getByRole('heading', { level: 2 })).toHaveText(/Today, Monday 21 December/);
+  await expect(days.first().getByText('Cook today')).toBeVisible();
+});
+
+test('swapping a meal changes its name', async ({ page }) => {
+  const card = page.getByTestId('day').first().getByTestId('meal-breakfast');
+  const before = await card.getByTestId('meal-name').textContent();
+  await card.getByRole('button', { name: 'Swap meal' }).click();
+  await expect(card.getByTestId('meal-name')).not.toHaveText(before!);
+});
+
+test('a ticked shopping line survives a reload', async ({ page }) => {
+  await tab(page, 'Shopping list').click();
+  // Ticked lines move to "In the basket", so find the line by its name, not by its place.
+  const name = await page.getByRole('checkbox').first().getAttribute('aria-label');
+  await page.getByRole('checkbox', { name: name! }).check();
+  await expect(page.getByRole('checkbox', { name: name! })).toBeChecked();
+  await page.reload();
+  await tab(page, 'Shopping list').click();
+  await expect(page.getByRole('checkbox', { name: name! })).toBeChecked();
+});
+
+test('typing "99,4" and saving shows 99.4 in the list (Review Focus 1)', async ({ page }) => {
+  await tab(page, 'Progress').click();
+  await page.getByLabel('Weight in kg').fill('99,4');
+  await page.getByRole('button', { name: 'Save weight' }).click();
+  await expect(page.getByTestId('weigh-ins')).toContainText('99.4 kg');
+});
+
+test('typing "abc" shows an error and saves nothing', async ({ page }) => {
+  await tab(page, 'Progress').click();
+  await page.getByLabel('Weight in kg').fill('abc');
+  await page.getByRole('button', { name: 'Save weight' }).click();
+  await expect(page.getByRole('alert')).toContainText('Type your weight as a number');
+  await expect(page.getByTestId('weigh-ins')).toHaveCount(0);
+  await page.reload();
+  await tab(page, 'Progress').click();
+  await expect(page.getByTestId('weigh-ins')).toHaveCount(0);
+});
+
+test('changing kcal to 2400 keeps the meals and compares the day total against 2400 (Review Focus 4)', async ({ page }) => {
+  const names = async () => page.getByTestId('meal-name').allTextContents();
+  const before = await names();
+  await tab(page, 'Settings').click();
+  await page.getByLabel('Calories, kcal a day').fill('2400');
+  await page.getByRole('button', { name: 'Save targets' }).click();
+  await expect(page.getByRole('status')).toContainText('Targets saved');
+  await tab(page, 'This week').click();
+  expect(await names()).toEqual(before);
+  await expect(page.getByTestId('day').first().getByTestId('day-total')).toContainText('of 2400 kcal');
+  await expect(page.getByRole('button', { name: 'Re-plan this week' }).first()).toBeVisible();
+});
+
+test('"Re-plan this week" builds a new plan', async ({ page }) => {
+  const names = async () => (await page.getByTestId('meal-name').allTextContents()).join('|');
+  const before = await names();
+  await page.getByRole('button', { name: 'Re-plan this week' }).first().click();
+  await page.getByRole('button', { name: 'Make a new plan' }).click();
+  await expect.poll(names).not.toBe(before);
+  await expect(page.getByTestId('day')).toHaveCount(7);
+});
+
+test('the app works offline after the first load', async ({ page, context }) => {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  // Make sure the page is controlled by the service worker before going offline.
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'This week' })).toBeVisible();
+  await expect(page.getByTestId('day')).toHaveCount(7);
+  await context.setOffline(false);
+});
+
+test('the weight chart draws once two weeks have enough weigh-ins (bug: it measured before the data loaded)', async ({ page }) => {
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res, rej) => {
+      const r = indexedDB.open('summer-plan', 1);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction('weights', 'readwrite');
+    // 14 mornings from Monday 21 December: two full weeks.
+    for (let i = 0; i < 14; i++) tx.objectStore('weights').put({ date: new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10), kg: 100 - i * 0.1 });
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  });
+  await page.clock.setFixedTime(new Date('2027-01-06T08:00:00+01:00'));
+  await page.reload();
+  await tab(page, 'Progress').click();
+  await expect(page.locator('svg.chart-svg')).toBeVisible();
+  await expect(page.locator('svg.chart-svg path.chart-line')).toHaveCount(1);
+});
+
+test.describe('without the service worker', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('an offline reload fails (proves the offline test above is real)', async ({ page, context }) => {
+    await context.setOffline(true);
+    await expect(page.reload()).rejects.toThrow();
+    await context.setOffline(false);
+  });
+});
