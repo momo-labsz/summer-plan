@@ -43,7 +43,7 @@ function lossAt(checkDate: string, entries: WeightEntry[]): number | null {
 }
 
 /**
- * The advice at a check date (part 5 of the 6-month plan):
+ * The advice at a check date (the progress rule):
  * - loss under 0.3 kg a week at this check and at the check before: eat 150-200 kcal less (-175);
  * - loss over 1.2 kg a week: eat 150-200 kcal more (+175);
  * - otherwise keep everything the same.
