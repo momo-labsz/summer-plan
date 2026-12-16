@@ -27,9 +27,9 @@ describe('format', () => {
     expect(formatKcal(2611.4)).toBe('2611 kcal');
   });
 
-  it('formats kilos with one decimal', () => {
-    expect(formatKg(99.4)).toBe('99.4 kg');
-    expect(formatKg(100)).toBe('100.0 kg');
+  it('formats kilos with one decimal and a Swedish decimal comma', () => {
+    expect(formatKg(79.4)).toBe('79,4 kg');
+    expect(formatKg(80)).toBe('80,0 kg');
   });
 
   it('formats a week range', () => {
@@ -38,8 +38,8 @@ describe('format', () => {
   });
 
   it('formats a weekly change in plain words', () => {
-    expect(formatLoss(0.6)).toBe('lost 0.6 kg a week');
-    expect(formatLoss(-0.2)).toBe('gained 0.2 kg a week');
+    expect(formatLoss(0.6)).toBe('lost 0,6 kg a week');
+    expect(formatLoss(-0.2)).toBe('gained 0,2 kg a week');
     expect(formatLoss(0)).toBe('stayed the same');
   });
 });

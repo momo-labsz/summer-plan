@@ -1,21 +1,29 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { targetsReachable } from '../domain/planner';
+import { weekdayIndex, addDays } from '../domain/dates';
 import * as db from '../storage/db';
+import { INGREDIENT_MAP, RECIPES } from './data';
 import { formatDayLong } from './format';
 
-type Props = { settings: db.Settings; onSaveSettings: (s: db.Settings) => Promise<void>; onImported: () => Promise<void> };
+type Props = { settings: db.Settings; today: string; onSaveSettings: (s: db.Settings) => Promise<void>; onImported: () => Promise<void> };
 
 function readInt(text: string): number | null {
   const t = text.trim();
   return /^\d{1,4}$/.test(t) ? Number(t) : null;
 }
 
-export function SettingsTab({ settings, onSaveSettings, onImported }: Props) {
+export function SettingsTab({ settings, today, onSaveSettings, onImported }: Props) {
   const [kcal, setKcal] = useState(String(settings.kcal));
   const [protein, setProtein] = useState(String(settings.protein));
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [pending, setPending] = useState<string | null>(null);
+  const [lastBackup, setLastBackup] = useState<string | null | undefined>(undefined);
   const file = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    db.getLastBackup().then(setLastBackup, () => setLastBackup(null));
+  }, []);
 
   // When the targets change from outside (a restored backup), show them. Not on the first render:
   // the fields already start from the settings, and a late reset would wipe what was just typed.
@@ -41,22 +49,32 @@ export function SettingsTab({ settings, onSaveSettings, onImported }: Props) {
       setError('Type protein as a whole number between 20 and 400.');
       return;
     }
+    // Check by planning a week, so the app never takes a target it cannot plan for.
+    const monday = addDays(today, -weekdayIndex(today));
+    if (!targetsReachable({ kcal: k, protein: p }, monday, RECIPES, INGREDIENT_MAP)) {
+      setError(`The recipes can't reach ${k} kcal with ${p} g protein on every day. Try more calories or less protein.`);
+      return;
+    }
     await onSaveSettings({ ...settings, kcal: k, protein: p });
     setError('');
-    setStatus('Targets saved. This week\'s meals stay the same; use "Re-plan this week" to plan with the new targets.');
+    setStatus('Targets saved. This week stays as it is: on This week, tap "Fit this week to the new target".');
   };
 
   const saveBackup = async () => {
+    const name = `summer-plan-backup-${today}.json`;
     const json = await db.exportAll();
     const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `summer-plan-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = name;
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    setStatus('Backup file saved to your downloads.');
+    await db.setLastBackup(today);
+    setLastBackup(today);
+    // The app cannot see whether the phone finished saving, so it says what it asked for.
+    setStatus(`Your phone is saving the backup as ${name}. Look for it in Downloads.`);
   };
 
   const pickFile = async (e: Event) => {
@@ -68,14 +86,20 @@ export function SettingsTab({ settings, onSaveSettings, onImported }: Props) {
 
   const replace = async () => {
     if (pending === null) return;
+    const json = pending;
+    setPending(null);
     try {
-      await db.importAll(pending);
+      await db.importAll(json);
+    } catch {
+      setStatus('This file is not a Summer plan backup. Nothing was changed.');
+      return;
+    }
+    try {
       await onImported();
       setStatus('Backup opened. Your data is back.');
     } catch {
-      setStatus('This file is not a Summer plan backup. Nothing was changed.');
+      setStatus('The backup was opened, but the app could not show it. Close the app and open it again.');
     }
-    setPending(null);
   };
 
   return (
@@ -105,6 +129,7 @@ export function SettingsTab({ settings, onSaveSettings, onImported }: Props) {
       <section aria-labelledby="h-backup">
         <h2 id="h-backup">Backup</h2>
         <p>Your weights and plans are only on this phone. Save a backup file now and then, and keep it somewhere safe.</p>
+        {lastBackup !== undefined && <p class="lead">{lastBackup ? `Last backup: ${formatDayLong(lastBackup)}` : 'No backup saved on this phone yet.'}</p>}
         <div class="stack">
           <button type="button" class="btn btn-secondary btn-wide" onClick={saveBackup}>
             Save backup file
@@ -133,13 +158,14 @@ export function SettingsTab({ settings, onSaveSettings, onImported }: Props) {
           Plan started on {formatDayLong(settings.startDate)} {settings.startDate.slice(0, 4)}.
         </p>
         <p>
-          Nutrition values come from the food database of{' '}
-          <span lang="sv">Livsmedels{'\u00AD'}verket</span>, the Swedish Food Agency (
-          <a href="https://www.livsmedelsverket.se/en/about-us/open-data/food-composition-data/" target="_blank" rel="noopener noreferrer">
-            open data, CC BY 4.0
-          </a>
-          ).
+          Nutrition values come from the food database of <span lang="sv">Livsmedels{'­'}verket</span>, the Swedish Food Agency.
         </p>
+        <p>
+          <a class="link-block" href="https://www.livsmedelsverket.se/en/about-us/open-data/food-composition-data/" target="_blank" rel="noopener noreferrer">
+            Open data, CC BY 4.0
+          </a>
+        </p>
+        <p>App build {__APP_BUILD__}</p>
       </section>
     </>
   );

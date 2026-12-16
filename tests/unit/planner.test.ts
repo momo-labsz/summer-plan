@@ -165,3 +165,87 @@ describe('isUsablePlan (a stored or restored plan must still match the recipe li
     expect(isUsablePlan({ nonsense: true } as unknown as WeekPlan, '2026-12-21', recipes)).toBe(false);
   });
 });
+
+import { refitFrom, replanFrom } from '../../src/domain/planner';
+
+describe('refitFrom: fit the week to new targets from today on (review 2, I2)', () => {
+  const plan = planWeek('2026-12-21', recipes, ingredientMap, targets, 1);
+  const lower = { kcal: 2400, protein: 170 };
+  const res = refitFrom(plan, '2026-12-23', recipes, ingredientMap, lower);
+  const batchMeals = (p: WeekPlan) => p.days.map((d) => d.meals.filter((m) => m.slot === 'lunch' || m.slot === 'dinner'));
+
+  it('leaves the days before today exactly as they were', () => {
+    expect(res.plan.days.slice(0, 2)).toEqual(plan.days.slice(0, 2));
+  });
+
+  it('keeps every lunch and dinner batch of the week', () => {
+    expect(batchMeals(res.plan)).toEqual(batchMeals(plan));
+    expect(res.plan.cookDays).toEqual(plan.cookDays);
+  });
+
+  it('makes today and every later day fit the new targets', () => {
+    for (const d of res.plan.days.slice(2)) expect(dayFits(dayMacros(d, recipes, ingredientMap), lower), d.date).toBe(true);
+    expect(res.unfit).toEqual([]);
+  });
+
+  it('names the days it cannot fit, and still gives the closest plan', () => {
+    const tooLow = refitFrom(plan, '2026-12-23', recipes, ingredientMap, { kcal: 1500, protein: 170 });
+    expect(tooLow.unfit.length).toBeGreaterThan(0);
+    for (const date of tooLow.unfit) expect(date >= '2026-12-23').toBe(true);
+    expect(tooLow.plan.days).toHaveLength(7);
+  });
+});
+
+describe('replanFrom: a new plan for the rest of the week (review 2, I2)', () => {
+  const plan = planWeek('2026-12-21', recipes, ingredientMap, targets, 1);
+  const recipeOf = (p: WeekPlan, date: string, slot: string) => p.days.find((d) => d.date === date)!.meals.find((m) => m.slot === slot)!.recipeId;
+
+  it('on Wednesday: Monday and Tuesday stay exactly as they were, and the batch cooked today is kept', () => {
+    const res = replanFrom(plan, '2026-12-23', recipes, ingredientMap, targets, 99);
+    expect(res.plan.days.slice(0, 2)).toEqual(plan.days.slice(0, 2));
+    for (const date of ['2026-12-23', '2026-12-24']) {
+      for (const slot of ['lunch', 'dinner']) expect(recipeOf(res.plan, date, slot), `${date} ${slot}`).toBe(recipeOf(plan, date, slot));
+    }
+  });
+
+  it('on Wednesday: changes the batches cooked later (Friday), and every day from today fits', () => {
+    const differs = [2, 3, 4, 5, 6, 7, 8].some((seed) => {
+      const res = replanFrom(plan, '2026-12-23', recipes, ingredientMap, targets, seed);
+      return recipeOf(res.plan, '2026-12-25', 'lunch') !== recipeOf(plan, '2026-12-25', 'lunch') || recipeOf(res.plan, '2026-12-25', 'dinner') !== recipeOf(plan, '2026-12-25', 'dinner');
+    });
+    expect(differs).toBe(true);
+    const res = replanFrom(plan, '2026-12-23', recipes, ingredientMap, targets, 5);
+    for (const d of res.plan.days.slice(2)) expect(dayFits(dayMacros(d, recipes, ingredientMap), targets), d.date).toBe(true);
+    expect(res.unfit).toEqual([]);
+  });
+
+  it('the result is still a usable plan with leftovers that follow their cook day', () => {
+    const res = replanFrom(plan, '2026-12-23', recipes, ingredientMap, targets, 5);
+    expect(isUsablePlan(res.plan, '2026-12-21', recipes)).toBe(true);
+    for (const slot of ['lunch', 'dinner']) {
+      expect(recipeOf(res.plan, '2026-12-26', slot)).toBe(recipeOf(res.plan, '2026-12-25', slot));
+      expect(recipeOf(res.plan, '2026-12-27', slot)).toBe(recipeOf(res.plan, '2026-12-25', slot));
+    }
+  });
+
+  it('for a week that has not started (next week), everything may change', () => {
+    const next = planWeek('2026-12-28', recipes, ingredientMap, targets, 1);
+    const res = replanFrom(next, '2026-12-25', recipes, ingredientMap, targets, 7);
+    expect(res.plan).not.toEqual(next);
+    expect(res.plan.weekStart).toBe('2026-12-28');
+  });
+});
+
+import { targetsReachable } from '../../src/domain/planner';
+
+describe('targetsReachable (review 2, M6)', () => {
+  it('is true for targets the recipes can fit every day', () => {
+    expect(targetsReachable({ kcal: 2600, protein: 170 }, '2026-12-21', recipes, ingredientMap)).toBe(true);
+    expect(targetsReachable({ kcal: 2000, protein: 170 }, '2026-12-21', recipes, ingredientMap)).toBe(true);
+  });
+
+  it('is false when the recipes cannot reach them', () => {
+    expect(targetsReachable({ kcal: 1800, protein: 170 }, '2026-12-21', recipes, ingredientMap)).toBe(false);
+    expect(targetsReachable({ kcal: 2000, protein: 220 }, '2026-12-21', recipes, ingredientMap)).toBe(false);
+  });
+});

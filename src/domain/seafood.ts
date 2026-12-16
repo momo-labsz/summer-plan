@@ -26,13 +26,13 @@ export const SUBSTRING_TERMS: readonly string[] = [
   // fish
   'lax', 'torsk', 'kolja', 'kummel', 'vitling', 'pangasius', 'tilapia', 'makrill', 'sill', 'strömming',
   'ansjovis', 'sardin', 'sardell', 'abborre', 'gädda', 'braxen', 'öring', 'röding', 'regnbåg', 'forell', 'sej',
-  'böckling', 'matjes', 'skrei', 'sparid', 'sjurygg', 'rödtunga', 'pigghaj', 'havsål', 'rökål',
+  'böckling', 'matjes', 'skrei', 'sparid', 'sjurygg', 'rödtunga', 'pigghaj', 'havsål', 'rökål', 'sutare', 'halibut',
   'flundra', 'spätta', 'sjötunga', 'skädda', 'skrubb', 'piggvar', 'slätvar', 'marulk', 'havskatt',
   'stenbit', 'siklöja', 'löjrom', 'gös', 'salmon', 'tuna', 'anchov', 'mackerel', 'herring', 'haddock',
   'pollock', 'trout', 'barramundi', 'dorade', 'fisch', 'lachs', 'kabeljau', 'saumon',
   // crustaceans
   'räk', 'kräft', 'hummer', 'humrar', 'krabb', 'langust', 'scampi', 'havskräfta', 'reker', 'rejer',
-  'katkarap', 'shrimp', 'prawn', 'crab', 'lobster', 'krill', 'crevett', 'garnel',
+  'katkarap', 'shrimp', 'prawn', 'crab', 'lobster', 'krill', 'crevett', 'garnel', 'gambas',
   // molluscs
   'mussl', 'ostron', 'bläckfisk', 'calamar', 'sepia', 'snäck', 'snigl', 'escargot', 'abalone',
   'vongole', 'squid', 'octopus', 'mussel', 'oyster', 'scallop', 'sjöborre', 'sjögurka', 'muschel',
@@ -40,7 +40,10 @@ export const SUBSTRING_TERMS: readonly string[] = [
   'surimi', 'kaviar', 'caviar', 'tobiko', 'masago', 'worcester', 'caesar', 'nam pla', 'nuoc mam',
   'dashi', 'bonito', 'katsuobushi', 'glukosamin', 'glucosamin', 'kitosan', 'chitosan',
   // dishes that are made with fish or shellfish
-  'skagen', 'gubbröra', 'jansson', 'sushi', 'paella', 'bouillabaisse', 'ceviche', 'tarama',
+  'skagen', 'gubbröra', 'jansson', 'sushi', 'paella', 'bouillabaisse', 'ceviche', 'tarama', 'tapenade',
+  'romsås', // roe sauce (also rum sauce: blocked anyway, fail closed)
+  'husblas', // isinglass, made from fish
+  'currypasta', // Thai curry pastes are often made with shrimp paste
   // often made with fish or fish oil, and not said on the front: unsure, so blocked
   'kimchi', 'xo-sås', 'omega-3', 'omega 3',
   // seaweed (taste rule)
@@ -52,6 +55,7 @@ export const WORD_START_TERMS: readonly string[] = [
   'ål', 'sik', 'mört', 'harr', 'uer', 'haj', 'multe', 'hoki', 'lake', 'lohi', 'kala',
   'sild', 'laks', 'reke', 'rogn', // Danish and Norwegian on Nordic labels
   'cod', 'hake', 'clam', 'eel', 'thon', 'poke', 'poké',
+  'karp', 'tonno', // carp ("skarp" = sharp stays clean), Italian tuna
 ];
 
 /** Terms that only match as a whole word. */

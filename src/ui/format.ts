@@ -48,15 +48,16 @@ export function formatGrams(g: number): string {
   return `${Math.round(g)} g`;
 }
 
-/** "99.4 kg" */
+/** "79,4 kg" (Swedish decimal comma, like the scale and the shop) */
 export function formatKg(kg: number): string {
-  return `${kg.toFixed(1)} kg`;
+  return `${kg.toFixed(1).replace('.', ',')} kg`;
 }
 
 /** "lost 0.6 kg a week", "gained 0.2 kg a week" */
 export function formatLoss(lossPerWeek: number): string {
   if (lossPerWeek === 0) return 'stayed the same';
-  return lossPerWeek > 0 ? `lost ${lossPerWeek.toFixed(1)} kg a week` : `gained ${(-lossPerWeek).toFixed(1)} kg a week`;
+  const kg = (v: number) => v.toFixed(1).replace('.', ',');
+  return lossPerWeek > 0 ? `lost ${kg(lossPerWeek)} kg a week` : `gained ${kg(-lossPerWeek)} kg a week`;
 }
 
 /** A recipe step with the batch size filled in: "Share into {n} lunch boxes" -> "Share into 3 lunch boxes". */

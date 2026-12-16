@@ -4,7 +4,9 @@
   - every size is in rem, so text follows the phone's font size setting;
   - body text 1.25rem (20 px at default), nothing below 1rem (16 px);
   - text contrast at least 7:1 (WCAG AAA), checked by scripts/contrast.mjs;
-  - tap targets at least 3rem (48 px).
+  - tap targets at least 48 px; their minimum does not grow with the font, only their text does;
+  - spacing grows with the font only up to its normal size, so a big font fills the screen with
+    text, not with gaps.
   Typeface: Atkinson Hyperlegible Next, drawn by the Braille Institute for low-vision readers.
 */
 :root {
@@ -24,13 +26,13 @@
   --step-2: 2rem;     /* screen title */
   --step--1: 1.125rem; /* the smallest text in the app, 18 px */
 
-  --space-1: 0.5rem;
-  --space-2: 1rem;
-  --space-3: 1.5rem;
-  --space-4: 2.25rem;
-  --radius-big: 1rem;
-  --radius-small: 0.5rem;
-  --tap: 3rem;
+  --space-1: min(0.5rem, 8px);
+  --space-2: min(1rem, 16px);
+  --space-3: min(1.5rem, 24px);
+  --space-4: min(2.25rem, 36px);
+  --radius-big: 16px;
+  --radius-small: 8px;
+  --tap: 48px;
   /* Side padding: 1rem, but never more than 4 % of the screen, so a big font on a narrow phone
      keeps its width for text instead of nested paddings. */
   --gutter: min(1rem, 4vw);
@@ -65,26 +67,30 @@ button, input, select { font: inherit; color: inherit; }
   outline-offset: 0.1875rem;
 }
 
-/* Navigation: four big buttons in a 2 x 2 grid at the top. Not sticky, so it
-   never covers content when the page is zoomed in or the font is big. */
+/* Navigation: four buttons at the top, two per row as long as the longest word ("Shopping") fits
+   in a column; labels wrap at spaces ("Shopping / list"). Not sticky, so it never covers content
+   when the page is zoomed in or the font is big. */
 .tabs {
+  --tab-word: 6.8ch; /* "Shopping" in this font, bold, measured: 6.67ch; ch follows the font size */
   display: grid;
-  /* Two columns while "Shopping list" fits on one line (8rem), one column at big font sizes. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, calc(50% - 0.25rem))), 1fr));
-  gap: var(--space-1);
-  padding: var(--space-1) var(--gutter);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(var(--tab-word) + 24px), calc(50% - 3px))), 1fr));
+  gap: 6px;
+  padding: 6px var(--gutter);
   background: var(--surface);
-  border-bottom: 0.125rem solid var(--line);
+  border-bottom: 2px solid var(--line);
+  font-size: var(--step-0);
+  font-weight: 700;
 }
 
 .tab {
   min-height: var(--tap);
   min-width: var(--tap);
-  padding: var(--space-1) var(--space-2);
-  border: 0.125rem solid var(--line);
+  padding: 4px 8px;
+  border: 2px solid var(--line);
   border-radius: var(--radius-small);
   background: var(--bg);
   font-weight: 700;
+  line-height: 1.2;
   text-align: center;
   cursor: pointer;
 }
@@ -96,6 +102,9 @@ button, input, select { font: inherit; color: inherit; }
 
 .screen {
   max-width: 40rem;
+  /* At least one screen tall, so a tab's title can always be scrolled to the top (the nav above it
+     scrolls away), also while the content is still loading. */
+  min-height: 100dvh;
   margin: 0 auto;
   padding: var(--space-3) var(--gutter) var(--space-4);
   display: flex;
@@ -124,9 +133,10 @@ a { color: var(--accent); text-decoration-thickness: 0.125rem; text-underline-of
 .btn {
   min-height: var(--tap);
   min-width: var(--tap);
-  padding: 0.5rem 1.25rem;
+  padding: 4px 16px;
   border-radius: var(--radius-small);
-  border: 0.125rem solid var(--accent);
+  border: 2px solid var(--accent);
+  line-height: 1.25;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
@@ -141,7 +151,7 @@ label { font-weight: 700; display: block; }
 input[type='text'], input[type='date'] {
   width: 100%;
   min-height: var(--tap);
-  padding: 0.5rem 0.75rem;
+  padding: 4px 12px;
   border: 0.125rem solid var(--line);
   border-radius: var(--radius-small);
   background: var(--bg);
@@ -266,21 +276,26 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 /* ---------- Shopping list ---------- */
 
 .tick-list { list-style: none; margin: 0; padding: 0; }
+/* A shopping line: the checkbox on the left, name and amount on the right; the amount sits next to
+   the name when both fit, and under it at a big font (never under the checkbox). */
 .tick-row {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 12px;
   min-height: var(--tap);
-  padding: 0.5rem 0;
-  border-bottom: 0.0625rem solid var(--line);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
   font-weight: 400;
   cursor: pointer;
 }
 .tick-row input {
-  width: 1.75rem; height: 1.75rem;
+  /* Fixed size: a box that grows with the font pushes long Swedish names off a 320 px screen. */
+  width: 28px; height: 28px;
   margin: 0;
-  flex: none;
   accent-color: var(--ok);
 }
-.tick-name { flex: 1 1 8rem; }
+.tick-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
 .tick-amount { font-weight: 700; margin-left: auto; }
 .tick-row.is-ticked .tick-name,
 .tick-row.is-ticked .tick-amount { text-decoration: line-through; text-decoration-thickness: 0.125rem; }
@@ -302,3 +317,23 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 .chart-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
 .chart-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .chart-dot.is-active { fill: var(--text); }
+
+/* ---------- review 2 ---------- */
+
+.note { font-weight: 700; border-left: 6px solid var(--warn); padding-left: var(--space-1); }
+
+.week-switch { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9ch), 1fr)); gap: 6px; }
+.week-switch-btn {
+  min-height: var(--tap);
+  padding: 4px 8px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.week-switch-btn[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+
+.link-block { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); }

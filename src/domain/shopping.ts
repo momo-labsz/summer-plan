@@ -64,3 +64,14 @@ export function formatAmount(grams: number): string {
   const kg = Math.round(grams / 100) / 10;
   return `${String(kg).replace('.', ',')} kg`;
 }
+
+/**
+ * Whether a shopping line is done. A tick covers the amount the line had when it was ticked; when the
+ * week later needs more (a swap or a re-plan), the line opens again for the extra grams. A tick saved
+ * without an amount (first version) counts as done.
+ */
+export function lineStatus(line: ShoppingLine, ticked: boolean, tickedGrams: number | undefined): { done: boolean; moreGrams: number } {
+  if (!ticked) return { done: false, moreGrams: 0 };
+  if (tickedGrams === undefined || line.grams <= tickedGrams) return { done: true, moreGrams: 0 };
+  return { done: false, moreGrams: line.grams - tickedGrams };
+}

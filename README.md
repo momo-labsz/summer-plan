@@ -23,8 +23,8 @@ After the first visit it also works without internet, for example in the store.
 
 ## Food safety
 
-No fish, crustaceans, molluscs or seaweed in any recipe. The shopping list names foods, not
-brands: always check the label for fish, as you do now.
+No fish, shellfish or seaweed in any recipe. The shopping list names foods, not brands.
+Always check labels for fish and shellfish.
 
 ## Nutrition data
 

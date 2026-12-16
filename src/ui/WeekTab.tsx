@@ -18,7 +18,9 @@ type Props = {
   today: string;
   targets: Targets;
   onSwap: (date: string, slot: MealSlot) => Promise<boolean>;
-  onReplan: () => Promise<void>;
+  /** Both return the days the recipes could not fit to the targets. */
+  onReplan: () => Promise<string[]>;
+  onRefit: () => Promise<string[]>;
 };
 
 /** For each batch meal: how many portions its batch makes, its cook day and the days it is eaten. */
@@ -101,12 +103,20 @@ function MealCard({ meal, date, today, batch, onSwap }: { meal: PlannedMeal; dat
       )}
       {meal.isLeftover && batch && <p class="meal-note">Leftovers from {weekday(batch.cookDate)}. Heat until hot all the way through.</p>}
       <div class="meal-actions">
-        <button type="button" class="btn btn-secondary" aria-expanded={open} aria-controls={recipeId} onClick={() => setOpen(!open)}>
+        {/* The name starts with the visible words (WCAG label in name) and adds which meal, for screen readers. */}
+        <button
+          type="button"
+          class="btn btn-secondary"
+          aria-expanded={open}
+          aria-controls={recipeId}
+          aria-label={`${open ? 'Hide recipe' : 'Show recipe'}: ${recipe.nameEn}`}
+          onClick={() => setOpen(!open)}
+        >
           {open ? 'Hide recipe' : 'Show recipe'}
         </button>
         {/* Swapping only makes sense for meals still ahead; a leftover is swapped on its cook day. */}
         {date >= today && !meal.isLeftover && (
-          <button type="button" class="btn btn-secondary" onClick={swap} disabled={busy}>
+          <button type="button" class="btn btn-secondary" aria-label={`Swap meal: ${recipe.nameEn}`} onClick={swap} disabled={busy}>
             Swap meal
           </button>
         )}
@@ -202,7 +212,18 @@ function Day({ day, today, cook, targets, batches, onSwap }: { day: DayPlan; tod
   );
 }
 
-function Replan({ onReplan }: { onReplan: Props['onReplan'] }) {
+/** "Thursday and Friday" */
+function dayList(dates: string[]): string {
+  const names = dates.map(weekday);
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function resultText(unfit: string[], targets: Targets, done: string): string {
+  if (unfit.length === 0) return done;
+  return `The recipes can't reach ${targets.kcal} kcal with ${targets.protein} g protein on ${dayList(unfit)}. Those days are as close as the recipes allow.`;
+}
+
+function Replan({ onReplan, onDone }: { onReplan: () => Promise<void>; onDone?: () => void }) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
@@ -213,13 +234,14 @@ function Replan({ onReplan }: { onReplan: Props['onReplan'] }) {
   }
   return (
     <div class="confirm" role="group" aria-labelledby="replan-q">
-      <p id="replan-q">Make a new plan for the whole week? Your swaps and this week's shopping list will change.</p>
+      <p id="replan-q">Make a new plan for the rest of the week? Meals already cooked stay as they are.</p>
       <button
         type="button"
         class="btn btn-primary btn-wide"
         onClick={async () => {
           await onReplan();
           setAsking(false);
+          onDone?.();
         }}
       >
         Make a new plan
@@ -231,22 +253,39 @@ function Replan({ onReplan }: { onReplan: Props['onReplan'] }) {
   );
 }
 
-export function WeekTab({ plan, today, targets, onSwap, onReplan }: Props) {
+export function WeekTab({ plan, today, targets, onSwap, onReplan, onRefit }: Props) {
+  const [result, setResult] = useState('');
   const batches = batchInfo(plan);
   const upcoming = plan.days.filter((d) => d.date >= today);
   const past = plan.days.filter((d) => d.date < today);
-  const offTarget = plan.days.some((d) => !dayFits(dayMacros(d, RECIPES, INGREDIENT_MAP), targets));
+  // Only today and later count: past days were eaten as planned, and nothing can change them now.
+  const offTarget = upcoming.some((d) => !dayFits(dayMacros(d, RECIPES, INGREDIENT_MAP), targets));
   const dayProps = (d: DayPlan) => ({ day: d, today, cook: plan.cookDays.includes(d.date), targets, batches, onSwap });
+  const started = plan.weekStart <= today;
+
+  const refit = async () => {
+    const unfit = await onRefit();
+    setResult(resultText(unfit, targets, started ? `Today and the rest of the week now fit ${targets.kcal} kcal.` : `The week now fits ${targets.kcal} kcal.`));
+  };
+  const replan = async () => {
+    const unfit = await onReplan();
+    setResult(resultText(unfit, targets, 'New plan made.'));
+  };
 
   return (
     <>
       <p class="lead">{formatWeekRange(plan.weekStart)}</p>
       {offTarget && (
         <div class="message message-warn">
-          <p>Some days do not match your targets. This plan was made for other targets.</p>
-          <Replan onReplan={onReplan} />
+          <p>Some days from today on do not match your targets.</p>
+          <button type="button" class="btn btn-primary btn-wide" onClick={refit}>
+            Fit this week to the new target
+          </button>
         </div>
       )}
+      <p role="status" class={result ? 'message' : undefined}>
+        {result}
+      </p>
       {upcoming.map((d) => (
         <Day key={d.date} {...dayProps(d)} />
       ))}
@@ -260,7 +299,7 @@ export function WeekTab({ plan, today, targets, onSwap, onReplan }: Props) {
           ))}
         </section>
       )}
-      {!offTarget && <Replan onReplan={onReplan} />}
+      <Replan onReplan={replan} />
     </>
   );
 }

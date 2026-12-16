@@ -13,6 +13,7 @@ const TABS = ['This week', 'Shopping list', 'Progress', 'Settings'] as const;
 const WIDTHS = [320, 360, 412] as const; // 320: a small phone, or "display size: large"
 const FONTS = [
   { name: 'normal', size: '' },
+  { name: 'font150', size: '150%' },
   { name: 'font200', size: '200%' },
 ] as const;
 
@@ -24,7 +25,7 @@ async function seedWeights(page: Page) {
       r.onerror = () => rej(r.error);
     });
     const tx = db.transaction('weights', 'readwrite');
-    let kg = 100.4;
+    let kg = 80.4;
     for (let i = 0; i < 30; i++) {
       if (i % 7 === 3) continue; // a missed morning now and then
       kg -= 0.09 + (i % 3) * 0.02;
@@ -63,7 +64,7 @@ for (const width of WIDTHS) {
         if (font.size) await page.addInitScript((size) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = size)), font.size);
         await page.reload();
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        if (font.size) expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(32);
+        if (font.size) expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(font.size === '200%' ? 32 : 24);
       });
 
       for (const name of TABS) {
@@ -160,6 +161,16 @@ for (const width of WIDTHS) {
             return found;
           });
           expect(overlaps, 'text drawn over other text').toEqual([]);
+
+          // Every tap target is at least 48 x 48 px (review 2, M10). Checkboxes count by their whole row.
+          const small = await page.evaluate(() =>
+            Array.from(document.querySelectorAll<HTMLElement>('button, a, input:not([type=checkbox]):not([type=file]), label.tick-row'))
+              .filter((el) => !el.closest('[hidden]') && el.getClientRects().length > 0)
+              .map((el) => ({ el, r: el.getBoundingClientRect() }))
+              .filter(({ r }) => r.width < 47.5 || r.height < 47.5)
+              .map(({ el, r }) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`),
+          );
+          expect(small, 'tap targets under 48 px').toEqual([]);
 
           const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag2aaa']).analyze();
           expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);

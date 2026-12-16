@@ -89,3 +89,13 @@ describe('fish names, dishes and pack words found in review', () => {
     },
   );
 });
+
+describe('more fish words found in review 2 (M5)', () => {
+  it.each(['Karpfilé', 'Sutare', 'Halibut', 'Tonno in olio', 'Gambas al ajillo', 'Romsås', 'Husblas', 'Röd currypasta', 'Grön currypasta', 'Tapenade'])('flags "%s"', (word) => {
+    expect(findSeafoodTerms(word)).not.toEqual([]);
+  });
+
+  it.each(['Skarp ost', 'Currypulver', 'Prästost skarp'])('does not flag "%s"', (word) => {
+    expect(findSeafoodTerms(word)).toEqual([]);
+  });
+});

@@ -279,3 +279,107 @@ export function isUsablePlan(plan: WeekPlan, weekStart: string, recipes: Recipe[
     return false;
   }
 }
+
+/** For one batch slot: the blocks of the week, each a cook day index and the day indexes it feeds. */
+function batchBlocks(plan: WeekPlan, slot: MealSlot): { cook: number; days: number[]; recipeId: string }[] {
+  const blocks: { cook: number; days: number[]; recipeId: string }[] = [];
+  plan.days.forEach((day, i) => {
+    const meal = day.meals.find((m) => m.slot === slot)!;
+    const open = blocks[blocks.length - 1];
+    if (meal.isLeftover && open && open.recipeId === meal.recipeId) open.days.push(i);
+    else blocks.push({ cook: i, days: [i], recipeId: meal.recipeId });
+  });
+  return blocks;
+}
+
+/**
+ * Fits the week to (new) targets from `fromDate` on, without touching any lunch or dinner batch:
+ * breakfast, snack and evening of today and later get new portion sizes, and other recipes only if
+ * new sizes are not enough. Days before `fromDate` stay exactly as they were. `unfit` lists the days
+ * that still miss the targets (the recipes cannot reach them); those days get the closest fit.
+ */
+export function refitFrom(
+  plan: WeekPlan,
+  fromDate: string,
+  recipes: Recipe[],
+  ingredients: Map<string, Ingredient>,
+  targets: Targets,
+): { plan: WeekPlan; unfit: string[] } {
+  const pm = portionMacros(recipes, ingredients);
+  const all = FILL_SLOTS.map((s) => idsForSlot(recipes, s)) as [string[], string[], string[]];
+  const noBias = () => 0;
+  const unfit: string[] = [];
+  const days = plan.days.map((day) => {
+    if (day.date < fromDate) return day;
+    const fixed = fixedMacros(day, pm);
+    const keep = FILL_SLOTS.map((s) => [day.meals.find((m) => m.slot === s)!.recipeId]) as [string[], string[], string[]];
+    let fill = bestFill(fixed, keep, pm, targets, noBias)!;
+    if (!fill.fits) {
+      const other = bestFill(fixed, all, pm, targets, noBias)!;
+      if (other.score < fill.score) fill = other;
+    }
+    if (!fill.fits) unfit.push(day.date);
+    return applyFill(day, fill);
+  });
+  return { plan: { ...plan, days }, unfit };
+}
+
+/**
+ * A new plan for the rest of the week. Food that is already cooked stays: every lunch and dinner
+ * batch whose cook day is `fromDate` (today) or earlier is kept, with its leftover days. Batches
+ * cooked after today get new recipes, and breakfast, snack and evening from today on are chosen
+ * again. Days before `fromDate` stay exactly as they were. For a week that has not started yet,
+ * everything is new.
+ */
+export function replanFrom(
+  plan: WeekPlan,
+  fromDate: string,
+  recipes: Recipe[],
+  ingredients: Map<string, Ingredient>,
+  targets: Targets,
+  seed: number,
+): { plan: WeekPlan; unfit: string[] } {
+  const rand = mulberry32(seed);
+  const pm = portionMacros(recipes, ingredients);
+  const recipeFor = new Map<string, string>(); // `${dayIndex}|${slot}` -> recipe id
+  for (const slot of BATCH_SLOTS) {
+    const blocks = batchBlocks(plan, slot);
+    const kept = blocks.filter((b) => plan.days[b.cook]!.date <= fromDate);
+    const keptIds = new Set(kept.map((b) => b.recipeId));
+    const pool = shuffled(idsForSlot(recipes, slot), rand);
+    const order = [...pool.filter((id) => !keptIds.has(id)), ...pool.filter((id) => keptIds.has(id))];
+    let next = 0;
+    for (const b of blocks) {
+      const id = plan.days[b.cook]!.date <= fromDate ? b.recipeId : order[next++ % order.length]!;
+      for (const d of b.days) recipeFor.set(`${d}|${slot}`, id);
+    }
+  }
+  const fillChoices = FILL_SLOTS.map((s) => idsForSlot(recipes, s)) as [string[], string[], string[]];
+  const unfit: string[] = [];
+  const days = plan.days.map((day, i) => {
+    if (day.date < fromDate) return day;
+    const meals = day.meals
+      .filter((m) => BATCH_SLOTS.includes(m.slot))
+      .map((m) => ({ ...m, recipeId: recipeFor.get(`${i}|${m.slot}`) ?? m.recipeId }));
+    const base: DayPlan = { date: day.date, meals };
+    const noise = new Map<string, number>();
+    const bias = (slotIndex: number, id: string) => {
+      const key = `${slotIndex}:${id}`;
+      if (!noise.has(key)) noise.set(key, rand() * 60);
+      return noise.get(key)!;
+    };
+    const fill = bestFill(fixedMacros(base, pm), fillChoices, pm, targets, bias)!;
+    if (!fill.fits) unfit.push(day.date);
+    return applyFill(base, fill);
+  });
+  return { plan: { ...plan, days }, unfit };
+}
+
+/**
+ * Whether the recipe library can make every day of a week fit these targets (checked by planning
+ * the week; about 30 ms). Used before saving targets, so the app never promises what it cannot plan.
+ */
+export function targetsReachable(targets: Targets, weekStart: string, recipes: Recipe[], ingredients: Map<string, Ingredient>): boolean {
+  const plan = planWeek(weekStart, recipes, ingredients, targets, 1);
+  return plan.days.every((d) => dayFits(dayMacros(d, recipes, ingredients), targets));
+}

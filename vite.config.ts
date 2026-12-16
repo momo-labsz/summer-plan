@@ -4,9 +4,12 @@ import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const base = '/summer-plan/';
+// Shown in Settings, so anyone can see which version a phone runs. APP_BUILD overrides it (tests).
+const build = process.env.APP_BUILD ?? `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
 export default defineConfig({
   base,
+  define: { __APP_BUILD__: JSON.stringify(build) },
   plugins: [
     preact(),
     VitePWA({

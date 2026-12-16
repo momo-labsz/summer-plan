@@ -11,16 +11,16 @@ function week(from: string, kg: number, days = 7): WeightEntry[] {
 
 describe('weekAverage', () => {
   it('averages the entries of the 7 days from weekStart', () => {
-    const entries = [...week('2026-12-21', 100, 3), ...week('2026-12-24', 98, 4), { date: '2026-12-28', kg: 50 }];
-    expect(weekAverage(entries, '2026-12-21')).toBeCloseTo((300 + 392) / 7, 6);
+    const entries = [...week('2026-12-21', 80, 3), ...week('2026-12-24', 78, 4), { date: '2026-12-28', kg: 50 }];
+    expect(weekAverage(entries, '2026-12-21')).toBeCloseTo((240 + 312) / 7, 6);
   });
 
   it('works with 4 entries', () => {
-    expect(weekAverage(week('2026-12-21', 99, 4), '2026-12-21')).toBe(99);
+    expect(weekAverage(week('2026-12-21', 79, 4), '2026-12-21')).toBe(79);
   });
 
   it('returns null with only 3 entries that week (Review Focus 2)', () => {
-    expect(weekAverage(week('2026-12-21', 99, 3), '2026-12-21')).toBeNull();
+    expect(weekAverage(week('2026-12-21', 79, 3), '2026-12-21')).toBeNull();
   });
 });
 
@@ -35,11 +35,11 @@ describe('checkDates', () => {
 });
 
 /**
- * Entries where the weekly average drops by `loss` every week, from 100 kg.
- * Week n (from START) averages 100 - n * loss.
+ * Entries where the weekly average drops by `loss` every week, from 80 kg.
+ * Week n (from START) averages 80 - n * loss.
  */
 function steadyLoss(loss: number, weeks: number): WeightEntry[] {
-  return Array.from({ length: weeks }, (_, n) => week(addDays(START, n * 7), Math.round((100 - n * loss) * 100) / 100)).flat();
+  return Array.from({ length: weeks }, (_, n) => week(addDays(START, n * 7), Math.round((80 - n * loss) * 100) / 100)).flat();
 }
 
 describe('adviceAt', () => {
@@ -52,12 +52,12 @@ describe('adviceAt', () => {
   });
 
   it('0.2 now but 0.5 at the check before: keep', () => {
-    const entries = [...week(START, 100), ...week('2026-12-28', 99.5), ...week('2027-01-04', 99.3), ...week('2027-01-11', 99.1)];
+    const entries = [...week(START, 80), ...week('2026-12-28', 79.5), ...week('2027-01-04', 79.3), ...week('2027-01-11', 79.1)];
     expect(adviceAt('2027-01-18', entries, START)).toEqual({ kind: 'keep', lossPerWeek: 0.2 });
   });
 
   it('gaining weight counts as a loss under 0.3', () => {
-    const entries = [...week(START, 100), ...week('2026-12-28', 100.4), ...week('2027-01-04', 100.5), ...week('2027-01-11', 100.6)];
+    const entries = [...week(START, 80), ...week('2026-12-28', 80.4), ...week('2027-01-04', 80.5), ...week('2027-01-11', 80.6)];
     expect(adviceAt('2027-01-18', entries, START)).toMatchObject({ kind: 'eat-less', deltaKcal: -175 });
   });
 
@@ -74,12 +74,12 @@ describe('adviceAt', () => {
   });
 
   it('only 3 weigh-ins in the last week: not enough data (Review Focus 2)', () => {
-    const entries = [...week(START, 100), ...week('2026-12-28', 99, 3)];
+    const entries = [...week(START, 80), ...week('2026-12-28', 79, 3)];
     expect(adviceAt('2027-01-04', entries, START)).toEqual({ kind: 'not-enough-data' });
   });
 
   it('only 3 weigh-ins in the week before: not enough data', () => {
-    const entries = [...week(START, 100, 3), ...week('2026-12-28', 99)];
+    const entries = [...week(START, 80, 3), ...week('2026-12-28', 79)];
     expect(adviceAt('2027-01-04', entries, START)).toEqual({ kind: 'not-enough-data' });
   });
 
@@ -88,22 +88,22 @@ describe('adviceAt', () => {
   });
 
   it('second low check, but the first check had too few weigh-ins: keep, not eat less', () => {
-    const entries = [...week(START, 100, 2), ...week('2026-12-28', 100), ...week('2027-01-04', 99.9), ...week('2027-01-11', 99.8)];
+    const entries = [...week(START, 80, 2), ...week('2026-12-28', 80), ...week('2027-01-04', 79.9), ...week('2027-01-11', 79.8)];
     expect(adviceAt('2027-01-18', entries, START)).toEqual({ kind: 'keep', lossPerWeek: 0.1 });
   });
 });
 
 describe('parseKg', () => {
   it.each([
-    ['99,4', 99.4],
-    ['99.4', 99.4],
-    [' 99 ', 99],
-    ['100,25', 100.25],
+    ['79,4', 79.4],
+    ['79.4', 79.4],
+    [' 79 ', 79],
+    ['80,25', 80.25],
   ])('accepts "%s" as %s', (input, kg) => {
     expect(parseKg(input)).toBe(kg);
   });
 
-  it.each(['', '   ', 'abc', '0', '-5', '29,9', '300,1', '1e2', '99,4,1', '99.', ',5', 'NaN', 'Infinity'])('refuses "%s"', (input) => {
+  it.each(['', '   ', 'abc', '0', '-5', '29,9', '300,1', '1e2', '79,4,1', '79.', ',5', 'NaN', 'Infinity'])('refuses "%s"', (input) => {
     expect(parseKg(input)).toBeNull();
   });
 
@@ -116,7 +116,7 @@ describe('parseKg', () => {
 describe('adviceAt uses the loss as it is shown (one decimal)', () => {
   /** Two weeks before the check with averages `prev` and `cur`, and the same drop before the check before. */
   function drop(loss: number): WeightEntry[] {
-    return [...week(START, 100), ...week('2026-12-28', 100 - loss), ...week('2027-01-04', 100 - 2 * loss), ...week('2027-01-11', 100 - 3 * loss)];
+    return [...week(START, 80), ...week('2026-12-28', 80 - loss), ...week('2027-01-04', 80 - 2 * loss), ...week('2027-01-11', 80 - 3 * loss)];
   }
 
   it('0.26 kg a week is shown as 0.3 and counts as 0.3: keep', () => {

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { addDays, daysBetween } from '../domain/dates';
 import { adviceAt, checkDates, parseKg, weekAverage, MIN_ENTRIES_PER_WEEK, type WeightEntry } from '../domain/progress';
+import { targetsReachable } from '../domain/planner';
+import { weekdayIndex } from '../domain/dates';
+import { INGREDIENT_MAP, RECIPES } from './data';
 import * as db from '../storage/db';
 import { formatDayLong, formatDayShort, formatKg, formatLoss } from './format';
 import { WeightChart, type WeekPoint } from './WeightChart';
@@ -11,6 +14,24 @@ function weeksSoFar(startDate: string, today: string): string[] {
   const weeks: string[] = [];
   for (let w = startDate; w <= today; w = addDays(w, 7)) weeks.push(w);
   return weeks;
+}
+
+/** The Apply button, or a plain note when the recipes cannot plan the new target. */
+function ApplyButton({ settings, today, delta, onApply }: { settings: db.Settings; today: string; delta: number; onApply: (d: number) => void }) {
+  const kcal = settings.kcal + delta;
+  const monday = addDays(today, -weekdayIndex(today));
+  if (!targetsReachable({ kcal, protein: settings.protein }, monday, RECIPES, INGREDIENT_MAP)) {
+    return (
+      <p class="message message-warn">
+        The recipes in this app can't plan {kcal} kcal with {settings.protein} g protein a day yet, so this advice can't be applied here.
+      </p>
+    );
+  }
+  return (
+    <button type="button" class="btn btn-primary btn-wide" onClick={() => onApply(delta)}>
+      Apply: {kcal} kcal a day
+    </button>
+  );
 }
 
 function Advice({ settings, today, weights, onSaveSettings }: Props & { weights: WeightEntry[] }) {
@@ -39,7 +60,7 @@ function Advice({ settings, today, weights, onSaveSettings }: Props & { weights:
     await db.markCheckApplied(latest);
     await onSaveSettings({ ...settings, kcal });
     setApplied([...(applied ?? []), latest]);
-    setMessage(`New target saved: ${kcal} kcal a day. This week's meals stay the same until you re-plan.`);
+    setMessage(`New target saved: ${kcal} kcal a day. This week stays as it is: on This week, tap "Fit this week to the new target".`);
   };
 
   return (
@@ -52,21 +73,13 @@ function Advice({ settings, today, weights, onSaveSettings }: Props & { weights:
       {advice.kind === 'eat-less' && (
         <>
           <p class="advice">You {formatLoss(advice.lossPerWeek)}, two checks in a row. Eat about 175 kcal less a day.</p>
-          {!isApplied && applied && (
-            <button type="button" class="btn btn-primary btn-wide" onClick={() => apply(advice.deltaKcal)}>
-              Apply: {settings.kcal + advice.deltaKcal} kcal a day
-            </button>
-          )}
+          {!isApplied && applied && <ApplyButton settings={settings} today={today} delta={advice.deltaKcal} onApply={apply} />}
         </>
       )}
       {advice.kind === 'eat-more' && (
         <>
           <p class="advice">You {formatLoss(advice.lossPerWeek)}. That is faster than planned. Eat about 175 kcal more a day.</p>
-          {!isApplied && applied && (
-            <button type="button" class="btn btn-primary btn-wide" onClick={() => apply(advice.deltaKcal)}>
-              Apply: {settings.kcal + advice.deltaKcal} kcal a day
-            </button>
-          )}
+          {!isApplied && applied && <ApplyButton settings={settings} today={today} delta={advice.deltaKcal} onApply={apply} />}
         </>
       )}
       {isApplied && !message && <p>You applied this advice.</p>}
