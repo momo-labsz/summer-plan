@@ -49,6 +49,8 @@ async function openTab(page: Page, name: (typeof TABS)[number]) {
   if (name === 'Shopping list') {
     await page.getByRole('checkbox').first().check();
     await page.getByText('About this shop').first().click();
+    // Shop 1 was before this week: it waits closed at the end. Open it so its lines are checked too.
+    await page.getByText('Before this week. Show the list').click();
     await page.getByRole('button', { name: 'Show prices' }).click();
   }
   if (name === 'Progress') await expect(page.locator('svg.chart-svg')).toBeVisible();

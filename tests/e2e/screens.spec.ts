@@ -44,7 +44,7 @@ async function weighWeek(page: Page, w: number, kg: number) {
 
 const today = (page: Page) => page.getByTestId('day').first();
 /** Texts as shown, without the soft hyphens the app adds at long compounds. */
-const shown = async (l: ReturnType<Page['locator']>) => (await l.allTextContents()).map((t) => t.replace(/\u00AD/g, ''));
+const shown = async (l: ReturnType<Page['locator']>) => (await l.allTextContents()).map((t) => t.replace(/\u00AD/g, '').replace(/\u00A0/g, ' '));
 
 // ---------- before the start ----------
 
@@ -71,7 +71,7 @@ test('before the start: the first shop and Sunday 20 December\'s cooking', async
 test('a day shows exactly the plan: quick meals with grams, boxes, cooking tonight and the day total', async ({ page }) => {
   await openAt(page, '2026-12-23T08:00:00+01:00'); // Wednesday, week 1 (A)
   const day = today(page);
-  await expect(day.getByRole('heading', { level: 2 })).toHaveText(/Today, Wednesday 23 December/);
+  await expect(day.getByRole('heading', { level: 2 })).toHaveText(/Today, Wednesday 23\sDecember/);
   await expect(day.getByText('Cook evening')).toBeVisible();
   await expect(day.getByTestId('meal-breakfast').getByTestId('meal-name')).toHaveText('Overnight oats with banana');
   await expect(day.getByTestId('meal-breakfast')).toContainText('70 g');
@@ -119,10 +119,35 @@ test('from Friday, next week can be opened on This week and Shopping list', asyn
 
 // ---------- shopping ----------
 
+test('in the store on Wednesday, shop 2 comes first; shop 1 (before the week) waits closed at the end', async ({ page }) => {
+  await openAt(page, '2027-01-20T17:00:00+01:00'); // Wednesday, week 5 (A)
+  await tab(page, 'Shopping list').click();
+  const shops = page.locator('[data-testid^="shop-A-"]');
+  await expect(shops).toHaveCount(2);
+  expect(await shops.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['shop-A-2', 'shop-A-1']);
+  const shop1 = page.getByTestId('shop-A-1');
+  await expect(page.getByTestId('shop-A-2').getByRole('checkbox').first()).toBeVisible();
+  await expect(shop1.getByRole('heading', { level: 2 })).toHaveText(/^Shop 1: 0\sof \d+\sin the basket$/);
+  await expect(shop1.getByText('Before this week. Show the list')).toBeVisible();
+  await expect(shop1.getByRole('checkbox').first()).toBeHidden();
+  await shop1.getByText('Before this week. Show the list').click();
+  await expect(shop1.getByRole('checkbox').first()).toBeVisible();
+  await expect(shop1.getByText('Hide the list')).toBeVisible();
+  // From Friday, next week's shop 1 is ahead: next week shows its shops in order, all open.
+  await page.clock.setFixedTime(new Date('2027-01-22T10:00:00+01:00'));
+  await page.reload();
+  await tab(page, 'Shopping list').click();
+  await page.getByRole('button', { name: 'Next week' }).click();
+  const next = page.locator('[data-testid^="shop-B-"]');
+  expect(await next.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')))).toEqual(['shop-B-1', 'shop-B-2']);
+  await expect(page.getByTestId('shop-B-1').getByRole('checkbox').first()).toBeVisible();
+});
+
 test('a shop line says what to buy, minus what you have at home, and prices only with their date', async ({ page }) => {
   await openAt(page, '2026-12-28T08:00:00+01:00'); // week 2 (B)
   await tab(page, 'Shopping list').click();
   const shop1 = page.getByTestId('shop-B-1');
+  await shop1.getByText('Before this week. Show the list').click();
   await shop1.getByText('About this shop').click();
   await expect(shop1).toContainText(plan.shopping.weeks.B.shops[0]!.for);
   await expect(shop1).toContainText('Weight: usually about');
@@ -130,25 +155,29 @@ test('a shop line says what to buy, minus what you have at home, and prices only
   await expect(page.getByText(/kr each|kr per kg/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Show prices' }).click();
   await expect(page.getByText('Prices from Willys online shop (willys.se), Thursday 17 December 2026. Prices change every week.')).toBeVisible();
-  await expect(page.getByText(/^Price: .* kr/).first()).toBeVisible();
+  await expect(page.getByText(/^Price: .*\skr/).first()).toBeVisible();
 });
 
 test('ticks are per shop, survive a reload, and a line ticked for less opens again for the extra', async ({ page }) => {
   await openAt(page, '2026-12-28T08:00:00+01:00');
   await tab(page, 'Shopping list').click();
   const shop1 = page.getByTestId('shop-B-1');
+  const open1 = () => page.getByTestId('shop-B-1').getByText('Before this week. Show the list').click();
+  await open1();
   const first = shop1.getByRole('checkbox').first();
   await expect(first).toBeVisible();
   const id = await first.getAttribute('data-ingredient');
   await first.check();
-  await expect(shop1.getByRole('heading', { level: 2 })).toHaveText(/^Shop 1: 1 of \d+ in the basket$/);
-  await expect(page.getByTestId('shop-B-2').getByRole('heading', { level: 2 })).toHaveText(/^Shop 2: 0 of \d+ in the basket$/);
+  await expect(shop1.getByRole('heading', { level: 2 })).toHaveText(/^Shop 1: 1\sof \d+\sin the basket$/);
+  await expect(page.getByTestId('shop-B-2').getByRole('heading', { level: 2 })).toHaveText(/^Shop 2: 0\sof \d+\sin the basket$/);
   await page.reload();
   await tab(page, 'Shopping list').click();
+  await open1();
   await expect(page.getByTestId('shop-B-1').locator(`input[data-ingredient="${id}"]`)).toBeChecked();
   await idbPut(page, 'shopTicks', { key: '2026-12-28|B-1', grams: { [id!]: 1 } });
   await page.reload();
   await tab(page, 'Shopping list').click();
+  await open1();
   const line = page.getByTestId('shop-B-1').locator(`input[data-ingredient="${id}"]`);
   await expect(line).not.toBeChecked();
   await expect(line).toHaveAttribute('aria-label', / more$/);
@@ -204,6 +233,7 @@ test('two low checks: Apply eat less step 1, the meals and targets change from M
   await expect(page.getByTestId('steps-in-use')).toContainText('Monday to Friday: the overnight oats without the banana');
   await tab(page, 'Settings').click();
   await expect(page.getByTestId('targets')).toHaveText('2425 kcal and 170 g protein a day');
+  await expect(page.getByTestId('targets-why')).toHaveText("Your plan's 2600 kcal a day, minus about 175 kcal for eat less, step 1. Protein stays the same.");
   // Monday: the breakfast has no banana, and the day compares with 2425 kcal.
   await page.clock.setFixedTime(new Date('2027-02-01T08:00:00+01:00'));
   await page.reload();
@@ -223,6 +253,8 @@ test('targets are read-only, from the plan', async ({ page }) => {
   await openAt(page, '2026-12-21T08:00:00+01:00');
   await tab(page, 'Settings').click();
   await expect(page.getByTestId('targets')).toHaveText('2600 kcal and 170 g protein a day');
+  // The numbers are said once; the line under them says where they come from.
+  await expect(page.getByTestId('targets-why')).toHaveText("These are your plan's targets.");
   await expect(page.getByRole('textbox')).toHaveCount(0);
 });
 

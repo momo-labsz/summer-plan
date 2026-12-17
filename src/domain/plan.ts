@@ -240,6 +240,8 @@ export type ShopLineView = ShopLineJson & {
 export type ShopView = {
   key: string;
   title: string;
+  /** Done before the plan week starts (shop 1, or the first shop's parts); shop 2 is on its Wednesday. */
+  beforeWeek: boolean;
   date?: string;
   when?: string;
   for?: string;
@@ -256,7 +258,7 @@ function plainLine(l: ShopLineJson): ShopLineView {
 }
 
 function firstShopView(p: FirstPartJson): ShopView {
-  return { key: `first-${p.part}`, title: p.title, date: p.date, kg: p.kg, note: p.note, sections: p.sections.map((s) => ({ section: s.section, lines: s.lines.map(plainLine) })) };
+  return { key: `first-${p.part}`, title: p.title, beforeWeek: true, date: p.date, kg: p.kg, note: p.note, sections: p.sections.map((s) => ({ section: s.section, lines: s.lines.map(plainLine) })) };
 }
 
 /** Which shop buys a quick meal: shop 1 covers Monday to Wednesday's snack, shop 2 the rest. */
@@ -315,6 +317,7 @@ function shopView(letter: WeekLetter, shop: ShopJson, deltas: Record<string, num
   return {
     key: `${letter}-${shop.shop}`,
     title: `Shop ${shop.shop}`,
+    beforeWeek: shop.shop === 1,
     when: shop.when,
     for: shop.for,
     weight: shop.weight,

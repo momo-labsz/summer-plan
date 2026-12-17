@@ -8,7 +8,8 @@ const NOW = new Date('2026-12-23T08:00:00+01:00'); // a Wednesday, a cook day
 
 const FIRST: Record<string, string> = {
   'This week': '[data-testid=day] [data-testid=meal-breakfast]',
-  'Shopping list': 'label.tick-row',
+  // The first list line the person can see (a shop bought before the week waits closed at the end).
+  'Shopping list': 'label.tick-row >> visible=true',
   Progress: '#kg',
   Settings: '[data-testid=targets]',
 };

@@ -1,5 +1,11 @@
 const DAY_MS = 86_400_000;
 
+/**
+ * A no-break space. At a big font a line may end anywhere; a number should still stay on the same
+ * line as its unit or month ("100 g", "1,5 %", "20 January"), so it never reads as "100" then "g".
+ */
+const NB = '\u00A0';
+
 function utc(date: string): Date {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d));
@@ -9,60 +15,45 @@ const LONG = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long'
 const SHORT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' });
 
-/** "Monday 21 December" */
+/** "Monday 21 December" (the day number stays with its month) */
 export function formatDayLong(date: string): string {
-  return LONG.format(utc(date)).replace(',', '');
+  return LONG.format(utc(date)).replace(',', '').replace(/(\d) /, `$1${NB}`);
 }
 
-/** "Mon 21 Dec" */
+/** "Mon 21 Dec" (the day number stays with its month) */
 export function formatDayShort(date: string): string {
-  return SHORT.format(utc(date)).replace(',', '');
+  return SHORT.format(utc(date)).replace(',', '').replace(/(\d) /, `$1${NB}`);
 }
 
 /** "21 to 27 December", or "28 December to 3 January" across months. */
 export function formatWeekRange(weekStart: string): string {
   const start = utc(weekStart);
   const end = new Date(start.getTime() + 6 * DAY_MS);
-  const endText = DAY_MONTH.format(end);
-  if (start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()} to ${endText}`;
-  return `${DAY_MONTH.format(start)} to ${endText}`;
-}
-
-const FRACTIONS: Record<number, string> = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' };
-
-/** "½ portion", "1 portion", "1¼ portions" */
-export function formatPortions(p: number): string {
-  const whole = Math.floor(p);
-  const frac = FRACTIONS[Math.round((p - whole) * 4) / 4] ?? '';
-  const text = `${whole > 0 ? whole : ''}${frac}` || '0';
-  return `${text} ${p > 1 ? 'portions' : 'portion'}`;
+  const dayMonth = (d: Date) => DAY_MONTH.format(d).replace(' ', NB);
+  if (start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()} to ${dayMonth(end)}`;
+  return `${dayMonth(start)} to ${dayMonth(end)}`;
 }
 
 /** "2611 kcal", no thousands separator on purpose. */
 export function formatKcal(kcal: number): string {
-  return `${Math.round(kcal)} kcal`;
+  return `${Math.round(kcal)}${NB}kcal`;
 }
 
 /** "41 g" */
 export function formatGrams(g: number): string {
-  return `${Math.round(g)} g`;
+  return `${Math.round(g)}${NB}g`;
 }
 
 /** "79,4 kg" (Swedish decimal comma, like the scale and the shop) */
 export function formatKg(kg: number): string {
-  return `${kg.toFixed(1).replace('.', ',')} kg`;
+  return `${kg.toFixed(1).replace('.', ',')}${NB}kg`;
 }
 
-/** "lost 0.6 kg a week", "gained 0.2 kg a week" */
+/** "lost 0,60 kg a week", "gained 0,20 kg a week" */
 export function formatLoss(lossPerWeek: number): string {
   if (lossPerWeek === 0) return 'stayed the same';
   const kg = (v: number) => v.toFixed(2).replace('.', ',');
-  return lossPerWeek > 0 ? `lost ${kg(lossPerWeek)} kg a week` : `gained ${kg(-lossPerWeek)} kg a week`;
-}
-
-/** A recipe step with the batch size filled in: "Share into {n} lunch boxes" -> "Share into 3 lunch boxes". */
-export function stepText(step: string, portions: number): string {
-  return step.split('{n}').join(String(portions));
+  return lossPerWeek > 0 ? `lost ${kg(lossPerWeek)}${NB}kg a week` : `gained ${kg(-lossPerWeek)}${NB}kg a week`;
 }
 
 /** Long Swedish compounds in the plan, with their joins. Only these words change. */
@@ -84,4 +75,13 @@ const COMPOUNDS: [RegExp, string][] = [
  */
 export function softHyphens(text: string): string {
   return COMPOUNDS.reduce((t, [re, to]) => t.replace(re, to), text);
+}
+
+/**
+ * The plan's text, made to hold together at a big font: soft hyphens at long compounds, and every
+ * number kept on the same line as the word after it ("100 g", "1,5 %", "about 1 onion"). Taking out
+ * U+00AD and turning U+00A0 back into a space gives the plan's text exactly.
+ */
+export function readable(text: string): string {
+  return softHyphens(text).replace(/(\d) (?=\S)/g, `$1${NB}`);
 }

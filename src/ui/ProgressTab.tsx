@@ -5,7 +5,7 @@ import { PLAN_START, planWeekOf, weekStartOf, LAST_WEEK } from '../domain/plan';
 import { evaluateChecks, levelOn, MIN_ENTRIES_PER_WEEK, parseKg, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
-import { formatDayLong, formatDayShort, formatKg, formatLoss } from './format';
+import { formatDayLong, formatDayShort, formatKg, formatLoss, readable } from './format';
 import { WeightChart, type WeekPoint } from './WeightChart';
 
 const CHECKS = planJson.checks.days as unknown as CheckDay[];
@@ -98,7 +98,7 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
             <>
               <p>{s.name}</p>
               {s.parts.map((p) => (
-                <p class="meal-note">{p.label}</p>
+                <p class="meal-note">{readable(p.label)}</p>
               ))}
             </>
           ))}

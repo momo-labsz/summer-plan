@@ -4,7 +4,7 @@ import { addDays } from '../domain/dates';
 import { levelOn, STEP_KCAL, type AppliedChange } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
-import { formatDayLong } from './format';
+import { formatDayLong, readable } from './format';
 import { targetsFor } from './WeekTab';
 import { changeName } from './ProgressTab';
 
@@ -79,9 +79,12 @@ export function SettingsTab({ today, changes, onImported }: Props) {
         <p class="lead" data-testid="targets">
           {targets.kcal} kcal and {targets.protein} g protein a day
         </p>
-        <p>
-          They come from your plan: {planJson.targets.kcal} kcal and {planJson.targets.proteinAim} g protein a day
-          {inUse.length > 0 ? `, with ${level < 0 ? 'eat less' : 'eat more'} step ${Math.abs(level) === 2 ? '1 and 2' : '1'} (about ${STEP_KCAL} kcal a step).` : '.'}
+        <p data-testid="targets-why">
+          {inUse.length > 0
+            ? readable(
+                `Your plan's ${planJson.targets.kcal} kcal a day, ${level < 0 ? 'minus' : 'plus'} about ${STEP_KCAL * Math.abs(level)} kcal for ${level < 0 ? 'eat less' : 'eat more'}, ${Math.abs(level) === 2 ? 'steps 1 and 2' : 'step 1'}. Protein stays the same.`,
+              )
+            : "These are your plan's targets."}
         </p>
         <p>They change only at a 2-week check, on the Progress tab.</p>
         {changes.length > 0 && (

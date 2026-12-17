@@ -5,7 +5,7 @@ import type { StepLevel } from '../domain/steps';
 import type { MealSlot } from '../domain/types';
 import { CookCard } from './CookCard';
 import { INGREDIENT_MAP } from './data';
-import { formatDayLong, formatGrams, formatKcal, formatWeekRange, softHyphens } from './format';
+import { formatDayLong, formatGrams, formatKcal, formatWeekRange, readable } from './format';
 
 const SLOT_NAMES: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -37,7 +37,7 @@ function GramsList({ grams }: { grams: Record<string, number> }) {
     <ul class="ingredients">
       {Object.entries(grams).map(([ingredientId, g]) => (
         <li>
-          <span lang="sv">{softHyphens(INGREDIENT_MAP.get(ingredientId)?.nameSv ?? ingredientId)}</span>
+          <span lang="sv">{readable(INGREDIENT_MAP.get(ingredientId)?.nameSv ?? ingredientId)}</span>
           <span class="amount">{amount(ingredientId, g)}</span>
         </li>
       ))}
@@ -61,7 +61,7 @@ function QuickMealCard({ meal }: { meal: MealView }) {
       </p>
       <GramsList grams={meal.grams} />
       {meal.changedBy.map((c) => (
-        <p class="meal-note">{softHyphens(c)}</p>
+        <p class="meal-note">{readable(c)}</p>
       ))}
       {q && (
         <>
@@ -71,7 +71,7 @@ function QuickMealCard({ meal }: { meal: MealView }) {
           {open && (
             <ol class="steps" id={id}>
               {q.steps.map((s) => (
-                <li>{softHyphens(s)}</li>
+                <li>{readable(s)}</li>
               ))}
             </ol>
           )}
@@ -162,7 +162,7 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
       <div id={bodyId} class="day-body" hidden={!(isToday || open)}>
         {day.thaw.length > 0 && (
           <p class="note" data-testid="thaw">
-            Today, move to the fridge to thaw for tomorrow's cooking: {softHyphens(day.thaw.join('; '))}.
+            Today, move to the fridge to thaw for tomorrow's cooking: {readable(day.thaw.join('; '))}.
           </p>
         )}
         {day.meals.map((m) => (m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} /> : <QuickMealCard meal={m} />))}
@@ -186,7 +186,7 @@ export function WeekTab({ n, today, level, stepKcal }: { n: number; today: strin
   return (
     <>
       <p class="lead">
-        Week {Math.min(n, 26)} of 26, food week {days[0]!.weekLetter}: {formatWeekRange(weekStart)}
+        {readable(`Week ${Math.min(n, 26)} of 26, food week ${days[0]!.weekLetter}: ${formatWeekRange(weekStart)}`)}
         {n === LAST_WEEK ? '. The last days: the plan ends on Friday 25 June.' : ''}
       </p>
       {upcoming.map((d) => (

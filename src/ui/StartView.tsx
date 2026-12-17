@@ -1,6 +1,6 @@
 import { potById, potLabel, startDay } from '../domain/plan';
 import { CookCard } from './CookCard';
-import { formatDayLong, formatKg, softHyphens } from './format';
+import { formatDayLong, formatKg, readable } from './format';
 
 /** Before Monday 21 December: the two-part first shop, and Sunday 20 December's two pots. */
 export function StartView({ onOpenShopping }: { onOpenShopping: () => void }) {
@@ -14,7 +14,7 @@ export function StartView({ onOpenShopping }: { onOpenShopping: () => void }) {
       <section class="day" aria-labelledby="start-sat">
         <h2 id="start-sat">{formatDayLong(part1!.date!)}: shop, part 1</h2>
         <p>
-          About {formatKg(part1!.kg!)} of food. {softHyphens(part1!.note!)}
+          About {formatKg(part1!.kg!)} of food. {readable(part1!.note!)}
         </p>
         <button type="button" class="btn btn-primary btn-wide" onClick={onOpenShopping}>
           Open the shopping list
@@ -24,10 +24,10 @@ export function StartView({ onOpenShopping }: { onOpenShopping: () => void }) {
       <section class="day" aria-labelledby="start-sun">
         <h2 id="start-sun">{formatDayLong(part2!.date!)}: shop, part 2, then cook</h2>
         <p>
-          About {formatKg(part2!.kg!)} of food. {softHyphens(part2!.note!)}
+          About {formatKg(part2!.kg!)} of food. {readable(part2!.note!)}
         </p>
         {s.intro.map((t) => (
-          <p>{softHyphens(t)}</p>
+          <p>{readable(t)}</p>
         ))}
         <article class="meal" data-testid="start-dinner">
           <p class="meal-slot">Your dinner tonight</p>

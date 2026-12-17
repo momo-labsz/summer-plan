@@ -155,6 +155,18 @@ describe('shops', () => {
     }
   });
 
+  it('marks the shops done before the week starts (shop 1, the first shop parts) apart from shop 2 on Wednesday', () => {
+    expect(weekShops(1, 0).map((s) => [s.key, s.beforeWeek])).toEqual([
+      ['first-1', true],
+      ['first-2', true],
+      ['A-2', false],
+    ]);
+    expect(weekShops(2, 0).map((s) => [s.key, s.beforeWeek])).toEqual([
+      ['B-1', true],
+      ['B-2', false],
+    ]);
+  });
+
   it('the first shop parts are line for line the JSON first shop', () => {
     const shops = weekShops(1, 0).slice(0, 2);
     shops.forEach((s, i) => {

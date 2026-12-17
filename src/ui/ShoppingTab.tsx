@@ -4,7 +4,7 @@ import { formatAmount, lineStatus } from '../domain/shopping';
 import type { StepLevel } from '../domain/steps';
 import * as db from '../storage/db';
 import { INGREDIENT_MAP } from './data';
-import { formatDayLong, formatDayShort, formatKg, softHyphens } from './format';
+import { formatDayLong, formatDayShort, formatKg, readable } from './format';
 
 const NAMES = new Map([...INGREDIENT_MAP.values()].map((i) => [i.id, i.nameSv]));
 
@@ -44,24 +44,28 @@ function Line({ line, ticked, onToggle, showPrices }: { line: ShopLineView; tick
         />
         <span class="tick-text">
           <span class="tick-name" lang="sv">
-            {softHyphens(line.name)}
+            {readable(line.name)}
           </span>
           <span class="tick-amount">{amountText}</span>
         </span>
       </label>
       <div class="line-details">
-        {!line.fromStep && <p>{softHyphens(words.buy)}</p>}
+        {!line.fromStep && <p>{readable(words.buy)}</p>}
         {change && <p class="meal-note">{change}</p>}
         {words.details.map((d) => (
-          <p lang="sv">{softHyphens(d)}</p>
+          <p lang="sv">{readable(d)}</p>
         ))}
-        {showPrices && words.price && <p>Price: {words.price}</p>}
+        {showPrices && words.price && <p>Price: {readable(words.price)}</p>}
       </div>
     </li>
   );
 }
 
-function Shop({ shop, weekStart, showPrices }: { shop: ShopView; weekStart: string; showPrices: boolean }) {
+/**
+ * One shop. A shop done before the shown week (shop 1, or the first shop's parts) is "past" once the
+ * week has started: it waits closed at the end, so on Wednesday in the store shop 2 is first.
+ */
+function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart: string; showPrices: boolean; past: boolean }) {
   const [ticks, setTicks] = useState<Record<string, number> | null>(null);
   useEffect(() => {
     db.getShopTicks(weekStart, shop.key).then(setTicks);
@@ -82,19 +86,21 @@ function Shop({ shop, weekStart, showPrices }: { shop: ShopView; weekStart: stri
   const done = ticks ? needed.filter((l) => lineStatus({ ingredientId: l.ingredientId, nameSv: l.name, grams: l.nowGrams, section: 'ovrigt' }, ticks[l.ingredientId] !== undefined, ticks[l.ingredientId]).done).length : 0;
   const headingId = `shop-${shop.key}`;
 
-  return (
-    <section class="shop" aria-labelledby={headingId} data-testid={`shop-${shop.key}`}>
-      <h2 id={headingId}>
-        {shop.date ? `Part ${shop.key.slice(-1)}, ${formatDayShort(shop.date)}` : shop.title}: {done} of {needed.length} in the basket
-      </h2>
+  const heading = (
+    <h2 id={headingId}>
+      {readable(`${shop.date ? `Part ${shop.key.slice(-1)}, ${formatDayShort(shop.date)}` : shop.title}: ${done} of ${needed.length} in the basket`)}
+    </h2>
+  );
+  const body = (
+    <>
       <details class="shop-about">
         <summary>About this shop</summary>
-        {shop.date && <p>{shop.title}</p>}
-        {shop.when && <p>When: {shop.when}</p>}
-        {shop.for && <p>For {softHyphens(shop.for)}</p>}
-        {shop.weight && <p>Weight: {shop.weight}</p>}
+        {shop.date && <p>{readable(shop.title)}</p>}
+        {shop.when && <p>When: {readable(shop.when)}</p>}
+        {shop.for && <p>For {readable(shop.for)}</p>}
+        {shop.weight && <p>Weight: {readable(shop.weight)}</p>}
         {shop.kg !== undefined && <p>Weight: about {formatKg(shop.kg)} of food.</p>}
-        {shop.note && <p class="note">{softHyphens(shop.note)}</p>}
+        {shop.note && <p class="note">{readable(shop.note)}</p>}
       </details>
       {ticks &&
         shop.sections.map((sec) => (
@@ -107,15 +113,36 @@ function Shop({ shop, weekStart, showPrices }: { shop: ShopView; weekStart: stri
             </ul>
           </section>
         ))}
+    </>
+  );
+  if (past) {
+    return (
+      <details class="shop-past" data-testid={`shop-${shop.key}`}>
+        <summary>
+          {heading}
+          <span class="shop-past-show">Before this week. Show the list</span>
+          <span class="shop-past-hide">Hide the list</span>
+        </summary>
+        <div class="shop">{body}</div>
+      </details>
+    );
+  }
+  return (
+    <section class="shop" aria-labelledby={headingId} data-testid={`shop-${shop.key}`}>
+      {heading}
+      {body}
     </section>
   );
 }
 
 /** The shops of a plan week (week 1: the two-part first shop, then shop 2). */
-export function ShoppingTab({ n, level }: { n: number; level: StepLevel }) {
+export function ShoppingTab({ n, level, today }: { n: number; level: StepLevel; today: string }) {
   const [showPrices, setShowPrices] = useState(false);
   const weekStart = weekStartOf(n);
   const shops = weekShops(n, n === 1 ? 0 : level, NAMES);
+  // Once the week has started, what was bought before it moves to the end, closed.
+  const started = today >= weekStart;
+  const ordered = started ? [...shops.filter((s) => !s.beforeWeek), ...shops.filter((s) => s.beforeWeek)] : shops;
   const letter = letterOf(n);
   const prices = PLAN.shopping.prices;
   return (
@@ -124,14 +151,14 @@ export function ShoppingTab({ n, level }: { n: number; level: StepLevel }) {
         Week {Math.min(n, 26)} ({letter})
       </p>
       <p class="note">Always check labels for fish and shellfish.</p>
-      {shops.map((s) => (
-        <Shop key={`${weekStart}-${s.key}`} shop={s} weekStart={weekStart} showPrices={showPrices} />
+      {ordered.map((s) => (
+        <Shop key={`${weekStart}-${s.key}`} shop={s} weekStart={weekStart} showPrices={showPrices} past={started && s.beforeWeek} />
       ))}
       <section class="shop-section" aria-labelledby="sec-spices">
         <h2 id="sec-spices">Check you have at home</h2>
         <p lang="sv">{weekSpices(letter).join(', ')}</p>
         {weekProductNotes(letter).map((t) => (
-          <p class="note">{softHyphens(t)}</p>
+          <p class="note">{readable(t)}</p>
         ))}
       </section>
       <section class="shop-section" aria-labelledby="sec-prices">

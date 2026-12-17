@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { PLAN, potName, type Pot } from '../domain/plan';
 import { INGREDIENT_MAP } from './data';
-import { formatGrams, softHyphens } from './format';
+import { formatGrams, readable } from './format';
 
 /** "Monday lunch, Monday dinner and Tuesday lunch" */
 function list(items: string[]): string {
@@ -20,7 +20,7 @@ export function CookCard({ pot, forNextWeek }: { pot: Pot; forNextWeek: boolean 
       <p>
         {pot.boxes} boxes: {list(pot.boxesEaten)}.
       </p>
-      {pot.productNote && <p class="note">{softHyphens(pot.productNote)}</p>}
+      {pot.productNote && <p class="note">{readable(pot.productNote)}</p>}
       <button type="button" class="btn btn-secondary btn-wide" aria-expanded={open} aria-controls={id} aria-label={`${open ? 'Hide' : 'Show'} the cooking steps: ${pot.name}`} onClick={() => setOpen(!open)}>
         {open ? 'Hide the cooking steps' : 'Show the cooking steps'}
       </button>
@@ -30,7 +30,7 @@ export function CookCard({ pot, forNextWeek }: { pot: Pot; forNextWeek: boolean 
           <ul class="ingredients">
             {Object.entries(pot.grams).map(([ingredientId, grams]) => (
               <li>
-                <span lang="sv">{softHyphens(INGREDIENT_MAP.get(ingredientId)?.nameSv ?? ingredientId)}</span>
+                <span lang="sv">{readable(INGREDIENT_MAP.get(ingredientId)?.nameSv ?? ingredientId)}</span>
                 <span class="amount">{formatGrams(grams)}</span>
               </li>
             ))}
@@ -43,7 +43,7 @@ export function CookCard({ pot, forNextWeek }: { pot: Pot; forNextWeek: boolean 
           <h4>Steps</h4>
           <ol class="steps">
             {pot.steps.map((s) => (
-              <li>{softHyphens(s)}</li>
+              <li>{readable(s)}</li>
             ))}
           </ol>
           {usesBasics && (
@@ -51,7 +51,7 @@ export function CookCard({ pot, forNextWeek }: { pot: Pot; forNextWeek: boolean 
               <h4>Rice, pasta and potatoes</h4>
               <ul class="basics">
                 {PLAN.basics.map((b) => (
-                  <li>{softHyphens(b)}</li>
+                  <li>{readable(b)}</li>
                 ))}
               </ul>
             </>

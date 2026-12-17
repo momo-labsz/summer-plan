@@ -119,7 +119,7 @@ export function App() {
             {tab === 'week' && week.kind === 'before' && <StartView onOpenShopping={() => setTab('shopping')} />}
             {tab === 'week' && week.kind === 'done' && <p class="lead">The plan ended on Friday 25 June 2027, midsommarafton. Your weigh-ins and checks are still on the Progress tab.</p>}
             {tab === 'week' && week.kind === 'week' && <WeekTab key={shownN} n={shownN} today={data.today} level={levelFor(shownN)} stepKcal={STEP_KCAL} />}
-            {tab === 'shopping' && week.kind !== 'done' && <ShoppingTab key={shownN} n={shownN} level={levelFor(shownN)} />}
+            {tab === 'shopping' && week.kind !== 'done' && <ShoppingTab key={shownN} n={shownN} level={levelFor(shownN)} today={data.today} />}
             {tab === 'shopping' && week.kind === 'done' && <p class="lead">The plan has ended, so there is no shopping list.</p>}
             {tab === 'progress' && <ProgressTab today={data.today} changes={data.changes} onChangesSaved={reloadChanges} />}
             {tab === 'settings' && <SettingsTab today={data.today} changes={data.changes} onImported={reload} />}

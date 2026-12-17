@@ -360,6 +360,14 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 .line-details { display: flex; flex-direction: column; gap: 4px; padding-left: min(40px, 6vw); }
 .shop .shop-section + .shop-section { margin-top: var(--space-2); }
 
+/* A shop bought before the week: closed at the end, its heading and a "show" link in one tap area. */
+.shop-past { padding-top: var(--space-1); border-top: 4px solid var(--text); }
+.shop-past > summary { display: flex; flex-direction: column; gap: 4px; min-height: var(--tap); cursor: pointer; list-style: none; }
+.shop-past > summary::-webkit-details-marker { display: none; }
+.shop-past-show, .shop-past-hide { color: var(--accent); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.shop-past[open] .shop-past-show, .shop-past:not([open]) .shop-past-hide { display: none; }
+.shop-past > .shop { border-top: 0; }
+
 .check-latest { display: flex; flex-direction: column; gap: var(--space-1); }
 
 .all-checks summary {

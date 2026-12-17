@@ -8,8 +8,8 @@ describe('formatAmount', () => {
     [1200, '1,2 kg'],
     [1250, '1,3 kg'],
     [2040, '2 kg'],
-  ])('%s g is "%s"', (g, text) => {
-    expect(formatAmount(g)).toBe(text);
+  ])('%s g is "%s", the number kept on the line of its unit', (g, text) => {
+    expect(formatAmount(g)).toBe(text.replace(' ', '\u00A0'));
   });
 });
 
