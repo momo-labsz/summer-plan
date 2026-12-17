@@ -16,6 +16,8 @@ export const LOW_LOSS = 0.3;
 export const HIGH_LOSS = 1.2;
 export const STEP_KCAL = 175;
 /** What a step does to the day's calories; protein stays the same. */
+// Not used by the app itself: the plan's own check tool reads these numbers in this file and compares
+// them with the plan. Keep the names and values as they are.
 export const STEP_CHANGE = { eatLess: { deltaKcal: -175 }, eatMore: { deltaKcal: 175 } } as const;
 
 /** Average of the weigh-ins from weekStart to weekStart + 6, or null with fewer than 4 of them. */

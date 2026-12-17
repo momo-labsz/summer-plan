@@ -1,24 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
-import { PLAN, letterOf, weekProductNotes, weekShops, weekSpices, weekStartOf, type ShopLineView, type ShopView } from '../domain/plan';
+import { LAST_WEEK, PLAN, letterOf, weekProductNotes, weekShops, weekSpices, weekStartOf, type ShopLineView, type ShopView } from '../domain/plan';
 import { formatAmount, lineStatus } from '../domain/shopping';
 import type { StepLevel } from '../domain/steps';
 import * as db from '../storage/db';
 import { INGREDIENT_MAP } from './data';
 import { formatDayLong, formatDayShort, formatKg, readable } from './format';
+import { planWords } from './shopText';
 
 const NAMES = new Map([...INGREDIENT_MAP.values()].map((i) => [i.id, i.nameSv]));
 
-/** The plan's price sentence at the end of a line's first text, e.g. "9,90 kr each." */
-const PRICE = / (\d+,\d{2} kr(?: each| per kg)?\.)$/;
-
-/** The plan's own words for a line: its first text without "Name: " and without the price. */
-function planWords(line: ShopLineView): { buy: string; price: string | null; details: string[] } {
-  const first = line.text[0] ?? '';
-  const withoutName = first.startsWith(`${line.name}: `) ? first.slice(line.name.length + 2) : first;
-  const m = PRICE.exec(withoutName);
-  const buy = (m ? withoutName.slice(0, m.index) : withoutName).trim();
-  return { buy: buy.charAt(0).toUpperCase() + buy.slice(1), price: m ? m[1]! : null, details: line.text.slice(1) };
-}
 
 function stepWords(line: ShopLineView): string | null {
   if (line.fromStep) return `For your change: buy ${formatAmount(line.deltaGrams)}.`;
@@ -28,7 +18,7 @@ function stepWords(line: ShopLineView): string | null {
 }
 
 function Line({ line, ticked, onToggle, showPrices }: { line: ShopLineView; ticked: number | undefined; onToggle: (l: ShopLineView, on: boolean) => Promise<void>; showPrices: boolean }) {
-  const status = lineStatus({ ingredientId: line.ingredientId, nameSv: line.name, grams: line.nowGrams, section: 'ovrigt' }, ticked !== undefined, ticked);
+  const status = lineStatus(line.nowGrams, ticked !== undefined, ticked);
   const words = planWords(line);
   const change = stepWords(line);
   const amountText = status.moreGrams > 0 ? `${formatAmount(status.moreGrams)} more` : formatAmount(line.nowGrams);
@@ -83,7 +73,7 @@ function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart
     });
   };
   const needed = lines.filter((l) => l.nowGrams > 0);
-  const done = ticks ? needed.filter((l) => lineStatus({ ingredientId: l.ingredientId, nameSv: l.name, grams: l.nowGrams, section: 'ovrigt' }, ticks[l.ingredientId] !== undefined, ticks[l.ingredientId]).done).length : 0;
+  const done = ticks ? needed.filter((l) => lineStatus(l.nowGrams, ticks[l.ingredientId] !== undefined, ticks[l.ingredientId]).done).length : 0;
   const headingId = `shop-${shop.key}`;
 
   const heading = (
@@ -91,17 +81,10 @@ function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart
       {readable(`${shop.date ? `Part ${shop.key.slice(-1)}, ${formatDayShort(shop.date)}` : shop.title}: ${done} of ${needed.length} in the basket`)}
     </h2>
   );
+  // The list comes first, so its first line is on the first screen at a big font; when, for whom and
+  // how heavy (planning, not needed in the aisle) follow under the list.
   const body = (
     <>
-      <details class="shop-about">
-        <summary>About this shop</summary>
-        {shop.date && <p>{readable(shop.title)}</p>}
-        {shop.when && <p>When: {readable(shop.when)}</p>}
-        {shop.for && <p>For {readable(shop.for)}</p>}
-        {shop.weight && <p>Weight: {readable(shop.weight)}</p>}
-        {shop.kg !== undefined && <p>Weight: about {formatKg(shop.kg)} of food.</p>}
-        {shop.note && <p class="note">{readable(shop.note)}</p>}
-      </details>
       {ticks &&
         shop.sections.map((sec) => (
           <section class="shop-section" aria-label={sec.section}>
@@ -113,6 +96,15 @@ function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart
             </ul>
           </section>
         ))}
+      <details class="shop-about">
+        <summary>About this shop</summary>
+        {shop.date && <p>{readable(shop.title)}</p>}
+        {shop.when && <p>When: {readable(shop.when)}</p>}
+        {shop.for && <p>For {readable(shop.for)}</p>}
+        {shop.weight && <p>Weight: {readable(shop.weight)}</p>}
+        {shop.kg !== undefined && <p>Weight: about {formatKg(shop.kg)} of food.</p>}
+        {shop.note && <p class="note">{readable(shop.note)}</p>}
+      </details>
     </>
   );
   if (past) {
@@ -136,23 +128,31 @@ function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart
 }
 
 /** The shops of a plan week (week 1: the two-part first shop, then shop 2). */
-export function ShoppingTab({ n, level, today }: { n: number; level: StepLevel; today: string }) {
+export function ShoppingTab({ n, level, today, weekSwitch = false }: { n: number; level: StepLevel; today: string; weekSwitch?: boolean }) {
   const [showPrices, setShowPrices] = useState(false);
   const weekStart = weekStartOf(n);
   const shops = weekShops(n, n === 1 ? 0 : level, NAMES);
-  // Once the week has started, what was bought before it moves to the end, closed.
+  // What is already behind moves to the end, closed: once the week has started, what was bought
+  // before it; before the start, a first-shop part whose day has passed.
   const started = today >= weekStart;
-  const ordered = started ? [...shops.filter((s) => !s.beforeWeek), ...shops.filter((s) => s.beforeWeek)] : shops;
+  const isPast = (s: ShopView) => (started && s.beforeWeek) || (s.date !== undefined && s.date < today);
+  const ordered = [...shops.filter((s) => !isPast(s)), ...shops.filter(isPast)];
   const letter = letterOf(n);
   const prices = PLAN.shopping.prices;
   return (
     <>
-      <p class="lead">
-        Week {Math.min(n, 26)} ({letter})
-      </p>
+      {/* With the week switch above (from Friday), the switch says which week: no week line. */}
+      {!weekSwitch && <p class="lead">{n === LAST_WEEK ? `The last days (${letter})` : `Week ${n} (${letter})`}</p>}
+      {n === LAST_WEEK && (
+        <p class="note" data-testid="last-week-note">
+          {readable(
+            `The plan ends on Friday 25 June, but these are the usual food week ${letter} shops, for a whole week. Leave out what is for Saturday, Sunday and the next week's pots.`,
+          )}
+        </p>
+      )}
       <p class="note">Always check labels for fish and shellfish.</p>
       {ordered.map((s) => (
-        <Shop key={`${weekStart}-${s.key}`} shop={s} weekStart={weekStart} showPrices={showPrices} past={started && s.beforeWeek} />
+        <Shop key={`${weekStart}-${s.key}`} shop={s} weekStart={weekStart} showPrices={showPrices} past={isPast(s)} />
       ))}
       <section class="shop-section" aria-labelledby="sec-spices">
         <h2 id="sec-spices">Check you have at home</h2>

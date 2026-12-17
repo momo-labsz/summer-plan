@@ -66,6 +66,54 @@ test('before the start: the first shop and Sunday 20 December\'s cooking', async
   await expect(page.getByTestId('shop-A-2')).toBeVisible();
 });
 
+test('before the start: the advice for both trips comes first, and Sunday ends with Monday\'s breakfast, which starts that evening', async ({ page }) => {
+  await openAt(page, '2026-12-17T10:00:00+01:00');
+  const intro = page.getByText(plan.shopping.firstShop.intro[1]!);
+  const saturday = page.getByRole('heading', { level: 2, name: /Saturday 19 December: shop, part 1/ });
+  expect((await intro.boundingBox())!.y).toBeLessThan((await saturday.boundingBox())!.y);
+  const monday = plan.weeks.A.days[0]!.meals.find((m) => m.slot === 'breakfast')!;
+  const meal = plan.quickMeals.find((q) => q.recipeId === monday.recipeId)!;
+  const card = page.getByTestId('start-breakfast');
+  await expect(card).toContainText(meal.name);
+  await expect(page.getByText("Tomorrow's breakfast starts this evening.")).toBeVisible();
+  await card.getByRole('button', { name: /Show the steps/ }).click();
+  expect(await shown(card.locator('ol.steps li'))).toEqual(meal.steps);
+});
+
+test('on Sunday 20 December, part 1 (bought yesterday) waits closed at the end', async ({ page }) => {
+  await openAt(page, '2026-12-20T10:00:00+01:00');
+  await tab(page, 'Shopping list').click();
+  // Whole shops only (each line inside has data-testid "shop-line").
+  await expect(page.getByTestId('shop-first-2').getByRole('checkbox').first()).toBeVisible();
+  const order = await page.locator(':is([data-testid^="shop-first-"], [data-testid^="shop-A-"], [data-testid^="shop-B-"])').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  expect(order).toEqual(['shop-first-2', 'shop-A-2', 'shop-first-1']);
+  await expect(page.getByTestId('shop-first-1').getByRole('checkbox').first()).toBeHidden();
+  await expect(page.getByTestId('shop-first-2').getByRole('checkbox').first()).toBeVisible();
+});
+
+test('from Friday, the Shopping list opens on next week\'s shops (the weekend shop); This week stays on this week', async ({ page }) => {
+  await openAt(page, '2027-01-22T10:00:00+01:00'); // Friday of week 5
+  await expect(page.getByText(/Week 5\sof 26/)).toBeVisible();
+  await tab(page, 'Shopping list').click();
+  await expect(page.getByRole('button', { name: 'Next week' })).toHaveAttribute('aria-pressed', 'true');
+  // Next week (6, B) starts with its shop 1; the switch says the week, so no week line above the lists.
+  await expect(page.getByTestId('shop-B-1').getByRole('checkbox').first()).toBeVisible();
+  await expect(page.getByText('Week 6 (B)', { exact: true })).toHaveCount(0);
+  await page.getByRole('group', { name: 'Week to show' }).getByRole('button', { name: 'This week' }).click();
+  await expect(page.getByTestId('shop-A-2')).toBeVisible();
+  await tab(page, 'This week').click();
+  await expect(page.getByText(/Week 5\sof 26/)).toBeVisible();
+});
+
+test('the last days, Monday 21 to Friday 25 June: named as such, and the shops say the list is for a whole week', async ({ page }) => {
+  await openAt(page, '2027-06-21T08:00:00+02:00');
+  await expect(page.getByText(/^The last days, food week A: 21\sto 25\sJune\.$/)).toBeVisible();
+  await expect(page.getByText(/Week 26\sof 26/)).toHaveCount(0);
+  await tab(page, 'Shopping list').click();
+  await expect(page.getByText('The last days (A)', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('last-week-note')).toContainText('The plan ends on Friday 25');
+});
+
 // ---------- this week ----------
 
 test('a day shows exactly the plan: quick meals with grams, boxes, cooking tonight and the day total', async ({ page }) => {
@@ -111,9 +159,9 @@ test('from Friday, next week can be opened on This week and Shopping list', asyn
   await page.reload();
   await page.getByRole('button', { name: 'Next week' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Next week');
-  await expect(page.getByText('food week B: 28 December to 3 January')).toBeVisible();
+  await expect(page.getByText(/^Week 2\sof 26, food week B$/)).toBeVisible();
   await tab(page, 'Shopping list').click();
-  await expect(page.getByText('Week 2 (B)', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next week' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('shop-B-1')).toBeVisible();
 });
 
@@ -152,7 +200,8 @@ test('a shop line says what to buy, minus what you have at home, and prices only
   await expect(shop1).toContainText(plan.shopping.weeks.B.shops[0]!.for);
   await expect(shop1).toContainText('Weight: usually about');
   await expect(shop1.getByText(/minus what you have at home/).first()).toBeVisible();
-  await expect(page.getByText(/kr each|kr per kg/)).toHaveCount(0);
+  // With prices hidden, no price is anywhere on the tab (also not the ham's two-pack price).
+  await expect(page.getByText(/\d+,\d{2}\skr/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Show prices' }).click();
   await expect(page.getByText('Prices from Willys online shop (willys.se), Thursday 17 December 2026. Prices change every week.')).toBeVisible();
   await expect(page.getByText(/^Price: .*\skr/).first()).toBeVisible();
@@ -242,9 +291,40 @@ test('two low checks: Apply eat less step 1, the meals and targets change from M
   await expect(breakfast).not.toContainText('Banan');
   await expect(today(page).getByTestId('day-total')).toContainText('of 2425 kcal');
   await tab(page, 'Progress').click();
-  await page.getByRole('button', { name: 'Undo the last change' }).click();
+  // Taking it back asks first; nothing changes until the person says yes.
+  await page.getByRole('button', { name: 'Undo: eat less, step 1' }).click();
+  await expect(page.getByText('Take back "eat less, step 1"? The meals and the shopping list go back to how they were.')).toBeVisible();
+  await page.getByRole('button', { name: 'No, keep it' }).click();
+  await tab(page, 'This week').click();
+  await expect(today(page).getByTestId('meal-breakfast')).not.toContainText('Banan');
+  await tab(page, 'Progress').click();
+  await page.getByRole('button', { name: 'Undo: eat less, step 1' }).click();
+  await page.getByRole('button', { name: 'Yes, take it back' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Taken back' })).toContainText('Taken back: eat less, step 1.');
+  // The check's own Apply button is back, so the change can be applied again.
+  await expect(page.getByRole('button', { name: 'Apply: eat less, step 1' })).toBeVisible();
   await tab(page, 'This week').click();
   await expect(today(page).getByTestId('meal-breakfast')).toContainText('Banan');
+});
+
+test('undo: a double tap takes back only the latest check\'s change, and an older change has no undo', async ({ page }) => {
+  const step1 = { check: 3, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' };
+  const step2 = { check: 5, checkDate: '2027-02-28', kind: 'add-less', from: '2027-03-01' };
+  await openAt(page, '2027-02-28T10:00:00+01:00'); // check 5
+  await idbPut(page, 'settings', [step1, step2], 'changes');
+  await page.reload();
+  await tab(page, 'Progress').click();
+  await page.getByRole('button', { name: 'Undo: eat less, step 2' }).click();
+  await page.getByRole('button', { name: 'Yes, take it back' }).dblclick();
+  await expect(page.getByRole('status').filter({ hasText: 'Taken back' })).toBeVisible();
+  await tab(page, 'Settings').click();
+  await expect(page.getByTestId('targets')).toHaveText('2425 kcal and 170 g protein a day');
+  // Two weeks later, check 6 is the latest: the change of check 3 is history and has no undo.
+  await page.clock.setFixedTime(new Date('2027-03-14T10:00:00+01:00'));
+  await page.reload();
+  await tab(page, 'Progress').click();
+  await expect(page.getByTestId('check-latest')).toContainText('Check 6');
+  await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
 });
 
 // ---------- settings ----------

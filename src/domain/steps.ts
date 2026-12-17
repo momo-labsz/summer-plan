@@ -54,8 +54,10 @@ export function applySteps(
     for (const part of step.parts) {
       if (!partMatches(part.meal, meal, dayIndex)) continue;
       for (const r of part.remove) {
+        // The plan gives a meal's grams with 1 decimal and a step's with 2 (18.8 g of walnuts, a step
+        // removes 18.75 g): less than half a gram left is rounding, not food, so the item goes.
         const left = (grams[r.ingredientId] ?? 0) - r.grams;
-        if (left > 1e-9) grams[r.ingredientId] = Math.round(left * 1000) / 1000;
+        if (left >= 0.5) grams[r.ingredientId] = Math.round(left * 1000) / 1000;
         else delete grams[r.ingredientId];
       }
       for (const a of part.add) grams[a.ingredientId] = Math.round(((grams[a.ingredientId] ?? 0) + a.grams) * 1000) / 1000;

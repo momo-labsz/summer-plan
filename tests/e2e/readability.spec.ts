@@ -45,6 +45,9 @@ async function openTab(page: Page, name: (typeof TABS)[number]) {
     await page.getByTestId('meal-lunch').first().getByRole('button', { name: /Show what is in the box/ }).click();
     await page.getByRole('button', { name: /Show the cooking steps/ }).first().click();
     await page.getByRole('button', { name: /Friday 22 January/ }).click();
+    // The same breakfast on two days, both open: every id on the page must still be its own.
+    await page.getByTestId('meal-breakfast').first().getByRole('button', { name: /Show the steps/ }).click();
+    await page.locator('[data-testid=day]').filter({ hasText: 'Friday 22 January' }).getByTestId('meal-breakfast').getByRole('button', { name: /Show the steps/ }).click();
   }
   if (name === 'Shopping list') {
     await page.getByRole('checkbox').first().check();
@@ -167,6 +170,13 @@ async function checkPage(page: Page, testInfo: TestInfo, file: string) {
       .map(({ el, r }) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`),
   );
   expect(small, 'tap targets under 48 px').toEqual([]);
+
+  // Every id is used once, so aria-controls and label links point at the right element.
+  const dupIds = await page.evaluate(() => {
+    const ids = Array.from(document.querySelectorAll('[id]')).map((e) => e.id);
+    return ids.filter((id, i) => ids.indexOf(id) !== i);
+  });
+  expect(dupIds, 'ids used more than once').toEqual([]);
 
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag2aaa']).analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);

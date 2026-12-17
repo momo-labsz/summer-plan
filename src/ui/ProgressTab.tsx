@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import planJson from '../data/rotation-weeks.json';
 import { addDays, daysBetween } from '../domain/dates';
 import { PLAN_START, planWeekOf, weekStartOf, LAST_WEEK } from '../domain/plan';
@@ -51,17 +51,42 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
   const level = levelOn(addDays(today, 1), changes);
   const inUse = stepsForLevel(SWAPS, level as StepLevel);
 
-  const apply = async (r: CheckResult) => {
-    if (!r.proposal) return;
-    await db.addChange({ check: r.check.n, checkDate: r.check.date, kind: r.proposal, from: r.from });
-    await onChangesSaved();
-    setMessage(`Applied: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}. The meals and the shopping list change from that day.`);
+  // Only the latest check's own change can be taken back, and only while that check is the latest:
+  // after the next check it is part of what the rule builds on.
+  const lastChange = changes[changes.length - 1];
+  const undoable = latest && lastChange && lastChange.check === latest.check.n ? lastChange : null;
+  const undoName = undoable && latest ? changeName(undoable.kind, latest.levelBefore) : '';
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+
+  /** Runs one save at a time: a second tap while the first is saving does nothing. */
+  const once = async (work: () => Promise<void>) => {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      await work();
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   };
-  const undo = async () => {
-    await db.undoLastChange();
-    await onChangesSaved();
-    setMessage('The last change is taken away again.');
-  };
+  const apply = (r: CheckResult) =>
+    once(async () => {
+      if (!r.proposal) return;
+      await db.addChange({ check: r.check.n, checkDate: r.check.date, kind: r.proposal, from: r.from });
+      await onChangesSaved();
+      setMessage(`Applied: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}. The meals and the shopping list change from that day.`);
+    });
+  const undo = () =>
+    once(async () => {
+      if (!undoable) return;
+      await db.removeChange(undoable.check);
+      await onChangesSaved();
+      setConfirming(false);
+      setMessage(`Taken back: ${undoName}. The meals and the shopping list are as they were.`);
+    });
 
   return (
     <>
@@ -72,7 +97,7 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
           </p>
           <p class="advice">{outcomeText(latest)}</p>
           {latest.proposal && !latest.applied && (
-            <button type="button" class="btn btn-primary btn-wide" onClick={() => apply(latest)}>
+            <button type="button" class="btn btn-primary btn-wide" disabled={busy} onClick={() => apply(latest)}>
               Apply: {changeName(latest.proposal, latest.levelBefore)}
             </button>
           )}
@@ -104,10 +129,21 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
           ))}
         </div>
       )}
-      {changes.length > 0 && (
-        <button type="button" class="btn btn-secondary btn-wide" onClick={undo}>
-          Undo the last change
+      {undoable && !confirming && (
+        <button type="button" class="btn btn-secondary btn-wide" onClick={() => setConfirming(true)}>
+          Undo: {undoName}
         </button>
+      )}
+      {undoable && confirming && (
+        <div class="confirm" role="group" aria-labelledby="undo-q">
+          <p id="undo-q">Take back "{undoName}"? The meals and the shopping list go back to how they were.</p>
+          <button type="button" class="btn btn-primary btn-wide" disabled={busy} onClick={undo}>
+            Yes, take it back
+          </button>
+          <button type="button" class="btn btn-secondary btn-wide" disabled={busy} onClick={() => setConfirming(false)}>
+            No, keep it
+          </button>
+        </div>
       )}
       <details class="all-checks">
         <summary>All 13 checks</summary>

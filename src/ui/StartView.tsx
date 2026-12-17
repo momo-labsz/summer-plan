@@ -1,15 +1,22 @@
-import { potById, potLabel, startDay } from '../domain/plan';
+import { PLAN_START, planDay, potById, potLabel, quickMeal, startDay, type DayView } from '../domain/plan';
 import { CookCard } from './CookCard';
 import { formatDayLong, formatKg, readable } from './format';
+import { QuickMealCard } from './WeekTab';
 
 /** Before Monday 21 December: the two-part first shop, and Sunday 20 December's two pots. */
 export function StartView({ onOpenShopping }: { onOpenShopping: () => void }) {
   const s = startDay();
   const [part1, part2] = s.firstShop;
   const dinner = potById(s.dinnerTonight.id);
+  // Monday's breakfast may start the evening before (overnight oats): Sunday shows it.
+  const monday = (planDay(PLAN_START, 0) as DayView).meals.find((m) => m.slot === 'breakfast');
+  const startsTonight = /^The evening before/.test(monday ? (quickMeal(monday.recipeId)?.steps[0] ?? '') : '');
   return (
     <>
       <p class="lead">Your plan starts on Monday 21 December. Before that, two shops and one cooking evening.</p>
+      {s.intro.map((t) => (
+        <p>{readable(t)}</p>
+      ))}
 
       <section class="day" aria-labelledby="start-sat">
         <h2 id="start-sat">{formatDayLong(part1!.date!)}: shop, part 1</h2>
@@ -26,9 +33,6 @@ export function StartView({ onOpenShopping }: { onOpenShopping: () => void }) {
         <p>
           About {formatKg(part2!.kg!)} of food. {readable(part2!.note!)}
         </p>
-        {s.intro.map((t) => (
-          <p>{readable(t)}</p>
-        ))}
         <article class="meal" data-testid="start-dinner">
           <p class="meal-slot">Your dinner tonight</p>
           <h3 class="meal-name">{dinner.name}</h3>
@@ -37,6 +41,12 @@ export function StartView({ onOpenShopping }: { onOpenShopping: () => void }) {
         {s.cooking.map((pot) => (
           <CookCard pot={pot} forNextWeek={false} />
         ))}
+        {monday && (
+          <div class="start-breakfast" data-testid="start-breakfast">
+            {startsTonight && <p class="lead">Tomorrow's breakfast starts this evening.</p>}
+            <QuickMealCard meal={monday} date={PLAN_START} />
+          </div>
+        )}
       </section>
     </>
   );

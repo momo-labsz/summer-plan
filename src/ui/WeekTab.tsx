@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { addDays } from '../domain/dates';
-import { LAST_WEEK, PLAN, planDay, quickMeal, weekStartOf, type DayView, type MealView } from '../domain/plan';
+import { LAST_WEEK, PLAN, planDay, quickMeal, targetsFor, weekStartOf, type DayView, type MealView, type Targets } from '../domain/plan';
 import type { StepLevel } from '../domain/steps';
 import type { MealSlot } from '../domain/types';
 import { CookCard } from './CookCard';
@@ -15,12 +15,7 @@ const SLOT_NAMES: Record<MealSlot, string> = {
   evening: 'Evening meal',
 };
 
-export type Targets = { kcal: number; protein: number };
 
-/** The plan's daily targets with the applied steps: about 175 kcal a step, protein unchanged. */
-export function targetsFor(level: StepLevel, stepKcal: number): Targets {
-  return { kcal: PLAN.targets.kcal + stepKcal * level, protein: PLAN.targets.proteinAim };
-}
 
 function amount(ingredientId: string, grams: number): string {
   const ing = INGREDIENT_MAP.get(ingredientId);
@@ -45,11 +40,12 @@ function GramsList({ grams }: { grams: Record<string, number> }) {
   );
 }
 
-function QuickMealCard({ meal }: { meal: MealView }) {
+/** A quick meal of one day. Its ids carry the date: the same breakfast can be open on two days. */
+export function QuickMealCard({ meal, date }: { meal: MealView; date: string }) {
   const [open, setOpen] = useState(false);
   const q = quickMeal(meal.recipeId);
   const name = q?.name ?? meal.recipeId;
-  const id = `steps-${meal.slot}-${meal.recipeId}`;
+  const id = `steps-${date}-${meal.slot}`;
   return (
     <article class="meal" data-testid={`meal-${meal.slot}`}>
       <p class="meal-slot">{SLOT_NAMES[meal.slot]}</p>
@@ -81,11 +77,11 @@ function QuickMealCard({ meal }: { meal: MealView }) {
   );
 }
 
-function BoxCard({ meal, weekLetter }: { meal: MealView; weekLetter: string }) {
+function BoxCard({ meal, weekLetter, date }: { meal: MealView; weekLetter: string; date: string }) {
   const [open, setOpen] = useState(false);
   const info = meal.potInfo!;
   const nextWeeks = !info.id.startsWith(`${weekLetter}-`);
-  const id = `box-${meal.slot}-${info.id}-${info.box}`;
+  const id = `box-${date}-${meal.slot}`;
   return (
     <article class="meal" data-testid={`meal-${meal.slot}`}>
       <p class="meal-slot">{SLOT_NAMES[meal.slot]}</p>
@@ -165,7 +161,7 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
             Today, move to the fridge to thaw for tomorrow's cooking: {readable(day.thaw.join('; '))}.
           </p>
         )}
-        {day.meals.map((m) => (m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} /> : <QuickMealCard meal={m} />))}
+        {day.meals.map((m) => (m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} date={day.date} /> : <QuickMealCard meal={m} date={day.date} />))}
         {day.cooking.map((pot) => (
           <CookCard pot={pot} forNextWeek={cookingNextWeek} />
         ))}
@@ -186,8 +182,11 @@ export function WeekTab({ n, today, level, stepKcal }: { n: number; today: strin
   return (
     <>
       <p class="lead">
-        {readable(`Week ${Math.min(n, 26)} of 26, food week ${days[0]!.weekLetter}: ${formatWeekRange(weekStart)}`)}
-        {n === LAST_WEEK ? '. The last days: the plan ends on Friday 25 June.' : ''}
+        {readable(
+          n === LAST_WEEK
+            ? `The last days, food week ${days[0]!.weekLetter}: ${formatWeekRange(weekStart, length)}.`
+            : `Week ${n} of 26, food week ${days[0]!.weekLetter}`,
+        )}
       </p>
       {upcoming.map((d) => (
         <Day key={d.date} day={d} today={today} targets={targets} />

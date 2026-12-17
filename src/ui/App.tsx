@@ -34,7 +34,8 @@ async function load(): Promise<Loaded> {
 export function App() {
   const [tab, setTab] = useState<TabId>('week');
   const [data, setData] = useState<Loaded | null>(null);
-  const [view, setView] = useState<WeekView>('this');
+  // The person's own choice of week per tab, or null for the default (see viewFor).
+  const [views, setViews] = useState<{ week: WeekView | null; shopping: WeekView | null }>({ week: null, shopping: null });
   const [failed, setFailed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
@@ -46,7 +47,7 @@ export function App() {
         // A new week may have started while the app was in the background: show it, not last week's "next".
         const before = todayRef.current ? planWeekOf(todayRef.current) : null;
         const now = planWeekOf(loaded.today);
-        if (before && (before.kind !== now.kind || (before.kind === 'week' && now.kind === 'week' && before.n !== now.n))) setView('this');
+        if (before && (before.kind !== now.kind || (before.kind === 'week' && now.kind === 'week' && before.n !== now.n))) setViews({ week: null, shopping: null });
         todayRef.current = loaded.today;
         setData(loaded);
         setFailed(false);
@@ -78,7 +79,10 @@ export function App() {
 
   const week = data ? planWeekOf(data.today) : null;
   const canShowNext = data !== null && week?.kind === 'week' && week.n < LAST_WEEK && weekdayIndex(data.today) >= NEXT_WEEK_FROM_WEEKDAY;
-  const showingNext = canShowNext && view === 'next';
+  // This week shows this week. From Friday the Shopping list opens on next week: both of this week's
+  // shops are behind, and the next one is next week's shop 1, on Saturday.
+  const viewFor = (t: TabId): WeekView => (t === 'shopping' ? (views.shopping ?? 'next') : (views.week ?? 'this'));
+  const showingNext = canShowNext && (tab === 'week' || tab === 'shopping') && viewFor(tab) === 'next';
   const shownN = week?.kind === 'week' ? week.n + (showingNext ? 1 : 0) : 1;
   const levelFor = (n: number) => (data ? (levelOn(weekStartOf(n), data.changes) as StepLevel) : 0);
 
@@ -87,7 +91,7 @@ export function App() {
   if (tab === 'week' && week?.kind === 'done') title = 'The plan is done';
   if (tab === 'week' && showingNext) title = 'Next week';
 
-  const weekSwitch = canShowNext && (tab === 'week' || tab === 'shopping') ? <WeekSwitch view={showingNext ? 'next' : 'this'} onChange={setView} /> : null;
+  const weekSwitch = canShowNext && (tab === 'week' || tab === 'shopping') ? <WeekSwitch view={showingNext ? 'next' : 'this'} onChange={(v) => setViews((s) => ({ ...s, [tab === 'shopping' ? 'shopping' : 'week']: v }))} /> : null;
 
   const reloadChanges = async () => {
     const changes = await db.getChanges();
@@ -119,7 +123,7 @@ export function App() {
             {tab === 'week' && week.kind === 'before' && <StartView onOpenShopping={() => setTab('shopping')} />}
             {tab === 'week' && week.kind === 'done' && <p class="lead">The plan ended on Friday 25 June 2027, midsommarafton. Your weigh-ins and checks are still on the Progress tab.</p>}
             {tab === 'week' && week.kind === 'week' && <WeekTab key={shownN} n={shownN} today={data.today} level={levelFor(shownN)} stepKcal={STEP_KCAL} />}
-            {tab === 'shopping' && week.kind !== 'done' && <ShoppingTab key={shownN} n={shownN} level={levelFor(shownN)} today={data.today} />}
+            {tab === 'shopping' && week.kind !== 'done' && <ShoppingTab key={`${tab}-${shownN}`} n={shownN} level={levelFor(shownN)} today={data.today} weekSwitch={weekSwitch !== null} />}
             {tab === 'shopping' && week.kind === 'done' && <p class="lead">The plan has ended, so there is no shopping list.</p>}
             {tab === 'progress' && <ProgressTab today={data.today} changes={data.changes} onChangesSaved={reloadChanges} />}
             {tab === 'settings' && <SettingsTab today={data.today} changes={data.changes} onImported={reload} />}

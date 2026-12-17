@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import planJson from '../data/rotation-weeks.json';
 import { addDays } from '../domain/dates';
+import { targetsFor } from '../domain/plan';
 import { levelOn, STEP_KCAL, type AppliedChange } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
 import { formatDayLong, readable } from './format';
-import { targetsFor } from './WeekTab';
 import { changeName } from './ProgressTab';
 
 const SWAPS = planJson.swaps as unknown as { less: SwapStep[]; more: SwapStep[] };

@@ -87,8 +87,6 @@ export const PLAN_WEEKS = 26;
 export const PLAN_END = addDays(PLAN_START, PLAN_WEEKS * 7 + 4);
 export const LAST_WEEK = PLAN_WEEKS + 1;
 
-const DAY_KEYS: DayKey[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-
 export type PlanWeek = { kind: 'week'; n: number; letter: WeekLetter; weekStart: string } | { kind: 'before' } | { kind: 'done' };
 
 /** Plan week n = floor(days since the start / 7) + 1; odd weeks are A, even weeks are B. */
@@ -268,21 +266,57 @@ export function shopOfMeal(dayIndex: number, slot: MealSlot): 1 | 2 {
   return 2;
 }
 
-/** Grams each shop of a week must change for the applied steps, from the changed quick meals. */
+export type Targets = { kcal: number; protein: number };
+
+/** The plan's daily targets with the applied steps: about stepKcal a step, protein unchanged. */
+export function targetsFor(level: StepLevel, stepKcal: number): Targets {
+  return { kcal: PLAN.targets.kcal + stepKcal * level, protein: PLAN.targets.proteinAim };
+}
+
+/**
+ * Grams each shop of a week must change for the applied steps. The total per ingredient is the plan's
+ * own weekly change (swaps weeklyShoppingGrams). Where it lands follows the plan's lists:
+ * - only one of the week's shops lists the ingredient (apples, walnuts and bread "for the whole week"
+ *   in shop 1, oats "until next Wednesday" in shop 2): the whole change is on that line;
+ * - both shops list it (banana, milk, oil), or neither does (gurka, which a step adds): it is split by
+ *   the day each changed meal is eaten (shopOfMeal).
+ */
 export function shopDeltas(letter: WeekLetter, level: StepLevel): Record<1 | 2, Record<string, number>> {
   const out: Record<1 | 2, Record<string, number>> = { 1: {}, 2: {} };
   const steps = stepsForLevel(PLAN.swaps, level);
   if (steps.length === 0) return out;
+
+  const byDay: Record<1 | 2, Record<string, number>> = { 1: {}, 2: {} };
   PLAN.weeks[letter].days.forEach((day, i) => {
     for (const m of day.meals) {
       const changed = applySteps(m, i, steps).grams;
       const shop = shopOfMeal(i, m.slot);
       for (const id of new Set([...Object.keys(m.grams), ...Object.keys(changed)])) {
         const d = (changed[id] ?? 0) - (m.grams[id] ?? 0);
-        if (d !== 0) out[shop][id] = (out[shop][id] ?? 0) + d;
+        if (d !== 0) byDay[shop][id] = (byDay[shop][id] ?? 0) + d;
       }
     }
   });
+
+  const weekly: Record<string, number> = {};
+  for (const step of steps) for (const [id, g] of Object.entries(step.weeklyShoppingGrams[letter])) weekly[id] = (weekly[id] ?? 0) + g;
+  const [s1, s2] = PLAN.shopping.weeks[letter].shops as [ShopJson, ShopJson];
+  const lists = (shop: ShopJson, id: string) => shop.sections.some((sec) => sec.lines.some((l) => l.ingredientId === id));
+
+  for (const [id, change] of Object.entries(weekly)) {
+    const in1 = lists(s1, id);
+    const in2 = lists(s2, id);
+    if (in1 !== in2) {
+      out[in1 ? 1 : 2][id] = change;
+      continue;
+    }
+    const d1 = byDay[1][id] ?? 0;
+    const d2 = byDay[2][id] ?? 0;
+    if (d1 + d2 === 0) continue;
+    // Scaled so the two shops add up to the plan's weekly number exactly.
+    if (d1 !== 0) out[1][id] = (change * d1) / (d1 + d2);
+    if (d2 !== 0) out[2][id] = (change * d2) / (d1 + d2);
+  }
   return out;
 }
 
@@ -347,4 +381,3 @@ export function weekProductNotes(letter: WeekLetter): string[] {
   return PLAN.shopping.weeks[letter].productNotes;
 }
 
-export { DAY_KEYS };

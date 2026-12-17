@@ -155,6 +155,17 @@ describe('shops', () => {
     }
   });
 
+  it('what the plan buys once a week ("for the whole week", "until next Wednesday") is in only one shop of that week', () => {
+    for (const letter of ['A', 'B'] as const) {
+      type Shop = { sections: { lines: { ingredientId: string; note: string }[] }[] };
+      const [s1, s2] = plan.shopping.weeks[letter].shops as unknown as [Shop, Shop];
+      const ids = (s: Shop) => new Set(s.sections.flatMap((x) => x.lines.map((l) => l.ingredientId)));
+      const once = [s1, s2].flatMap((s) => s.sections.flatMap((x) => x.lines)).filter((l) => /for the whole week|until next Wednesday/.test(l.note));
+      expect(once.length).toBeGreaterThan(0);
+      for (const l of once) expect(ids(s1).has(l.ingredientId) && ids(s2).has(l.ingredientId), `${letter} ${l.ingredientId}`).toBe(false);
+    }
+  });
+
   it('marks the shops done before the week starts (shop 1, the first shop parts) apart from shop 2 on Wednesday', () => {
     expect(weekShops(1, 0).map((s) => [s.key, s.beforeWeek])).toEqual([
       ['first-1', true],

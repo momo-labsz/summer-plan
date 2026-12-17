@@ -101,12 +101,15 @@ export async function addChange(c: AppliedChange): Promise<void> {
   await tx.done;
 }
 
-/** Takes the last applied change away again (for a tap by mistake). */
-export async function undoLastChange(): Promise<void> {
+/**
+ * Takes back the change of one check (for an Apply tapped by mistake). Naming the check makes a double
+ * tap harmless: the second call finds nothing more to take away.
+ */
+export async function removeChange(check: number): Promise<void> {
   const d = await db();
   const tx = d.transaction('settings', 'readwrite');
   const list = ((await tx.store.get(CHANGES_KEY)) as AppliedChange[] | undefined) ?? [];
-  await tx.store.put(list.slice(0, -1), CHANGES_KEY);
+  await tx.store.put(list.filter((c) => c.check !== check), CHANGES_KEY);
   await tx.done;
 }
 
@@ -136,15 +139,25 @@ export async function exportAll(): Promise<string> {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** The plan has 13 checks; a change belongs to one of them. */
+const LAST_CHECK = 13;
+/** A tick row: "<week start>|<shop>", the shop being a first-shop part or shop 1 or 2 of week A or B. */
+const TICK_KEY = /^(\d{4}-\d{2}-\d{2})\|(?:first-[12]|[AB]-[12])$/;
 const KINDS: ChangeKind[] = ['add-less', 'remove-less', 'add-more', 'remove-more'];
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
-const isDate = (v: unknown): v is string => typeof v === 'string' && DATE.test(v);
+/** A real calendar day as YYYY-MM-DD ("2027-02-31" is not one). */
+const isDate = (v: unknown): v is string => {
+  if (typeof v !== 'string' || !DATE.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number) as [number, number, number];
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+};
 const validWeights = (w: unknown) => Array.isArray(w) && w.every((x) => isObj(x) && isDate(x.date) && isNum(x.kg, 30, 300));
 
 /** Reads a backup file: version 2, or an old version 1 file (only its weights are used). */
 function readBackup(v: unknown): Backup | null {
-  if (!isObj(v)) return null;
+  if (!isObj(v) || v.app !== 'summer-plan') return null;
   if (v.version === 1) {
     // The first version: settings, random plans and ticks belong to the old app; weights are kept.
     if (!isObj(v.settings) || !validWeights(v.weights)) return null;
@@ -152,8 +165,12 @@ function readBackup(v: unknown): Backup | null {
   }
   if (v.version !== 2) return null;
   if (!validWeights(v.weights)) return null;
-  if (!Array.isArray(v.shopTicks) || !v.shopTicks.every((t) => isObj(t) && typeof t.key === 'string' && isObj(t.grams) && Object.values(t.grams).every((g) => isNum(g, 0, 1_000_000)))) return null;
-  if (!Array.isArray(v.changes) || !v.changes.every((c) => isObj(c) && isNum(c.check, 1, 99) && isDate(c.checkDate) && isDate(c.from) && KINDS.includes(c.kind as ChangeKind))) return null;
+  const tickKey = (k: unknown) => typeof k === 'string' && TICK_KEY.test(k) && isDate(k.slice(0, 10));
+  if (!Array.isArray(v.shopTicks) || !v.shopTicks.every((t) => isObj(t) && tickKey(t.key) && isObj(t.grams) && Object.values(t.grams).every((g) => isNum(g, 0, 1_000_000)))) return null;
+  const change = (c: unknown) => isObj(c) && Number.isInteger(c.check) && isNum(c.check, 1, LAST_CHECK) && isDate(c.checkDate) && isDate(c.from) && KINDS.includes(c.kind as ChangeKind);
+  if (!Array.isArray(v.changes) || !v.changes.every(change)) return null;
+  const checks = v.changes.map((c) => (c as { check: number }).check);
+  if (new Set(checks).size !== checks.length) return null;
   return v as Backup;
 }
 

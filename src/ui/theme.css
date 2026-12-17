@@ -359,6 +359,8 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 /* Under the name, past the checkbox; less on a narrow phone, so long product words still fit. */
 .line-details { display: flex; flex-direction: column; gap: 4px; padding-left: min(40px, 6vw); }
 .shop .shop-section + .shop-section { margin-top: var(--space-2); }
+/* An aisle name starts with a thin rule, so at a big font it does not read as part of the shop's heading. */
+.shop-section > h3 { padding-top: 4px; border-top: 2px solid var(--line); }
 
 /* A shop bought before the week: closed at the end, its heading and a "show" link in one tap area. */
 .shop-past { padding-top: var(--space-1); border-top: 4px solid var(--text); }

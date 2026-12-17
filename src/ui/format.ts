@@ -25,10 +25,10 @@ export function formatDayShort(date: string): string {
   return SHORT.format(utc(date)).replace(',', '').replace(/(\d) /, `$1${NB}`);
 }
 
-/** "21 to 27 December", or "28 December to 3 January" across months. */
-export function formatWeekRange(weekStart: string): string {
+/** "21 to 27 December", or "28 December to 3 January" across months; `days` for a shorter week. */
+export function formatWeekRange(weekStart: string, days = 7): string {
   const start = utc(weekStart);
-  const end = new Date(start.getTime() + 6 * DAY_MS);
+  const end = new Date(start.getTime() + (days - 1) * DAY_MS);
   const dayMonth = (d: Date) => DAY_MONTH.format(d).replace(' ', NB);
   if (start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()} to ${dayMonth(end)}`;
   return `${dayMonth(start)} to ${dayMonth(end)}`;

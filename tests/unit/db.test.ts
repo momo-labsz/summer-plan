@@ -46,13 +46,20 @@ describe('ticks, per shop, with the amount that was ticked', () => {
 });
 
 describe('applied changes (eat less / eat more)', () => {
-  it('are stored in order, one per check, and the last one can be undone', async () => {
+  it('are stored in order, one per check, and the change of one check can be taken back', async () => {
     expect(await db.getChanges()).toEqual([]);
     await db.addChange(step1);
     await db.addChange({ check: 5, checkDate: '2027-02-28', kind: 'add-less', from: '2027-03-01' });
     await db.addChange({ ...step1, kind: 'add-less' }); // the same check again: no duplicate
     expect((await db.getChanges()).map((c) => c.check)).toEqual([3, 5]);
-    await db.undoLastChange();
+    await db.removeChange(5);
+    expect(await db.getChanges()).toEqual([step1]);
+  });
+
+  it('taking back the same check twice (a double tap) removes only that one change', async () => {
+    await db.addChange(step1);
+    await db.addChange({ check: 5, checkDate: '2027-02-28', kind: 'add-less', from: '2027-03-01' });
+    await Promise.all([db.removeChange(5), db.removeChange(5)]);
     expect(await db.getChanges()).toEqual([step1]);
   });
 });
@@ -112,6 +119,13 @@ describe('backup', () => {
     ['bad weight', JSON.stringify({ version: 2, app: 'summer-plan', weights: [{ date: 'x', kg: 'heavy' }], shopTicks: [], changes: [] })],
     ['bad change', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [{ check: 3, checkDate: '2027-01-31', kind: 'eat-everything', from: '2027-02-01' }] })],
     ['bad tick grams', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [{ key: '2026-12-21|A-2', grams: { ris: 'lots' } }], changes: [] })],
+    ['another app\'s file', JSON.stringify({ version: 2, app: 'other-app', weights: [], shopTicks: [], changes: [] })],
+    ['a day that does not exist', JSON.stringify({ version: 2, app: 'summer-plan', weights: [{ date: '2027-02-31', kg: 79.4 }], shopTicks: [], changes: [] })],
+    ['a check number that is not a whole number', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [{ check: 3.5, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' }] })],
+    ['a check the plan does not have', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [{ check: 14, checkDate: '2027-07-04', kind: 'add-less', from: '2027-07-05' }] })],
+    ['the same check twice', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [{ check: 3, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' }, { check: 3, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' }] })],
+    ['a tick for a shop the plan does not have', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [{ key: '2026-12-21|C-9', grams: { ris: 100 } }], changes: [] })],
+    ['a first-version file from another app', JSON.stringify({ version: 1, app: 'other-app', settings: {}, weights: [], plans: [] })],
   ])('refuses %s and keeps the stored data unchanged', async (_name, json) => {
     await fill();
     const before = await db.exportAll();

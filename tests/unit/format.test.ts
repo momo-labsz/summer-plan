@@ -30,6 +30,8 @@ describe('format', () => {
   it('formats a week range', () => {
     expect(formatWeekRange('2026-12-21')).toBe(`21 to 27${NB}December`);
     expect(formatWeekRange('2026-12-28')).toBe(`28${NB}December to 3${NB}January`);
+    // The last days of the plan: Monday 21 to Friday 25 June.
+    expect(formatWeekRange('2027-06-21', 5)).toBe(`21 to 25${NB}June`);
   });
 
   it('formats a weekly change in plain words', () => {
