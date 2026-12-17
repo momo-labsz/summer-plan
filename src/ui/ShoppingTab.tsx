@@ -51,6 +51,13 @@ function Line({ line, ticked, onToggle, showPrices }: { line: ShopLineView; tick
   );
 }
 
+/** A shop's name in its heading: "Shop 1", "Part 1, Sat 19 Dec", "The last shop 2". */
+function headingName(shop: ShopView): string {
+  if (shop.date) return `Part ${shop.key.slice(-1)}, ${formatDayShort(shop.date)}`;
+  // The last days' lists are titled "The last shop 1: Sat 19 Jun or Sun 20 Jun": the day is in About.
+  return shop.title.split(':')[0]!;
+}
+
 /**
  * One shop. A shop done before the shown week (shop 1, or the first shop's parts) is "past" once the
  * week has started: it waits closed at the end, so on Wednesday in the store shop 2 is first.
@@ -78,7 +85,7 @@ function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart
 
   const heading = (
     <h2 id={headingId}>
-      {readable(`${shop.date ? `Part ${shop.key.slice(-1)}, ${formatDayShort(shop.date)}` : shop.title}: ${done} of ${needed.length} in the basket`)}
+      {readable(`${headingName(shop)}: ${done} of ${needed.length} in the basket`)}
     </h2>
   );
   // The list comes first, so its first line is on the first screen at a big font; when, for whom and
@@ -98,11 +105,11 @@ function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart
         ))}
       <details class="shop-about">
         <summary>About this shop</summary>
-        {shop.date && <p>{readable(shop.title)}</p>}
+        {shop.title !== headingName(shop) && <p>{readable(shop.title)}</p>}
         {shop.when && <p>When: {readable(shop.when)}</p>}
         {shop.for && <p>For {readable(shop.for)}</p>}
         {shop.weight && <p>Weight: {readable(shop.weight)}</p>}
-        {shop.kg !== undefined && <p>Weight: about {formatKg(shop.kg)} of food.</p>}
+        {shop.kg !== undefined && !shop.weight && <p>Weight: about {formatKg(shop.kg)} of food.</p>}
         {shop.note && <p class="note">{readable(shop.note)}</p>}
       </details>
     </>
@@ -143,13 +150,6 @@ export function ShoppingTab({ n, level, today, weekSwitch = false }: { n: number
     <>
       {/* With the week switch above (from Friday), the switch says which week: no week line. */}
       {!weekSwitch && <p class="lead">{n === LAST_WEEK ? `The last days (${letter})` : `Week ${n} (${letter})`}</p>}
-      {n === LAST_WEEK && (
-        <p class="note" data-testid="last-week-note">
-          {readable(
-            `The plan ends on Friday 25 June, but these are the usual food week ${letter} shops, for a whole week. Leave out what is for Saturday, Sunday and the next week's pots.`,
-          )}
-        </p>
-      )}
       <p class="note">Always check labels for fish and shellfish.</p>
       {ordered.map((s) => (
         <Shop key={`${weekStart}-${s.key}`} shop={s} weekStart={weekStart} showPrices={showPrices} past={isPast(s)} />

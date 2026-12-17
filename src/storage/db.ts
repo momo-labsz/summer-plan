@@ -141,8 +141,11 @@ export async function exportAll(): Promise<string> {
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** The plan has 13 checks; a change belongs to one of them. */
 const LAST_CHECK = 13;
-/** A tick row: "<week start>|<shop>", the shop being a first-shop part or shop 1 or 2 of week A or B. */
-const TICK_KEY = /^(\d{4}-\d{2}-\d{2})\|(?:first-[12]|[AB]-[12])$/;
+/**
+ * A tick row: "<week start>|<shop>", the shop being a first-shop part, shop 1 or 2 of week A or B, or
+ * the last days' shop 1 or 2.
+ */
+const TICK_KEY = /^(\d{4}-\d{2}-\d{2})\|(?:first-[12]|[AB]-[12]|last-[12])$/;
 const KINDS: ChangeKind[] = ['add-less', 'remove-less', 'add-more', 'remove-more'];
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;

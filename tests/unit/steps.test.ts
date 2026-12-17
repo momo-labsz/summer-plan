@@ -133,3 +133,34 @@ describe('the shop lines change as the plan\'s weekly shopping changes say', () 
     ]);
   });
 });
+
+describe('the last days (Monday 21 to Friday 25 June) with a step in use', () => {
+  it('their quick meals are Week A\'s, so Week A\'s per-day step numbers apply to them', () => {
+    type M = { slot: string; recipeId: string; grams: unknown; pot?: string };
+    const quick = (meals: unknown) => (meals as M[]).filter((m) => !m.pot).map((m) => [m.slot, m.recipeId, m.grams]);
+    plan.lastDays.days.forEach((d, i) => expect(quick(d.meals), d.date).toEqual(quick(plan.weeks.A.days[i]!.meals)));
+  });
+
+  for (const level of LEVELS) {
+    it(`level ${level}: per ingredient, the two last shops move by the five days' meal changes (never below 0 g), with no second line for a listed item`, () => {
+      const steps = stepsForLevel(swaps, level);
+      const change: Record<string, number> = {};
+      type Meal = Parameters<typeof applySteps>[0];
+      plan.lastDays.days.forEach((d, i) => {
+        for (const m of d.meals as unknown as Meal[]) {
+          const g = applySteps(m, i, steps).grams;
+          for (const id of new Set([...Object.keys(m.grams), ...Object.keys(g)])) change[id] = (change[id] ?? 0) + ((g[id] ?? 0) - (m.grams[id] ?? 0));
+        }
+      });
+      const lines = shopLines(27, level);
+      for (const [id, c] of Object.entries(change).filter(([, c]) => c !== 0)) {
+        const mine = lines.filter((l) => l.ingredientId === id);
+        const need = mine.reduce((a, l) => a + (l.fromStep ? 0 : l.needGrams), 0);
+        const now = mine.reduce((a, l) => a + l.nowGrams, 0);
+        expect(now - need, id).toBeCloseTo(Math.max(c, -need), 6);
+      }
+      const listed = new Set(lines.filter((l) => !l.fromStep).map((l) => l.ingredientId));
+      expect(lines.filter((l) => l.fromStep && listed.has(l.ingredientId)).map((l) => l.ingredientId)).toEqual([]);
+    });
+  }
+});

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { addDays } from '../domain/dates';
-import { LAST_WEEK, PLAN, planDay, quickMeal, targetsFor, weekStartOf, type DayView, type MealView, type Targets } from '../domain/plan';
+import { LAST_DAYS, LAST_WEEK, PLAN, planDay, quickMeal, targetsFor, weekStartOf, type DayView, type MealView, type Targets } from '../domain/plan';
 import type { StepLevel } from '../domain/steps';
 import type { MealSlot } from '../domain/types';
 import { CookCard } from './CookCard';
@@ -14,8 +14,6 @@ const SLOT_NAMES: Record<MealSlot, string> = {
   dinner: 'Dinner',
   evening: 'Evening meal',
 };
-
-
 
 function amount(ingredientId: string, grams: number): string {
   const ing = INGREDIENT_MAP.get(ingredientId);
@@ -48,7 +46,10 @@ export function QuickMealCard({ meal, date }: { meal: MealView; date: string }) 
   const id = `steps-${date}-${meal.slot}`;
   return (
     <article class="meal" data-testid={`meal-${meal.slot}`}>
-      <p class="meal-slot">{SLOT_NAMES[meal.slot]}</p>
+      <p class="meal-slot">
+        {SLOT_NAMES[meal.slot]}
+        {meal.optional ? ', optional' : ''}
+      </p>
       <h3 class="meal-name" data-testid="meal-name">
         {name}
       </h3>
@@ -111,6 +112,17 @@ function BoxCard({ meal, weekLetter, date }: { meal: MealView; weekLetter: strin
 function DayTotal({ day, targets }: { day: DayView; targets: Targets }) {
   const kcal = Math.round(day.totals.kcal);
   const protein = Math.round(day.totals.protein);
+  if (day.celebration) {
+    // Midsommarafton: the dinner is not planned and not counted, so there is no target to meet.
+    const withoutOptional = Math.round(day.meals.filter((m) => !m.optional).reduce((sum, m) => sum + m.kcal, 0));
+    const optional = day.meals.some((m) => m.optional);
+    return (
+      <p class="day-total" data-testid="day-total">
+        Planned meals without the dinner: {formatKcal(kcal)} and {formatGrams(protein)} protein
+        {optional ? ` (${formatKcal(withoutOptional)} without the evening meal)` : ''}.
+      </p>
+    );
+  }
   const fits = Math.abs(day.totals.kcal - targets.kcal) <= PLAN.targets.kcalTolerance && day.totals.protein >= PLAN.targets.proteinMin;
   return (
     <div class={`day-total ${fits ? 'is-ok' : 'is-off'}`} data-testid="day-total">
@@ -129,12 +141,22 @@ function DayTotal({ day, targets }: { day: DayView; targets: Targets }) {
   );
 }
 
+/** The dinner of midsommarafton, in the plan's own words. */
+function Celebration({ text }: { text: string }) {
+  return (
+    <article class="meal" data-testid="celebration">
+      <p class="meal-slot">{SLOT_NAMES.dinner}</p>
+      <h3 class="meal-name">{readable(text)}</h3>
+    </article>
+  );
+}
+
 function Day({ day, today, targets }: { day: DayView; today: string; targets: Targets }) {
   const isToday = day.date === today;
   const [open, setOpen] = useState(isToday);
   const bodyId = `day-body-${day.date}`;
   const cookingNextWeek = day.day === 'sun';
-  const badges = [day.gym ? 'Gym day' : null, day.cooking.length > 0 ? 'Cook evening' : null].filter(Boolean) as string[];
+  const badges = [day.gym ? 'Gym day' : null, day.cooking.length > 0 ? 'Cook evening' : null, day.celebration ? 'Midsommarafton' : null].filter(Boolean) as string[];
   return (
     <section class={`day${isToday ? ' is-today' : ''}`} data-testid="day" aria-labelledby={`day-${day.date}`}>
       {isToday ? (
@@ -161,7 +183,14 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
             Today, move to the fridge to thaw for tomorrow's cooking: {readable(day.thaw.join('; '))}.
           </p>
         )}
-        {day.meals.map((m) => (m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} date={day.date} /> : <QuickMealCard meal={m} date={day.date} />))}
+        {day.meals.map((m) => (
+          <>
+            {/* Midsommarafton's dinner sits where dinner is in the day: before the evening meal. */}
+            {m.slot === 'evening' && day.celebration && <Celebration text={day.celebration} />}
+            {m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} date={day.date} /> : <QuickMealCard meal={m} date={day.date} />}
+          </>
+        ))}
+        {day.celebration && !day.meals.some((m) => m.slot === 'evening') && <Celebration text={day.celebration} />}
         {day.cooking.map((pot) => (
           <CookCard pot={pot} forNextWeek={cookingNextWeek} />
         ))}
@@ -188,6 +217,14 @@ export function WeekTab({ n, today, level, stepKcal }: { n: number; today: strin
             : `Week ${n} of 26, food week ${days[0]!.weekLetter}`,
         )}
       </p>
+      {n === LAST_WEEK && (
+        <details class="shop-about" data-testid="last-days-about">
+          <summary>About the last days</summary>
+          {LAST_DAYS.text.map((t) => (
+            <p>{readable(t)}</p>
+          ))}
+        </details>
+      )}
       {upcoming.map((d) => (
         <Day key={d.date} day={d} today={today} targets={targets} />
       ))}

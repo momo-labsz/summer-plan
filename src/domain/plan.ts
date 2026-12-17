@@ -21,6 +21,8 @@ export type PlanMeal = {
   protein: number;
   pot?: string;
   box?: number;
+  /** The last Friday's evening meal: only if hungry. */
+  optional?: boolean;
 };
 export type PlanDayJson = { day: DayKey; gym: 'yes' | 'no' | 'from-week-3'; thaw: string[]; meals: PlanMeal[]; totals: { kcal: number; protein: number } };
 export type Pot = {
@@ -61,6 +63,10 @@ export type ShopLineJson = {
 type SectionJson = { section: string; lines: ShopLineJson[] };
 type ShopJson = { shop: 1 | 2; when: string; for: string; weight: string; usualKg: number; maxKg: number; sections: SectionJson[] };
 type FirstPartJson = { part: number; date: string; title: string; kg: number; note: string; sections: SectionJson[] };
+/** A day of the last days: as a plan day, with its date and, on midsommarafton, the celebration dinner. */
+type LastDayJson = PlanDayJson & { date: string; dinner?: { celebration: boolean; text: string } };
+type LastShopJson = { shop: 1 | 2; title: string; when: string; for: string; weight: string; kg: number; sections: SectionJson[] };
+type LastDaysJson = { from: string; to: string; foodWeek: WeekLetter; text: string[]; days: LastDayJson[]; shops: LastShopJson[]; after: string[] };
 type QuickMeal = { recipeId: string; name: string; when: string; steps: string[] };
 
 type PlanJson = {
@@ -78,13 +84,16 @@ type PlanJson = {
     firstShop: { intro: string[]; parts: FirstPartJson[] };
     weeks: Record<WeekLetter, { shops: ShopJson[]; spices: string[]; productNotes: string[] }>;
   };
+  lastDays: LastDaysJson;
 };
 
 export const PLAN = planJson as unknown as PlanJson;
 export const PLAN_START = PLAN.startDate;
-/** 26 full weeks, then Monday 21 to Friday 25 June 2027 (midsommarafton). */
+/** 26 full weeks, then the last days: Monday 21 to Friday 25 June 2027 (midsommarafton). */
 export const PLAN_WEEKS = 26;
-export const PLAN_END = addDays(PLAN_START, PLAN_WEEKS * 7 + 4);
+export const LAST_DAYS = PLAN.lastDays;
+export const PLAN_END = LAST_DAYS.to;
+/** The last days count as plan week 27. */
 export const LAST_WEEK = PLAN_WEEKS + 1;
 
 export type PlanWeek = { kind: 'week'; n: number; letter: WeekLetter; weekStart: string } | { kind: 'before' } | { kind: 'done' };
@@ -148,6 +157,8 @@ export type DayView = {
   meals: MealView[];
   totals: { kcal: number; protein: number };
   cooking: Pot[];
+  /** Midsommarafton's dinner: the plan's own words (it is not planned and not counted). */
+  celebration?: string;
 };
 
 /** Exactly the JSON day, with the applied eat less / eat more steps (level) on the quick meals. */
@@ -155,7 +166,9 @@ export function planDay(date: string, level: StepLevel): DayView | null {
   const week = planWeekOf(date);
   if (week.kind !== 'week') return null;
   const i = weekdayIndex(date);
-  const json = PLAN.weeks[week.letter].days[i]!;
+  // The last days have their own days in the JSON; their quick meals are Week A's, so the steps'
+  // per-day numbers of Week A apply to them too (a test checks this).
+  const json: PlanDayJson & { dinner?: { text: string } } = week.n === LAST_WEEK ? LAST_DAYS.days[i]! : PLAN.weeks[week.letter].days[i]!;
   const steps = stepsForLevel(PLAN.swaps, level);
   let kcal = json.totals.kcal;
   let protein = json.totals.protein;
@@ -191,6 +204,7 @@ export function planDay(date: string, level: StepLevel): DayView | null {
     meals,
     totals: { kcal, protein },
     cooking: cookingTonight(date),
+    ...(json.dinner ? { celebration: json.dinner.text } : {}),
   };
 }
 
@@ -208,8 +222,12 @@ export function cookingTonight(date: string): Pot[] {
   const week = planWeekOf(date);
   if (week.kind !== 'week') return [];
   const keys = i === 2 ? PLAN.cookEvenings.wed : i === 4 ? PLAN.cookEvenings.fri : [];
-  return keys.map((k) => potById(`${week.letter}-${k}`));
+  const pots = keys.map((k) => potById(`${week.letter}-${k}`));
+  // The last days cook only the pots their meals eat: no Friday pot on midsommarafton.
+  return week.n === LAST_WEEK ? pots.filter((p) => LAST_DAYS_POTS.has(p.id)) : pots;
 }
+
+const LAST_DAYS_POTS = new Set(LAST_DAYS.days.flatMap((d) => d.meals.flatMap((m) => (m.pot ? [m.pot] : []))));
 
 /** Before the start: the two-part first shop, and Sunday 20 December's cooking and dinner. */
 export function startDay(): { firstShop: ShopView[]; cooking: Pot[]; dinnerTonight: { id: string; box: number }; intro: string[] } {
@@ -274,20 +292,20 @@ export function targetsFor(level: StepLevel, stepKcal: number): Targets {
 }
 
 /**
- * Grams each shop of a week must change for the applied steps. The total per ingredient is the plan's
- * own weekly change (swaps weeklyShoppingGrams). Where it lands follows the plan's lists:
- * - only one of the week's shops lists the ingredient (apples, walnuts and bread "for the whole week"
+ * Grams each of two shops must change for the applied steps, over the given days. The total per
+ * ingredient is the plan's own weekly change (swaps weeklyShoppingGrams) when there is one (a food
+ * week), else the change of the days' meals (the last days). Where it lands follows the lists:
+ * - only one of the two shops lists the ingredient (apples, walnuts and bread "for the whole week"
  *   in shop 1, oats "until next Wednesday" in shop 2): the whole change is on that line;
  * - both shops list it (banana, milk, oil), or neither does (gurka, which a step adds): it is split by
  *   the day each changed meal is eaten (shopOfMeal).
  */
-export function shopDeltas(letter: WeekLetter, level: StepLevel): Record<1 | 2, Record<string, number>> {
+function deltasFor(days: PlanDayJson[], shops: [{ sections: SectionJson[] }, { sections: SectionJson[] }], steps: SwapStep[], weekly: Record<string, number> | null): Record<1 | 2, Record<string, number>> {
   const out: Record<1 | 2, Record<string, number>> = { 1: {}, 2: {} };
-  const steps = stepsForLevel(PLAN.swaps, level);
   if (steps.length === 0) return out;
 
   const byDay: Record<1 | 2, Record<string, number>> = { 1: {}, 2: {} };
-  PLAN.weeks[letter].days.forEach((day, i) => {
+  days.forEach((day, i) => {
     for (const m of day.meals) {
       const changed = applySteps(m, i, steps).grams;
       const shop = shopOfMeal(i, m.slot);
@@ -298,14 +316,13 @@ export function shopDeltas(letter: WeekLetter, level: StepLevel): Record<1 | 2, 
     }
   });
 
-  const weekly: Record<string, number> = {};
-  for (const step of steps) for (const [id, g] of Object.entries(step.weeklyShoppingGrams[letter])) weekly[id] = (weekly[id] ?? 0) + g;
-  const [s1, s2] = PLAN.shopping.weeks[letter].shops as [ShopJson, ShopJson];
-  const lists = (shop: ShopJson, id: string) => shop.sections.some((sec) => sec.lines.some((l) => l.ingredientId === id));
+  const total: Record<string, number> = { ...(weekly ?? {}) };
+  if (!weekly) for (const shop of [1, 2] as const) for (const [id, d] of Object.entries(byDay[shop])) total[id] = (total[id] ?? 0) + d;
+  const lists = (shop: { sections: SectionJson[] }, id: string) => shop.sections.some((sec) => sec.lines.some((l) => l.ingredientId === id));
 
-  for (const [id, change] of Object.entries(weekly)) {
-    const in1 = lists(s1, id);
-    const in2 = lists(s2, id);
+  for (const [id, change] of Object.entries(total)) {
+    const in1 = lists(shops[0], id);
+    const in2 = lists(shops[1], id);
     if (in1 !== in2) {
       out[in1 ? 1 : 2][id] = change;
       continue;
@@ -313,16 +330,25 @@ export function shopDeltas(letter: WeekLetter, level: StepLevel): Record<1 | 2, 
     const d1 = byDay[1][id] ?? 0;
     const d2 = byDay[2][id] ?? 0;
     if (d1 + d2 === 0) continue;
-    // Scaled so the two shops add up to the plan's weekly number exactly.
+    // Scaled so the two shops add up to the total exactly.
     if (d1 !== 0) out[1][id] = (change * d1) / (d1 + d2);
     if (d2 !== 0) out[2][id] = (change * d2) / (d1 + d2);
   }
   return out;
 }
 
-function shopView(letter: WeekLetter, shop: ShopJson, deltas: Record<string, number>, names: Map<string, string>): ShopView {
+/** Grams each shop of a food week must change for the applied steps (the plan's weekly numbers). */
+export function shopDeltas(letter: WeekLetter, level: StepLevel): Record<1 | 2, Record<string, number>> {
+  const steps = stepsForLevel(PLAN.swaps, level);
+  const weekly: Record<string, number> = {};
+  for (const step of steps) for (const [id, g] of Object.entries(step.weeklyShoppingGrams[letter])) weekly[id] = (weekly[id] ?? 0) + g;
+  return deltasFor(PLAN.weeks[letter].days, PLAN.shopping.weeks[letter].shops as [ShopJson, ShopJson], steps, weekly);
+}
+
+/** The lines of a shop with the step changes, plus the lines only a step needs. */
+function changedSections(sections: SectionJson[], deltas: Record<string, number>, names: Map<string, string>): ShopView['sections'] {
   const seen = new Set<string>();
-  const sections = shop.sections.map((s) => ({
+  const out: ShopView['sections'] = sections.map((s) => ({
     section: s.section,
     lines: s.lines.map((l) => {
       seen.add(l.ingredientId);
@@ -333,7 +359,7 @@ function shopView(letter: WeekLetter, shop: ShopJson, deltas: Record<string, num
   // An ingredient a step adds that this shop does not list yet (e.g. gurka for eat less, step 2).
   const extra = Object.entries(deltas).filter(([id, d]) => d > 0 && !seen.has(id));
   if (extra.length > 0) {
-    sections.push({
+    out.push({
       section: 'For your change',
       lines: extra.map(([id, d]) => ({
         ingredientId: id,
@@ -348,6 +374,10 @@ function shopView(letter: WeekLetter, shop: ShopJson, deltas: Record<string, num
       })),
     });
   }
+  return out;
+}
+
+function shopView(letter: WeekLetter, shop: ShopJson, deltas: Record<string, number>, names: Map<string, string>): ShopView {
   return {
     key: `${letter}-${shop.shop}`,
     title: `Shop ${shop.shop}`,
@@ -357,15 +387,35 @@ function shopView(letter: WeekLetter, shop: ShopJson, deltas: Record<string, num
     weight: shop.weight,
     usualKg: shop.usualKg,
     maxKg: shop.maxKg,
-    sections,
+    sections: changedSections(shop.sections, deltas, names),
+  };
+}
+
+/** The last days' own shop: the last shop 1 (before the days) and the last shop 2 (Wednesday 23 June). */
+function lastShopView(shop: LastShopJson, deltas: Record<string, number>, names: Map<string, string>): ShopView {
+  return {
+    key: `last-${shop.shop}`,
+    title: shop.title,
+    beforeWeek: shop.shop === 1,
+    when: shop.when,
+    for: shop.for,
+    weight: shop.weight,
+    kg: shop.kg,
+    sections: changedSections(shop.sections, deltas, names),
   };
 }
 
 /**
  * The shops of plan week n, as the JSON lists them. Week 1 has the two-part first shop instead of
- * shop 1. Applied steps change the amounts of the lines they touch (see shopDeltas).
+ * shop 1; the last days (week 27) have their own two lists. Applied steps change the amounts of
+ * the lines they touch (see deltasFor).
  */
 export function weekShops(n: number, level: StepLevel, names: Map<string, string> = new Map()): ShopView[] {
+  if (n === LAST_WEEK) {
+    const [l1, l2] = LAST_DAYS.shops as [LastShopJson, LastShopJson];
+    const deltas = deltasFor(LAST_DAYS.days, [l1, l2], stepsForLevel(PLAN.swaps, level), null);
+    return [lastShopView(l1, deltas[1], names), lastShopView(l2, deltas[2], names)];
+  }
   const letter = letterOf(n);
   const deltas = shopDeltas(letter, level);
   const [s1, s2] = PLAN.shopping.weeks[letter].shops as [ShopJson, ShopJson];

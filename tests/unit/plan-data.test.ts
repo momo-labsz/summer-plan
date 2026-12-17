@@ -13,10 +13,12 @@ const POINTER = path.resolve('.plan-source');
 const SOURCE = fs.existsSync(POINTER) ? path.resolve(fs.readFileSync(POINTER, 'utf8').trim()) : '';
 
 describe('plan data copy', () => {
-  it('exists and is format summer-plan/rotation-weeks, version 3, starting Monday 2026-12-21', () => {
+  it('exists and is format summer-plan/rotation-weeks, version 3.1 (with the last days), starting Monday 2026-12-21', () => {
     const j = JSON.parse(fs.readFileSync(COPY, 'utf8'));
     expect(j.format).toBe('summer-plan/rotation-weeks');
-    expect(j.version).toBe(3);
+    expect(j.version).toBe(3.1);
+    expect(j.lastDays.from).toBe('2027-06-21');
+    expect(j.lastDays.to).toBe('2027-06-25');
     expect(j.startDate).toBe('2026-12-21');
     expect(j.order).toEqual(['A', 'B']);
   });

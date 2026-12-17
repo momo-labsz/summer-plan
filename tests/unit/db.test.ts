@@ -81,6 +81,15 @@ describe('backup', () => {
     await db.addChange(step1);
   }
 
+  it('ticks of the last days\' own shops go into the backup and come back', async () => {
+    await db.setShopTick('2027-06-21', 'last-2', 'notfars', true, 500);
+    const json = await db.exportAll();
+    globalThis.indexedDB = new IDBFactory();
+    await freshModule();
+    await db.importAll(json);
+    expect(await db.getShopTicks('2027-06-21', 'last-2')).toEqual({ notfars: 500 });
+  });
+
   it('export has version 2', async () => {
     expect(JSON.parse(await db.exportAll()).version).toBe(2);
   });

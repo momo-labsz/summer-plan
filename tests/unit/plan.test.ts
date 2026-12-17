@@ -199,3 +199,48 @@ describe('shops', () => {
     expect(shopOfMeal(6, 'breakfast')).toBe(2);
   });
 });
+
+describe('the last days, Monday 21 to Friday 25 June (lastDays)', () => {
+  const L = plan.lastDays;
+  type LastMeal = (typeof L.days)[number]['meals'][number] & { pot?: string; box?: number; optional?: boolean };
+  const view = (m: LastMeal) => ({ slot: m.slot, recipeId: m.recipeId, grams: m.grams, kcal: m.kcal, protein: m.protein, pot: m.pot, box: m.box, optional: m.optional });
+
+  it('the plan ends on lastDays.to; the day after is the after view', () => {
+    expect(PLAN_END).toBe(L.to);
+    expect(planWeekOf(L.from)).toEqual({ kind: 'week', n: 27, letter: 'A', weekStart: L.from });
+    expect(planWeekOf(addDays(L.to, 1))).toEqual({ kind: 'done' });
+  });
+
+  for (const d of L.days) {
+    it(`${d.date}: exactly the JSON day (meals, the optional evening meal, totals, thaw, gym, the celebration)`, () => {
+      const v = planDay(d.date, 0) as DayView;
+      expect(v.meals.map((m) => view(m as unknown as LastMeal))).toEqual((d.meals as LastMeal[]).map(view));
+      expect(v.totals).toEqual(d.totals);
+      expect(v.thaw).toEqual(d.thaw);
+      expect(v.gym).toBe(d.gym === 'yes');
+      expect(v.celebration ?? null).toBe((d as { dinner?: { text: string } }).dinner?.text ?? null);
+    });
+  }
+
+  it('cooking: Sunday 20 June the two Sunday pots, Wednesday 23 the Wednesday pot, Friday 25 nothing (no Friday pot)', () => {
+    const ids = (date: string) => cookingTonight(date).map((p) => p.id);
+    expect(ids('2027-06-20')).toEqual(['A-sun1', 'A-sun2']);
+    expect(ids('2027-06-23')).toEqual(['A-wed']);
+    expect(ids('2027-06-25')).toEqual([]);
+  });
+
+  it('the shops are the two last lists, line for line; the last shop 1 is before the days start', () => {
+    const shops = weekShops(27, 0);
+    expect(shops.map((s) => [s.key, s.beforeWeek])).toEqual([
+      ['last-1', true],
+      ['last-2', false],
+    ]);
+    shops.forEach((s, i) => {
+      const j = L.shops[i]!;
+      expect([s.title, s.when, s.for, s.weight, s.kg]).toEqual([j.title, j.when, j.for, j.weight, j.kg]);
+      expect(s.sections.map((sec) => ({ section: sec.section, lines: sec.lines.map((l) => [l.ingredientId, l.name, l.needGrams, l.note, l.text]) }))).toEqual(
+        j.sections.map((sec) => ({ section: sec.section, lines: sec.lines.map((l) => [l.ingredientId, l.name, l.needGrams, l.note, l.text]) })),
+      );
+    });
+  });
+});

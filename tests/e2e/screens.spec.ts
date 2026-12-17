@@ -105,13 +105,65 @@ test('from Friday, the Shopping list opens on next week\'s shops (the weekend sh
   await expect(page.getByText(/Week 5\sof 26/)).toBeVisible();
 });
 
-test('the last days, Monday 21 to Friday 25 June: named as such, and the shops say the list is for a whole week', async ({ page }) => {
-  await openAt(page, '2027-06-21T08:00:00+02:00');
+test('the last days: Friday 25 June, midsommarafton, exactly as the plan says', async ({ page }) => {
+  const L = plan.lastDays;
+  const friday = L.days[4]! as (typeof L.days)[number] & { dinner: { text: string } };
+  await openAt(page, '2027-06-25T08:00:00+02:00');
   await expect(page.getByText(/^The last days, food week A: 21\sto 25\sJune\.$/)).toBeVisible();
-  await expect(page.getByText(/Week 26\sof 26/)).toHaveCount(0);
+  await expect(page.getByText(/Week 2\d\sof 26/)).toHaveCount(0);
+  const day = today(page);
+  await expect(day.getByRole('heading', { level: 2 })).toHaveText(/Today, Friday 25\sJune/);
+  await expect(day.getByText('Midsommarafton', { exact: true })).toBeVisible();
+  await expect(day.getByTestId('meal-lunch')).toContainText('Box 4 of 4, Wednesday pot');
+  await expect(day.getByTestId('celebration')).toContainText(friday.dinner.text);
+  await expect(day.getByTestId('meal-evening')).toContainText('Evening meal, optional');
+  await expect(day.getByTestId('day-total')).toHaveText(/^Planned meals without the dinner: 1980\skcal and 139\sg protein \(1513\skcal without the evening meal\)\.$/);
+  await expect(day.locator('[data-testid^="cook-"]')).toHaveCount(0); // no Friday pot
+  // Order through the day: the celebration dinner comes before the optional evening meal.
+  const order = await day.locator('article:is([data-testid^="meal-"], [data-testid=celebration])').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  expect(order).toEqual(['meal-breakfast', 'meal-lunch', 'meal-snack', 'celebration', 'meal-evening']);
+  // The plan's own lines about the last days.
+  await page.getByText('About the last days').click();
+  expect(await shown(page.getByTestId('last-days-about').locator('p'))).toEqual(L.text);
+});
+
+test('the last days: no thawing on Thursday 24 June (there is no Friday pot)', async ({ page }) => {
+  await openAt(page, '2027-06-24T08:00:00+02:00');
+  await expect(today(page).getByTestId('thaw')).toHaveCount(0);
+  await expect(today(page).getByTestId('meal-breakfast')).toBeVisible();
+});
+
+test('the last days\' shops: on Monday 21 June the last shop 2 comes first, the last shop 1 waits closed; nothing is for after Friday', async ({ page }) => {
+  const L = plan.lastDays;
+  await openAt(page, '2027-06-21T08:00:00+02:00');
   await tab(page, 'Shopping list').click();
   await expect(page.getByText('The last days (A)', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('last-week-note')).toContainText('The plan ends on Friday 25');
+  await expect(page.getByTestId('last-week-note')).toHaveCount(0);
+  await expect(page.getByTestId('shop-last-2').getByRole('checkbox').first()).toBeVisible();
+  const order = await page.locator(':is([data-testid^="shop-last-"], [data-testid^="shop-A-"])').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  expect(order).toEqual(['shop-last-2', 'shop-last-1']);
+  const shop2 = page.getByTestId('shop-last-2');
+  await expect(shop2.getByRole('heading', { level: 2 })).toHaveText(/^The last shop 2: 0\sof \d+\sin the basket$/);
+  const ids = await shop2.locator('input[type=checkbox]').evaluateAll((els) => els.map((e) => e.getAttribute('data-ingredient')));
+  expect(ids).toEqual(L.shops[1]!.sections.flatMap((s) => s.lines.map((l) => l.ingredientId)));
+  await shop2.getByText('About this shop').click();
+  await expect(shop2).toContainText(L.shops[1]!.title);
+  await expect(shop2).toContainText(L.shops[1]!.for);
+});
+
+test('from Friday 18 June, next week\'s shops are the last days\' own lists', async ({ page }) => {
+  await openAt(page, '2027-06-18T10:00:00+02:00');
+  await tab(page, 'Shopping list').click();
+  await expect(page.getByTestId('shop-last-1').getByRole('checkbox').first()).toBeVisible();
+  await expect(page.locator('[data-testid^="shop-A-"]')).toHaveCount(0);
+});
+
+test('after midsommar: the plan\'s own words, and no shopping list', async ({ page }) => {
+  await openAt(page, '2027-06-26T08:00:00+02:00');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('After midsommar');
+  expect(await shown(page.getByTestId('after').locator('p'))).toEqual(plan.lastDays.after);
+  await tab(page, 'Shopping list').click();
+  await expect(page.getByText('There is no shopping list after midsommar.')).toBeVisible();
 });
 
 // ---------- this week ----------

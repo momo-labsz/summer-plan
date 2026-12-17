@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { weekdayIndex } from '../domain/dates';
-import { LAST_WEEK, planWeekOf, weekStartOf } from '../domain/plan';
+import { LAST_DAYS, LAST_WEEK, planWeekOf, weekStartOf } from '../domain/plan';
 import { levelOn, STEP_KCAL, type AppliedChange } from '../domain/progress';
 import type { StepLevel } from '../domain/steps';
 import * as db from '../storage/db';
+import { readable } from './format';
 import { todayIso } from './week';
 import { WeekTab } from './WeekTab';
 import { StartView } from './StartView';
@@ -88,7 +89,7 @@ export function App() {
 
   let title = TABS.find((t) => t.id === tab)!.label;
   if (tab === 'week' && week?.kind === 'before') title = 'Starts Monday 21 December';
-  if (tab === 'week' && week?.kind === 'done') title = 'The plan is done';
+  if (tab === 'week' && week?.kind === 'done') title = 'After midsommar';
   if (tab === 'week' && showingNext) title = 'Next week';
 
   const weekSwitch = canShowNext && (tab === 'week' || tab === 'shopping') ? <WeekSwitch view={showingNext ? 'next' : 'this'} onChange={(v) => setViews((s) => ({ ...s, [tab === 'shopping' ? 'shopping' : 'week']: v }))} /> : null;
@@ -121,10 +122,16 @@ export function App() {
           <ErrorBoundary resetKey={tab}>
             {weekSwitch}
             {tab === 'week' && week.kind === 'before' && <StartView onOpenShopping={() => setTab('shopping')} />}
-            {tab === 'week' && week.kind === 'done' && <p class="lead">The plan ended on Friday 25 June 2027, midsommarafton. Your weigh-ins and checks are still on the Progress tab.</p>}
+            {tab === 'week' && week.kind === 'done' && (
+              <div data-testid="after">
+                {LAST_DAYS.after.map((t, i) => (
+                  <p class={i === 0 ? 'lead' : undefined}>{readable(t)}</p>
+                ))}
+              </div>
+            )}
             {tab === 'week' && week.kind === 'week' && <WeekTab key={shownN} n={shownN} today={data.today} level={levelFor(shownN)} stepKcal={STEP_KCAL} />}
             {tab === 'shopping' && week.kind !== 'done' && <ShoppingTab key={`${tab}-${shownN}`} n={shownN} level={levelFor(shownN)} today={data.today} weekSwitch={weekSwitch !== null} />}
-            {tab === 'shopping' && week.kind === 'done' && <p class="lead">The plan has ended, so there is no shopping list.</p>}
+            {tab === 'shopping' && week.kind === 'done' && <p class="lead">There is no shopping list after midsommar.</p>}
             {tab === 'progress' && <ProgressTab today={data.today} changes={data.changes} onChangesSaved={reloadChanges} />}
             {tab === 'settings' && <SettingsTab today={data.today} changes={data.changes} onImported={reload} />}
           </ErrorBoundary>
