@@ -33,7 +33,7 @@ function outcomeText(r: CheckResult): string {
     case 'information':
       return `${lost}Information only: nothing changes.`;
     case 'not-enough-data':
-      return `Not enough weigh-ins: each of the two weeks needs at least ${PLAN_RULE.minWeighInsPerWeek}. Nothing changes${PLAN_RULE.notEnoughResetsCount ? ', and the count of low checks starts again' : ''}.`;
+      return `Not enough weigh-ins: each of the two weeks needs at least ${PLAN_RULE.minWeighInsPerWeek}. Nothing changes${PLAN_RULE.notEnoughResetsCount && !PLAN_RULE.informationOnlyChecks.includes(r.check.n) ? ', and the count of low checks starts again' : ''}.`;
     case 'keep':
       return `${lost}Keep everything the same.`;
     case 'low':
@@ -109,22 +109,23 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
           </p>
           <p class="advice">{outcomeText(latest)}</p>
           {latest.proposal && !latest.applied && (
-            <>
-              <button type="button" class="btn btn-primary btn-wide" disabled={busy} onClick={() => apply(latest)}>
-                Apply: {changeName(latest.proposal, latest.levelBefore)}
-              </button>
-              <div class="message" data-testid="change-timing">
-                {changeTiming().map((t) => (
-                  <p>{readable(t)}</p>
-                ))}
-              </div>
-            </>
+            <button type="button" class="btn btn-primary btn-wide" disabled={busy} onClick={() => apply(latest)}>
+              Apply: {changeName(latest.proposal, latest.levelBefore)}
+            </button>
+          )}
+          {/* When the change starts, also after Apply: "if shop 1 is already done" matters most then. */}
+          {latest.proposal && (
+            <div class="message" data-testid="change-timing">
+              {changeTiming().map((t) => (
+                <p>{readable(t)}</p>
+              ))}
+            </div>
           )}
           {latest.applied && !message && <p>You applied this change.</p>}
         </div>
       ) : (
         <p>
-          The first check is on {formatDayLong(CHECKS[0]!.date)}. It is information only. Weigh yourself every morning; each week needs at least {PLAN_RULE.minWeighInsPerWeek} weigh-ins.
+          The first check is on {formatDayLong(CHECKS[0]!.date)}.{PLAN_RULE.informationOnlyChecks.includes(CHECKS[0]!.n) ? ' It is information only.' : ''} Weigh yourself every morning; each week needs at least {PLAN_RULE.minWeighInsPerWeek} weigh-ins.
         </p>
       )}
       <p role="status" class={message ? 'message message-ok' : undefined}>

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { findSeafoodTerms } from '../../src/domain/seafood';
 
 /**
- * The plan's data (rotation-weeks.json, format v3) is made outside this repo, from a private plan.
+ * The plan's data (rotation-weeks.json, format 3.1) is made outside this repo, from a private plan.
  * scripts/sync-plan.mjs copies it in; the committed copy is what the app and CI use. Where the source
  * lives is kept out of this public repo, in the git-ignored file .plan-source (owner's computer only).
  */

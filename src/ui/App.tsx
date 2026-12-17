@@ -127,6 +127,7 @@ export function App() {
                 {LAST_DAYS.after.map((t, i) => (
                   <p class={i === 0 ? 'lead' : undefined}>{readable(t)}</p>
                 ))}
+                <p>Your weigh-ins go on the Progress tab, as before.</p>
               </div>
             )}
             {tab === 'week' && week.kind === 'week' && <WeekTab key={shownN} n={shownN} today={data.today} level={levelFor(shownN)} stepKcal={STEP_KCAL} />}

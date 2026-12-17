@@ -116,6 +116,7 @@ test('the last days: Friday 25 June, midsommarafton, exactly as the plan says', 
   await expect(day.getByText('Midsommarafton', { exact: true })).toBeVisible();
   await expect(day.getByTestId('meal-lunch')).toContainText('Box 4 of 4, Wednesday pot');
   await expect(day.getByTestId('celebration')).toContainText(friday.dinner.text);
+  await expect(day.getByTestId('celebration')).toContainText('Check that no dish has fish or shellfish.');
   await expect(day.getByTestId('meal-evening')).toContainText('Evening meal, optional');
   await expect(day.getByTestId('day-total')).toHaveText(/^Planned meals without the dinner: 1980\skcal and 139\sg protein \(1513\skcal without the evening meal\)\.$/);
   await expect(day.locator('[data-testid^="cook-"]')).toHaveCount(0); // no Friday pot
@@ -124,7 +125,7 @@ test('the last days: Friday 25 June, midsommarafton, exactly as the plan says', 
   expect(order).toEqual(['meal-breakfast', 'meal-lunch', 'meal-snack', 'celebration', 'meal-evening']);
   // The plan's own lines about the last days.
   await page.getByText('About the last days').click();
-  expect(await shown(page.getByTestId('last-days-about').locator('p'))).toEqual(L.text);
+  expect(await shown(page.getByTestId('last-days-about').locator('p'))).toEqual([...L.text, 'The two last lists are on the Shopping list tab.']);
 });
 
 test('the last days: no thawing on Thursday 24 June (there is no Friday pot)', async ({ page }) => {
@@ -161,9 +162,19 @@ test('from Friday 18 June, next week\'s shops are the last days\' own lists', as
 test('after midsommar: the plan\'s own words, and no shopping list', async ({ page }) => {
   await openAt(page, '2027-06-26T08:00:00+02:00');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('After midsommar');
-  expect(await shown(page.getByTestId('after').locator('p'))).toEqual(plan.lastDays.after);
+  expect(await shown(page.getByTestId('after').locator('p'))).toEqual([...plan.lastDays.after, 'Your weigh-ins go on the Progress tab, as before.']);
   await tab(page, 'Shopping list').click();
   await expect(page.getByText('There is no shopping list after midsommar.')).toBeVisible();
+});
+
+test('a check without enough weigh-ins: nothing changes; only a counting check starts its count again', async ({ page }) => {
+  await openAt(page, '2027-01-03T10:00:00+01:00'); // check 1, information only, no weigh-ins
+  await tab(page, 'Progress').click();
+  await expect(page.getByTestId('check-latest')).toContainText('Not enough weigh-ins: each of the two weeks needs at least 4. Nothing changes.');
+  await page.clock.setFixedTime(new Date('2027-01-17T10:00:00+01:00')); // check 2
+  await page.reload();
+  await tab(page, 'Progress').click();
+  await expect(page.getByTestId('check-latest')).toContainText('Not enough weigh-ins: each of the two weeks needs at least 4. Nothing changes, and the count of low checks starts again.');
 });
 
 // ---------- this week ----------
@@ -333,6 +344,8 @@ test('two low checks: Apply eat less step 1, the meals and targets change from M
   expect(await shown(page.getByTestId('change-timing').locator('p'))).toEqual(plan.checks.text.filter((t) => /^A change starts|^If shop 1/.test(t)));
   await page.getByRole('button', { name: 'Apply: eat less, step 1' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Applied' })).toContainText('Applied: eat less, step 1, from Monday 1 February.');
+  // The timing lines stay after Apply: "if shop 1 is already done" matters most right then.
+  await expect(page.getByTestId('change-timing')).toContainText('A change starts on the Monday after the check.');
   await expect(page.getByTestId('steps-in-use')).toContainText('Monday to Friday: the overnight oats without the banana');
   await tab(page, 'Settings').click();
   await expect(page.getByTestId('targets')).toHaveText('2425 kcal and 170 g protein a day');

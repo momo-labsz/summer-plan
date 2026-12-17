@@ -205,6 +205,12 @@ describe('the last days, Monday 21 to Friday 25 June (lastDays)', () => {
   type LastMeal = (typeof L.days)[number]['meals'][number] & { pot?: string; box?: number; optional?: boolean };
   const view = (m: LastMeal) => ({ slot: m.slot, recipeId: m.recipeId, grams: m.grams, kcal: m.kcal, protein: m.protein, pot: m.pot, box: m.box, optional: m.optional });
 
+  it("the last days are the JSON's food week (lastDays.foodWeek) and its number of days", () => {
+    expect(planWeekOf(L.from)).toMatchObject({ letter: L.foodWeek });
+    expect(L.days.map((d) => d.date)).toEqual(Array.from({ length: L.days.length }, (_, i) => addDays(L.from, i)));
+    expect(L.days[L.days.length - 1]!.date).toBe(L.to);
+  });
+
   it('the plan ends on lastDays.to; the day after is the after view', () => {
     expect(PLAN_END).toBe(L.to);
     expect(planWeekOf(L.from)).toEqual({ kind: 'week', n: 27, letter: 'A', weekStart: L.from });

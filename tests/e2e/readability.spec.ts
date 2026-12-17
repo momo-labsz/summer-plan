@@ -54,6 +54,27 @@ async function seedLowChecks(page: Page) {
   });
 }
 
+/** Eat less, steps 1 and 2 in use (applied at checks 3 and 5), as a person may have them in June. */
+async function seedTwoSteps(page: Page) {
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res, rej) => {
+      const r = indexedDB.open('summer-plan', 2);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction('settings', 'readwrite');
+    tx.objectStore('settings').put(
+      [
+        { check: 3, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' },
+        { check: 5, checkDate: '2027-02-28', kind: 'add-less', from: '2027-03-01' },
+      ],
+      'changes',
+    );
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  });
+}
+
 /** Opens a tab and puts it in a busy state: an open recipe, an open day, a ticked line. */
 async function openTab(page: Page, name: (typeof TABS)[number]) {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
@@ -190,7 +211,8 @@ async function checkPage(page: Page, testInfo: TestInfo, file: string) {
   expect(small, 'tap targets under 48 px').toEqual([]);
 
   // A decimal comma everywhere, the way the plan, the shelf labels and the prices write numbers. Every
-  // text node counts (also inside a closed section, it shows when opened) and every aria-label.
+  // text node counts (also inside a closed <details>; steps and box contents count once opened, which
+  // the tests do) and every aria-label.
   // Exempt: web addresses and the licence's version ("CC BY 4.0").
   const points = await page.evaluate(() => {
     const out: string[] = [];
@@ -272,6 +294,24 @@ for (const width of WIDTHS) {
         await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }).click();
         await expect(page.getByTestId('change-timing')).toBeVisible();
         await checkPage(page, testInfo, `progress-apply-${width}-${font.name}.png`);
+      });
+
+      test('The last days from Monday 21 June, eat less steps 1 and 2 in use, Friday folded: no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
+        await page.clock.setFixedTime(new Date('2027-06-21T10:00:00+02:00'));
+        await page.reload();
+        await seedTwoSteps(page);
+        await page.reload();
+        await expect(page.getByTestId('meal-breakfast').first()).toContainText('Eat less, step 1');
+        await page.getByTestId('meal-breakfast').first().getByRole('button', { name: /Show the steps/ }).click();
+        await checkPage(page, testInfo, `last-days-monday-${width}-${font.name}.png`);
+      });
+
+      test('Next week from Friday 18 June (the last days ahead): no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
+        await page.clock.setFixedTime(new Date('2027-06-18T10:00:00+02:00'));
+        await page.reload();
+        await page.getByRole('group', { name: 'Week to show' }).getByRole('button', { name: 'Next week' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Next week' })).toBeVisible();
+        await checkPage(page, testInfo, `next-week-last-days-${width}-${font.name}.png`);
       });
 
       test('After midsommar: no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {

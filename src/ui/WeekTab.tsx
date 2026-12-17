@@ -141,12 +141,19 @@ function DayTotal({ day, targets }: { day: DayView; targets: Targets }) {
   );
 }
 
+/** "Midsommarafton" is Swedish (and one long word that may break at its join); the other badges are English. */
+function badgeLang(badge: string): string | undefined {
+  return badge === 'Midsommarafton' ? 'sv' : undefined;
+}
+
 /** The dinner of midsommarafton, in the plan's own words. */
 function Celebration({ text }: { text: string }) {
   return (
     <article class="meal" data-testid="celebration">
       <p class="meal-slot">{SLOT_NAMES.dinner}</p>
       <h3 class="meal-name">{readable(text)}</h3>
+      {/* The one meal the plan does not plan: the same reminder as on the shopping list. */}
+      <p class="meal-note">Check that no dish has fish or shellfish.</p>
     </article>
   );
 }
@@ -163,7 +170,7 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
         <div class="day-head">
           <h2 id={`day-${day.date}`}>Today, {formatDayLong(day.date)}</h2>
           {badges.map((b) => (
-            <p class="badge" lang={b === 'Midsommarafton' ? 'sv' : undefined}>
+            <p class="badge" lang={badgeLang(b)}>
               {readable(b)}
             </p>
           ))}
@@ -172,7 +179,16 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
         <h2 class="day-toggle-heading">
           <button type="button" id={`day-${day.date}`} class="day-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
             <span class="day-toggle-name">{formatDayLong(day.date)}</span>
-            <span class="day-toggle-sub">{badges.length ? badges.join(', ') : 'Rest day'}</span>
+            <span class="day-toggle-sub">
+              {badges.length
+                ? badges.map((b, i) => (
+                    <>
+                      {i > 0 ? ', ' : ''}
+                      <span lang={badgeLang(b)}>{readable(b)}</span>
+                    </>
+                  ))
+                : 'Rest day'}
+            </span>
             <span class="day-toggle-icon" aria-hidden="true">
               {open ? '−' : '+'}
             </span>
@@ -205,7 +221,7 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
 /** One plan week, today first; days before today are folded under "Earlier this week". */
 export function WeekTab({ n, today, level, stepKcal }: { n: number; today: string; level: StepLevel; stepKcal: number }) {
   const weekStart = weekStartOf(n);
-  const length = n === LAST_WEEK ? 5 : 7;
+  const length = n === LAST_WEEK ? LAST_DAYS.days.length : 7;
   const days = Array.from({ length }, (_, i) => planDay(addDays(weekStart, i), level)!);
   const upcoming = days.filter((d) => d.date >= today);
   const past = days.filter((d) => d.date < today);
@@ -225,6 +241,8 @@ export function WeekTab({ n, today, level, stepKcal }: { n: number; today: strin
           {LAST_DAYS.text.map((t) => (
             <p>{readable(t)}</p>
           ))}
+          {/* The plan's text says the lists are "below"; in the app they are on their own tab. */}
+          <p>The two last lists are on the Shopping list tab.</p>
         </details>
       )}
       {upcoming.map((d) => (

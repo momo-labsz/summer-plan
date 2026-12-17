@@ -4,7 +4,7 @@ import type { MealSlot } from './types';
 import { applySteps, mealDeltas, stepsForLevel, type StepLevel, type SwapStep } from './steps';
 
 /**
- * The fixed plan, read from rotation-weeks.json (format v3, made by the plan's own tools). The app
+ * The fixed plan, read from rotation-weeks.json (format 3.1, made by the plan's own tools). The app
  * shows exactly this plan: two food weeks, A and B, in turn from Monday 21 December 2026.
  */
 
@@ -325,7 +325,11 @@ function deltasFor(days: PlanDayJson[], shops: [{ sections: SectionJson[] }, { s
     const in1 = lists(shops[0], id);
     const in2 = lists(shops[1], id);
     if (in1 !== in2) {
-      out[in1 ? 1 : 2][id] = change;
+      // One shop buys it. In a food week that shop buys for the whole week (the plan's weekly
+      // number). In the last days the last shop 1 buys "until Friday 25 June", all five days, but
+      // the last shop 2 only from Wednesday evening on: Monday to Wednesday came from the shop 2 of
+      // the week before, which already had the step's amounts.
+      out[in1 ? 1 : 2][id] = weekly || in1 ? change : (byDay[2][id] ?? 0);
       continue;
     }
     const d1 = byDay[1][id] ?? 0;

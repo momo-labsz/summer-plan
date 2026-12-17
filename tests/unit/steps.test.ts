@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import plan from '../../src/data/rotation-weeks.json';
 import { stepsForLevel, applySteps, type SwapStep, type StepLevel } from '../../src/domain/steps';
-import { planDay, targetsFor, weekShops, type DayView } from '../../src/domain/plan';
+import { planDay, shopOfMeal, targetsFor, weekShops, type DayView } from '../../src/domain/plan';
 import { macrosFor } from '../../src/domain/nutrition';
 import { addDays } from '../../src/domain/dates';
 import { ingredientMap } from './helpers';
@@ -142,18 +142,29 @@ describe('the last days (Monday 21 to Friday 25 June) with a step in use', () =>
   });
 
   for (const level of LEVELS) {
-    it(`level ${level}: per ingredient, the two last shops move by the five days' meal changes (never below 0 g), with no second line for a listed item`, () => {
+    it(`level ${level}: per ingredient, the two last shops move by their days' meal changes (never below 0 g), with no second line for a listed item`, () => {
       const steps = stepsForLevel(swaps, level);
+      // The change of the meals each last shop buys for: shop 1 Monday to Wednesday's snack, shop 2
+      // from Wednesday evening on.
       const change: Record<string, number> = {};
+      const fromShop2: Record<string, number> = {};
       type Meal = Parameters<typeof applySteps>[0];
       plan.lastDays.days.forEach((d, i) => {
         for (const m of d.meals as unknown as Meal[]) {
           const g = applySteps(m, i, steps).grams;
-          for (const id of new Set([...Object.keys(m.grams), ...Object.keys(g)])) change[id] = (change[id] ?? 0) + ((g[id] ?? 0) - (m.grams[id] ?? 0));
+          for (const id of new Set([...Object.keys(m.grams), ...Object.keys(g)])) {
+            const delta = (g[id] ?? 0) - (m.grams[id] ?? 0);
+            change[id] = (change[id] ?? 0) + delta;
+            if (shopOfMeal(i, m.slot) === 2) fromShop2[id] = (fromShop2[id] ?? 0) + delta;
+          }
         }
       });
       const lines = shopLines(27, level);
-      for (const [id, c] of Object.entries(change).filter(([, c]) => c !== 0)) {
+      const listedIn = (shop: number, id: string) => plan.lastDays.shops[shop]!.sections.some((s) => s.lines.some((l) => l.ingredientId === id));
+      for (const [id, five] of Object.entries(change).filter(([, c]) => c !== 0)) {
+        // The last shop 1 buys "until Friday 25 June" (all five days); an item only the last shop 2
+        // buys covers only its own days (Monday to Wednesday came from the shop 2 before).
+        const c = listedIn(1, id) && !listedIn(0, id) ? (fromShop2[id] ?? 0) : five;
         const mine = lines.filter((l) => l.ingredientId === id);
         const need = mine.reduce((a, l) => a + (l.fromStep ? 0 : l.needGrams), 0);
         const now = mine.reduce((a, l) => a + l.nowGrams, 0);
@@ -163,4 +174,18 @@ describe('the last days (Monday 21 to Friday 25 June) with a step in use', () =>
       expect(lines.filter((l) => l.fromStep && listed.has(l.ingredientId)).map((l) => l.ingredientId)).toEqual([]);
     });
   }
+});
+
+describe('the last shops with a step in use, in plain numbers', () => {
+  it('the last shop 2 buys oats for Thursday and Friday only (Monday to Wednesday came from the shop 2 before): eat less leaves 2 x 50 g', () => {
+    expect(shopGrams(27, -1, 1, 'havregryn')).toEqual([100]);
+    expect(shopGrams(27, -2, 1, 'havregryn')).toEqual([100]);
+  });
+
+  it('the last shop 1 buys for all five days ("until Friday 25 June"): it takes the whole change', () => {
+    expect(shopGrams(27, -2, 0, 'apple')).toEqual([0]);
+    expect(shopGrams(27, -2, 0, 'knackebrod')).toEqual([0]);
+    expect(shopGrams(27, -2, 0, 'fullkornsbrod')).toEqual([0]);
+    expect(shopGrams(27, 2, 0, 'knackebrod')).toEqual([120 + 5 * 13]);
+  });
 });

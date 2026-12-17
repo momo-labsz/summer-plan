@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { PLAN_RULE } from '../domain/progress';
 import { formatDayShort, formatKg } from './format';
 
 export type WeekPoint = { weekStart: string; kg: number };
@@ -30,7 +31,7 @@ export function WeightChart({ points }: { points: WeekPoint[] }) {
   if (points.length < 2) {
     return (
       <p class="message">
-        The chart starts when you have two weeks with at least 4 weigh-ins each.
+        The chart starts when you have two weeks with at least {PLAN_RULE.minWeighInsPerWeek} weigh-ins each.
         {points.length === 1 && ` Your first weekly average is ${formatKg(points[0]!.kg)}.`}
       </p>
     );
