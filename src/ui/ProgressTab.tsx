@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import planJson from '../data/rotation-weeks.json';
 import { addDays, daysBetween } from '../domain/dates';
 import { PLAN_START, planWeekOf, weekStartOf, LAST_WEEK } from '../domain/plan';
-import { evaluateChecks, levelOn, MIN_ENTRIES_PER_WEEK, parseKg, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
+import { evaluateChecks, levelOn, parseKg, PLAN_RULE, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
-import { formatDayLong, formatDayShort, formatKg, formatLoss, readable } from './format';
+import { formatDayLong, formatDayShort, formatKg, formatLoss, formatNumber, readable } from './format';
 import { WeightChart, type WeekPoint } from './WeightChart';
 
 const CHECKS = planJson.checks.days as unknown as CheckDay[];
@@ -21,25 +21,37 @@ export function changeName(kind: ChangeKind, levelBefore: number): string {
   return `take away eat more, step ${levelBefore}`;
 }
 
+/** "Two", "Three": the counts the rule uses, in words. */
+function countWord(n: number): string {
+  return ['None', 'One', 'Two', 'Three', 'Four'][n] ?? String(n);
+}
+
 function outcomeText(r: CheckResult): string {
   const lost = r.loss === null ? '' : `You ${formatLoss(r.loss)}. `;
+  const over = `Over ${formatNumber(PLAN_RULE.highLoss)} kg a week`;
   switch (r.outcome) {
     case 'information':
       return `${lost}Information only: nothing changes.`;
     case 'not-enough-data':
-      return `Not enough weigh-ins: each of the two weeks needs at least ${MIN_ENTRIES_PER_WEEK}.`;
+      return `Not enough weigh-ins: each of the two weeks needs at least ${PLAN_RULE.minWeighInsPerWeek}. Nothing changes${PLAN_RULE.notEnoughResetsCount ? ', and the count of low checks starts again' : ''}.`;
     case 'keep':
       return `${lost}Keep everything the same.`;
     case 'low':
       return `${lost}${r.lowInARow === 1 ? 'The first low check: nothing changes yet.' : 'Nothing changes yet.'}`;
-    case 'eat-less':
+    case 'eat-less': {
+      const row = `${countWord(PLAN_RULE.lowInARow)} low checks in a row`;
       return r.proposal
-        ? `${lost}Two low checks in a row: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}.`
-        : `${lost}Two low checks in a row, but you already use both eat less steps: the plan has no further step.`;
-    case 'eat-more':
+        ? `${lost}${row}: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}.`
+        : `${lost}${row}, but you already use both eat less steps: the plan has no further step.`;
+    }
+    case 'high':
+      return `${lost}${over}: nothing changes yet.`;
+    case 'eat-more': {
+      const enough = PLAN_RULE.highInARow === 1 ? ', so one check is enough' : ` on ${countWord(PLAN_RULE.highInARow).toLowerCase()} checks in a row`;
       return r.proposal
-        ? `${lost}Over 1,2 kg a week, so one check is enough: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}.`
-        : `${lost}Over 1,2 kg a week, but you already use both eat more steps: the plan has no further step.`;
+        ? `${lost}${over}${enough}: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}.`
+        : `${lost}${over}, but you already use both eat more steps: the plan has no further step.`;
+    }
   }
 }
 
@@ -105,7 +117,7 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
         </div>
       ) : (
         <p>
-          The first check is on {formatDayLong(CHECKS[0]!.date)}. It is information only. Weigh yourself every morning; each week needs at least {MIN_ENTRIES_PER_WEEK} weigh-ins.
+          The first check is on {formatDayLong(CHECKS[0]!.date)}. It is information only. Weigh yourself every morning; each week needs at least {PLAN_RULE.minWeighInsPerWeek} weigh-ins.
         </p>
       )}
       <p role="status" class={message ? 'message message-ok' : undefined}>
@@ -268,7 +280,7 @@ export function ProgressTab(props: Props) {
                 return (
                   <li>
                     <span>Week of {formatDayShort(w)}</span>
-                    <span class="amount">{avg === null ? `${count(w)} of ${MIN_ENTRIES_PER_WEEK} weigh-ins` : formatKg(avg)}</span>
+                    <span class="amount">{avg === null ? `${count(w)} of ${PLAN_RULE.minWeighInsPerWeek} weigh-ins` : formatKg(avg)}</span>
                   </li>
                 );
               })}

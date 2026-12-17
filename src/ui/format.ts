@@ -34,6 +34,11 @@ export function formatWeekRange(weekStart: string, days = 7): string {
   return `${dayMonth(start)} to ${dayMonth(end)}`;
 }
 
+/** A number with a decimal comma, as the plan writes them: 1.2 -> "1,2". */
+export function formatNumber(n: number): string {
+  return String(n).replace('.', ',');
+}
+
 /** "2611 kcal", no thousands separator on purpose. */
 export function formatKcal(kcal: number): string {
   return `${Math.round(kcal)}${NB}kcal`;

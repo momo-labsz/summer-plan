@@ -82,3 +82,15 @@ describe('readable: plan text that holds together at a big font', () => {
     expect(readable(t).replace(/\u00AD/g, '').replace(/\u00A0/g, ' ')).toBe(t);
   });
 });
+
+import { formatNumber } from '../../src/ui/format';
+
+describe('formatNumber: a decimal comma, as the plan writes numbers', () => {
+  it.each([
+    [1.2, '1,2'],
+    [0.3, '0,3'],
+    [4, '4'],
+  ])('%s is "%s"', (n, text) => {
+    expect(formatNumber(n)).toBe(text);
+  });
+});

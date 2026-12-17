@@ -1,30 +1,65 @@
+import planJson from '../data/rotation-weeks.json';
 import { addDays } from './dates';
 import type { StepLevel } from './steps';
 
 export type WeightEntry = { date: string; kg: number };
 
-/** A 7-day average needs at least this many weigh-ins in the week. */
-export const MIN_ENTRIES_PER_WEEK = 4;
+/** The plan's 2-week rule, as the engine uses it. */
+export type Rule = {
+  /** A week's average needs at least this many weigh-ins. */
+  minWeighInsPerWeek: number;
+  /** Checks that only inform: nothing changes and they do not count. */
+  informationOnlyChecks: number[];
+  /** Weekly loss under this is a low check. */
+  lowLoss: number;
+  /** Low checks in a row that make "eat less". */
+  lowInARow: number;
+  /** After an applied change, the count of low checks starts again from zero. */
+  resetAfterChange: boolean;
+  /** Weekly loss over this is a high check. */
+  highLoss: number;
+  /** High checks in a row that make "eat more". */
+  highInARow: number;
+  /** A check without enough weigh-ins starts the count again. */
+  notEnoughResetsCount: boolean;
+  /** About this many kcal a step. */
+  stepKcal: number;
+};
 
+const R = planJson.checks.rule;
 /**
- * The plan's 2-week rule (rotation-weeks.json, checks.rule; a unit test keeps these equal):
- * weekly loss 0.3 to 1.2 kg: keep; over 1.2 kg: eat more (one check is enough, also right after a
- * change); under 0.3 kg on two checks in a row: eat less. Check 1 is information only and does not
- * count. After any applied change the count starts again from zero. A step is about 175 kcal.
+ * The engine reads the plan's rule from rotation-weeks.json (checks.rule). The plan's other yes/no
+ * rules (eat more also right after a change, nothing changes without enough weigh-ins, protein
+ * unchanged, a change starts the Monday after the check) are how the engine works; a unit test
+ * checks the JSON still says so.
  */
+export const PLAN_RULE: Rule = {
+  minWeighInsPerWeek: R.minWeighInsPerWeek,
+  informationOnlyChecks: R.informationOnlyChecks,
+  lowLoss: R.eatLess.underKgPerWeek,
+  lowInARow: R.eatLess.checksInARow,
+  resetAfterChange: R.eatLess.countStartsAgainAfterAChange,
+  highLoss: R.eatMore.overKgPerWeek,
+  highInARow: R.eatMore.checksInARow,
+  notEnoughResetsCount: R.notEnoughWeighIns.countStartsAgain,
+  stepKcal: R.stepKcal,
+};
+
+// The plan's own check tool reads the four lines below as text and compares them with the plan, so
+// they stay written out; a unit test keeps them equal to PLAN_RULE. The app uses PLAN_RULE.
+export const MIN_ENTRIES_PER_WEEK = 4;
 export const LOW_LOSS = 0.3;
 export const HIGH_LOSS = 1.2;
-export const STEP_KCAL = 175;
-/** What a step does to the day's calories; protein stays the same. */
-// Not used by the app itself: the plan's own check tool reads these numbers in this file and compares
-// them with the plan. Keep the names and values as they are.
 export const STEP_CHANGE = { eatLess: { deltaKcal: -175 }, eatMore: { deltaKcal: 175 } } as const;
 
-/** Average of the weigh-ins from weekStart to weekStart + 6, or null with fewer than 4 of them. */
-export function weekAverage(entries: WeightEntry[], weekStart: string): number | null {
+/** About this many kcal a step (from the plan's rule). */
+export const STEP_KCAL = PLAN_RULE.stepKcal;
+
+/** Average of the weigh-ins from weekStart to weekStart + 6, or null with too few of them. */
+export function weekAverage(entries: WeightEntry[], weekStart: string, minWeighIns = PLAN_RULE.minWeighInsPerWeek): number | null {
   const weekEnd = addDays(weekStart, 6);
   const inWeek = entries.filter((e) => e.date >= weekStart && e.date <= weekEnd);
-  if (inWeek.length < MIN_ENTRIES_PER_WEEK) return null;
+  if (inWeek.length < minWeighIns) return null;
   return inWeek.reduce((sum, e) => sum + e.kg, 0) / inWeek.length;
 }
 
@@ -44,7 +79,8 @@ export type ChangeKind = 'add-less' | 'remove-less' | 'add-more' | 'remove-more'
 /** A change the user applied after a check. It starts on `from`, the Monday after the check. */
 export type AppliedChange = { check: number; checkDate: string; kind: ChangeKind; from: string };
 
-export type CheckOutcome = 'information' | 'not-enough-data' | 'keep' | 'low' | 'eat-less' | 'eat-more';
+/** 'high' is a high check that is not yet enough in a row (only when the rule asks for more than one). */
+export type CheckOutcome = 'information' | 'not-enough-data' | 'keep' | 'low' | 'eat-less' | 'high' | 'eat-more';
 
 export type CheckResult = {
   check: CheckDay;
@@ -81,43 +117,48 @@ export function nextChange(level: number, direction: 'less' | 'more'): ChangeKin
 }
 
 /** Weekly loss at a check, to 0.01 kg (the small epsilon keeps 0.295 from becoming 0.29). */
-export function lossAtCheck(check: CheckDay, entries: WeightEntry[]): number | null {
-  const first = weekAverage(entries, check.firstWeek[0]);
-  const second = weekAverage(entries, check.secondWeek[0]);
+export function lossAtCheck(check: CheckDay, entries: WeightEntry[], minWeighIns = PLAN_RULE.minWeighInsPerWeek): number | null {
+  const first = weekAverage(entries, check.firstWeek[0], minWeighIns);
+  const second = weekAverage(entries, check.secondWeek[0], minWeighIns);
   if (first === null || second === null) return null;
   return Math.round((first - second) * 100 + 1e-9) / 100;
 }
 
-/** Judges every check up to `today`, in order, with the changes the user applied. */
-export function evaluateChecks(entries: WeightEntry[], changes: AppliedChange[], checks: CheckDay[], today: string): CheckResult[] {
+/** Judges every check up to `today`, in order, with the changes the user applied, by the plan's rule. */
+export function evaluateChecks(entries: WeightEntry[], changes: AppliedChange[], checks: CheckDay[], today: string, rule: Rule = PLAN_RULE): CheckResult[] {
   const results: CheckResult[] = [];
   let lowInARow = 0;
+  let highInARow = 0;
   for (const check of checks) {
     if (check.date > today) break;
-    const loss = lossAtCheck(check, entries);
+    const informationOnly = rule.informationOnlyChecks.includes(check.n);
+    const loss = lossAtCheck(check, entries, rule.minWeighInsPerWeek);
     const levelBefore = levelOn(check.date, changes);
     let outcome: CheckOutcome;
     if (loss === null) {
-      // Without two weeks of at least 4 weigh-ins there is no loss; an information-only check still never counts.
+      // Not enough weigh-ins: nothing changes; an information-only check still never counts.
       outcome = 'not-enough-data';
-      if (!check.informationOnly) lowInARow = 0;
-    } else if (check.informationOnly) {
+      if (!informationOnly && rule.notEnoughResetsCount) lowInARow = highInARow = 0;
+    } else if (informationOnly) {
       outcome = 'information';
-    } else if (loss > HIGH_LOSS) {
-      outcome = 'eat-more';
+    } else if (loss > rule.highLoss) {
+      highInARow += 1;
       lowInARow = 0;
-    } else if (loss < LOW_LOSS) {
+      outcome = highInARow >= rule.highInARow ? 'eat-more' : 'high';
+    } else if (loss < rule.lowLoss) {
       lowInARow += 1;
-      outcome = lowInARow >= 2 ? 'eat-less' : 'low';
+      highInARow = 0;
+      outcome = lowInARow >= rule.lowInARow ? 'eat-less' : 'low';
     } else {
       outcome = 'keep';
-      lowInARow = 0;
+      lowInARow = highInARow = 0;
     }
     const proposal = outcome === 'eat-more' ? nextChange(levelBefore, 'more') : outcome === 'eat-less' ? nextChange(levelBefore, 'less') : null;
     const applied = changes.find((c) => c.check === check.n) ?? null;
     results.push({ check, loss, outcome, lowInARow, levelBefore, proposal, from: addDays(check.date, 1), applied });
-    // After any applied change, the count starts again from zero.
-    if (applied) lowInARow = 0;
+    // After an applied change the count of low checks starts again (eat more needs no count: it may
+    // come right after a change).
+    if (applied && rule.resetAfterChange) lowInARow = 0;
   }
   return results;
 }
