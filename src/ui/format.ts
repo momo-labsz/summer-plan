@@ -56,11 +56,32 @@ export function formatKg(kg: number): string {
 /** "lost 0.6 kg a week", "gained 0.2 kg a week" */
 export function formatLoss(lossPerWeek: number): string {
   if (lossPerWeek === 0) return 'stayed the same';
-  const kg = (v: number) => v.toFixed(1).replace('.', ',');
+  const kg = (v: number) => v.toFixed(2).replace('.', ',');
   return lossPerWeek > 0 ? `lost ${kg(lossPerWeek)} kg a week` : `gained ${kg(-lossPerWeek)} kg a week`;
 }
 
 /** A recipe step with the batch size filled in: "Share into {n} lunch boxes" -> "Share into 3 lunch boxes". */
 export function stepText(step: string, portions: number): string {
   return step.split('{n}').join(String(portions));
+}
+
+/** Long Swedish compounds in the plan, with their joins. Only these words change. */
+const COMPOUNDS: [RegExp, string][] = [
+  [/(livsmedels)(verket)/gi, '$1­$2'],
+  [/(kyckling)(lår)(filé)/gi, '$1­$2­$3'],
+  [/(kyckling)(filé)/gi, '$1­$2'],
+  [/(fullkorns)(pasta|bröd)/gi, '$1­$2'],
+  [/(grönsaks)(blandning)/gi, '$1­$2'],
+  [/(isbergs)(sallad)/gi, '$1­$2'],
+  [/(jordnöts)(smör)/gi, '$1­$2'],
+  [/(tortilla)(bröd)/gi, '$1­$2'],
+];
+
+/**
+ * Adds soft hyphens at the joins of long Swedish compounds, so a big font on a narrow phone breaks
+ * "Kyckling-lårfilé" there (with a hyphen) instead of in the middle of a word. Nothing is shown
+ * unless a break is needed; removing U+00AD gives the plan's text back exactly.
+ */
+export function softHyphens(text: string): string {
+  return COMPOUNDS.reduce((t, [re, to]) => t.replace(re, to), text);
 }

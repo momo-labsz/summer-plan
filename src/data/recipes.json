@@ -89,91 +89,91 @@
   {
     "id": "chicken-rice-stirfry", "nameEn": "Chicken and rice stir-fry", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "ris", "grams": 320 }, { "ingredientId": "wokmix", "grams": 800 }, { "ingredientId": "sojasas", "grams": 40 }, { "ingredientId": "rapsolja", "grams": 30 }, { "ingredientId": "vitlok", "grams": 10 }],
-    "stepsEn": ["Cook the rice.", "Cut the chicken into strips and fry it in the oil until cooked through.", "Add the crushed garlic and the frozen vegetables, fry for 5 minutes.", "Stir in the soy sauce and the rice.", "Share into {n} lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Cook the rice.", "Cut the chicken into strips and fry it in the oil until cooked through.", "Add the crushed garlic and the frozen vegetables, fry for 5 minutes.", "Stir in the soy sauce and the rice.", "Share into {n} lunch boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["svartpeppar", "chiliflakes"]
   },
   {
     "id": "chili-con-carne", "nameEn": "Chili con carne with rice", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "kidneybonor", "grams": 380 }, { "ingredientId": "krossadetomater", "grams": 800 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "paprika", "grams": 150 }, { "ingredientId": "tomatpure", "grams": 30 }, { "ingredientId": "ris", "grams": 280 }],
-    "stepsEn": ["Cook the rice.", "Fry the mince with the chopped onion until brown.", "Add the diced pepper, tomato paste, crushed tomatoes, drained beans and the spices.", "Let it simmer for 20 minutes.", "Share with the rice into {n} lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Cook the rice.", "Fry the mince with the chopped onion until no red is left, then check with a food thermometer that it is at least 70 °C (Livsmedelsverket: the colour of mince is not enough).", "Add the diced pepper, tomato paste, crushed tomatoes, drained beans and the spices.", "Let it simmer for 20 minutes.", "Share with the rice into {n} lunch boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "chilipulver", "spiskummin"]
   },
   {
     "id": "chicken-lentil-curry", "nameEn": "Chicken and lentil curry with rice", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklingfile", "grams": 500 }, { "ingredientId": "linser", "grams": 160 }, { "ingredientId": "krossadetomater", "grams": 400 }, { "ingredientId": "kokosmjolk", "grams": 400 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "spenat", "grams": 150 }, { "ingredientId": "ris", "grams": 280 }],
-    "stepsEn": ["Cook the rice.", "Fry the chopped onion and the diced chicken with the curry powder.", "Add the rinsed lentils, crushed tomatoes, coconut milk and 2 dl water.", "Simmer for 20 minutes, stir in the spinach at the end.", "Share with the rice into {n} lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Cook the rice.", "Fry the chopped onion and the diced chicken with the curry powder.", "Add the rinsed lentils, crushed tomatoes, coconut milk and 2 dl water.", "Simmer for 20 minutes, stir in the spinach at the end.", "Share with the rice into {n} lunch boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "currypulver"]
   },
   {
     "id": "pasta-bolognese", "nameEn": "Pasta bolognese with extra vegetables", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "pasta", "grams": 360 }, { "ingredientId": "krossadetomater", "grams": 800 }, { "ingredientId": "morot", "grams": 150 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "zucchini", "grams": 200 }, { "ingredientId": "tomatpure", "grams": 30 }],
-    "stepsEn": ["Fry the mince with the chopped onion until brown.", "Add the grated carrot, diced zucchini, tomato paste and crushed tomatoes.", "Simmer for 20 minutes.", "Cook the pasta.", "Share into {n} lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Fry the mince with the chopped onion until no red is left, then check with a food thermometer that it is at least 70 °C (Livsmedelsverket: the colour of mince is not enough).", "Add the grated carrot, diced zucchini, tomato paste and crushed tomatoes.", "Simmer for 20 minutes.", "Cook the pasta.", "Share into {n} lunch boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "svartpeppar", "oregano"]
   },
   {
     "id": "taco-bowl", "nameEn": "Taco bowl with rice and beans", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "tacokrydda", "grams": 28 }, { "ingredientId": "ris", "grams": 280 }, { "ingredientId": "kidneybonor", "grams": 230 }, { "ingredientId": "majs", "grams": 200 }, { "ingredientId": "paprika", "grams": 150 }, { "ingredientId": "salsa", "grams": 200 }],
-    "stepsEn": ["Cook the rice.", "Fry the mince until brown, add the taco spice and a little water.", "Add the drained beans, the corn and the diced pepper, heat through.", "Share with the rice into {n} lunch boxes, salsa on top, and cool them in the fridge."]
+    "stepsEn": ["Cook the rice.", "Fry the mince until no red is left, then check with a food thermometer that it is at least 70 °C (Livsmedelsverket: the colour of mince is not enough). Add the taco spice and a little water.", "Add the drained beans, the corn and the diced pepper, heat through.", "Share with the rice into {n} lunch boxes, salsa on top. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."]
   },
   {
     "id": "chicken-thighs-potatoes", "nameEn": "Oven chicken thighs with potatoes and carrots", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklinglar", "grams": 700 }, { "ingredientId": "potatis", "grams": 1000 }, { "ingredientId": "morot", "grams": 300 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "rapsolja", "grams": 30 }, { "ingredientId": "broccoli", "grams": 400 }],
-    "stepsEn": ["Heat the oven to 225 °C.", "Cut the potatoes, carrots and onion into pieces, mix with the oil and spices on a tray.", "Put the chicken on top and roast for 35 to 40 minutes, until the chicken is cooked through.", "Boil the broccoli for 3 minutes.", "Share into {n} lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Heat the oven to 225 °C.", "Cut the potatoes, carrots and onion into pieces, mix with the oil and spices on a tray.", "Put the chicken on top and roast for 35 to 40 minutes, until the chicken is cooked through.", "Boil the broccoli for 3 minutes.", "Share into {n} lunch boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "svartpeppar", "paprikapulver"]
   },
   {
     "id": "turkey-bulgur", "nameEn": "Turkey with bulgur, chickpeas and vegetables", "slot": "lunch", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kalkonfile", "grams": 600 }, { "ingredientId": "bulgur", "grams": 280 }, { "ingredientId": "paprika", "grams": 200 }, { "ingredientId": "zucchini", "grams": 200 }, { "ingredientId": "kikartor", "grams": 230 }, { "ingredientId": "rapsolja", "grams": 20 }, { "ingredientId": "cremefraiche", "grams": 100 }],
-    "stepsEn": ["Cook the bulgur.", "Cut the turkey into pieces and fry it in the oil until cooked through.", "Add the diced pepper, zucchini and drained chickpeas, fry for 5 minutes.", "Stir in the crème fraiche and the bulgur.", "Share into {n} lunch boxes and cool them in the fridge."],
+    "stepsEn": ["Cook the bulgur.", "Cut the turkey into pieces and fry it in the oil until cooked through.", "Add the diced pepper, zucchini and drained chickpeas, fry for 5 minutes.", "Stir in the crème fraiche and the bulgur.", "Share into {n} lunch boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "svartpeppar", "spiskummin"]
   },
 
   {
     "id": "pork-mushroom-sauce", "nameEn": "Pork tenderloin with potatoes and mushroom sauce", "slot": "dinner", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "flaskfile", "grams": 700 }, { "ingredientId": "potatis", "grams": 1000 }, { "ingredientId": "champinjon", "grams": 250 }, { "ingredientId": "cremefraiche", "grams": 200 }, { "ingredientId": "broccoli", "grams": 400 }, { "ingredientId": "rapsolja", "grams": 15 }],
-    "stepsEn": ["Boil the potatoes.", "Slice the pork, fry it in the oil until cooked through, then take it out.", "Fry the sliced mushrooms, add the crème fraiche and 1 dl water, put the pork back.", "Boil the broccoli for 3 minutes.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "stepsEn": ["Boil the potatoes.", "Slice the pork, fry it in the oil until cooked through, then take it out.", "Fry the sliced mushrooms, add the crème fraiche and 1 dl water, put the pork back.", "Boil the broccoli for 3 minutes.", "Eat 1 portion now. Put the rest in boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "svartpeppar"]
   },
   {
     "id": "chicken-spinach-pasta", "nameEn": "Creamy chicken pasta with spinach", "slot": "dinner", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "fullkornspasta", "grams": 360 }, { "ingredientId": "spenat", "grams": 300 }, { "ingredientId": "cremefraiche", "grams": 200 }, { "ingredientId": "vitlok", "grams": 10 }, { "ingredientId": "ost", "grams": 40 }],
-    "stepsEn": ["Cook the pasta.", "Cut the chicken into pieces and fry until cooked through.", "Add the garlic, the spinach and the crème fraiche, simmer for 5 minutes.", "Mix with the pasta and the grated cheese.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "stepsEn": ["Cook the pasta.", "Cut the chicken into pieces and fry until cooked through.", "Add the garlic, the spinach and the crème fraiche, simmer for 5 minutes.", "Mix with the pasta and the grated cheese.", "Eat 1 portion now. Put the rest in boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "svartpeppar"]
   },
   {
     "id": "chicken-coconut-curry", "nameEn": "Chicken curry with coconut milk and rice", "slot": "dinner", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "kokosmjolk", "grams": 400 }, { "ingredientId": "arter", "grams": 200 }, { "ingredientId": "paprika", "grams": 150 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "ris", "grams": 280 }],
-    "stepsEn": ["Cook the rice.", "Fry the chopped onion and the diced chicken with the curry powder.", "Add the coconut milk, the diced pepper and the peas, simmer for 10 minutes.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "stepsEn": ["Cook the rice.", "Fry the chopped onion and the diced chicken with the curry powder.", "Add the coconut milk, the diced pepper and the peas, simmer for 10 minutes.", "Eat 1 portion now. Put the rest in boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "currypulver"]
   },
   {
     "id": "meatballs-potatoes", "nameEn": "Homemade meatballs with potatoes and broccoli", "slot": "dinner", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "notfars", "grams": 600 }, { "ingredientId": "agg", "grams": 50 }, { "ingredientId": "havregryn", "grams": 40 }, { "ingredientId": "lok", "grams": 100 }, { "ingredientId": "potatis", "grams": 1000 }, { "ingredientId": "broccoli", "grams": 400 }, { "ingredientId": "rapsolja", "grams": 15 }],
-    "stepsEn": ["Boil the potatoes.", "Mix the mince, egg, oats, grated onion, salt and pepper.", "Roll into small balls and fry them in the oil until cooked through.", "Boil the broccoli for 3 minutes.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "stepsEn": ["Boil the potatoes.", "Mix the mince, egg, oats, grated onion, salt and pepper.", "Roll into small balls and fry them in the oil until cooked through: check with a food thermometer that the middle is at least 70 °C.", "Boil the broccoli for 3 minutes.", "Eat 1 portion now. Put the rest in boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "svartpeppar"]
   },
   {
     "id": "chicken-wraps", "nameEn": "Chicken tortilla wraps", "slot": "dinner", "portions": 4, "reheats": false,
     "ingredients": [{ "ingredientId": "kycklingfile", "grams": 600 }, { "ingredientId": "tortilla", "grams": 320 }, { "ingredientId": "paprika", "grams": 200 }, { "ingredientId": "isberg", "grams": 200 }, { "ingredientId": "salsa", "grams": 200 }, { "ingredientId": "cremefraiche", "grams": 100 }, { "ingredientId": "ost", "grams": 60 }, { "ingredientId": "majs", "grams": 150 }],
-    "stepsEn": ["Cut the chicken into strips and fry with the spices until cooked through.", "Slice the pepper and the lettuce.", "Fill each tortilla with chicken, vegetables, corn, salsa, crème fraiche and cheese.", "Eat 1 portion now. For the leftovers, keep the chicken in a box and build fresh wraps."],
+    "stepsEn": ["Cut the chicken into strips and fry with the spices until cooked through.", "Slice the pepper and the lettuce.", "Fill each tortilla with chicken, vegetables, corn, salsa, crème fraiche and cheese.", "Eat 1 portion now. For the leftovers, keep the chicken in a box and build fresh wraps.", "Cool the box fast: treat it as more than half a litre.", "Stand the box in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then the lid on and into the fridge."],
     "pantrySv": ["salt", "paprikapulver", "spiskummin"]
   },
   {
     "id": "turkey-noodle-stirfry", "nameEn": "Turkey noodle stir-fry", "slot": "dinner", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kalkonfile", "grams": 600 }, { "ingredientId": "aggnudlar", "grams": 280 }, { "ingredientId": "wokmix", "grams": 800 }, { "ingredientId": "sojasas", "grams": 40 }, { "ingredientId": "rapsolja", "grams": 30 }],
-    "stepsEn": ["Cook the noodles.", "Cut the turkey into strips and fry in the oil until cooked through.", "Add the frozen vegetables and fry for 5 minutes.", "Stir in the noodles and the soy sauce.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "stepsEn": ["Cook the noodles.", "Cut the turkey into strips and fry in the oil until cooked through.", "Add the frozen vegetables and fry for 5 minutes.", "Stir in the noodles and the soy sauce.", "Eat 1 portion now. Put the rest in boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["chiliflakes"]
   },
   {
     "id": "chicken-sweet-potato-tray", "nameEn": "Chicken and sweet potato traybake", "slot": "dinner", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "kycklinglar", "grams": 700 }, { "ingredientId": "sotpotatis", "grams": 900 }, { "ingredientId": "lok", "grams": 150 }, { "ingredientId": "paprika", "grams": 200 }, { "ingredientId": "rapsolja", "grams": 30 }],
-    "stepsEn": ["Heat the oven to 225 °C.", "Cut the sweet potato, onion and pepper into pieces and mix with the oil and spices on a tray.", "Put the chicken on top and roast for 35 to 40 minutes, until the chicken is cooked through.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "stepsEn": ["Heat the oven to 225 °C.", "Cut the sweet potato, onion and pepper into pieces and mix with the oil and spices on a tray.", "Put the chicken on top and roast for 35 to 40 minutes, until the chicken is cooked through.", "Eat 1 portion now. Put the rest in boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["salt", "svartpeppar", "paprikapulver"]
   },
   {
     "id": "beef-cabbage-potatoes", "nameEn": "Beef and cabbage fry with potatoes", "slot": "dinner", "portions": 4, "reheats": true,
     "ingredients": [{ "ingredientId": "notfars", "grams": 500 }, { "ingredientId": "vitkal", "grams": 600 }, { "ingredientId": "potatis", "grams": 900 }, { "ingredientId": "purjolok", "grams": 200 }, { "ingredientId": "rapsolja", "grams": 20 }, { "ingredientId": "sojasas", "grams": 20 }],
-    "stepsEn": ["Boil the potatoes.", "Fry the mince in the oil until brown.", "Add the shredded cabbage and sliced leek, fry for 10 minutes until soft.", "Season with the soy sauce and pepper.", "Eat 1 portion now, put the rest in boxes in the fridge."],
+    "stepsEn": ["Boil the potatoes.", "Fry the mince in the oil until no red is left, then check with a food thermometer that it is at least 70 °C (Livsmedelsverket: the colour of mince is not enough).", "Add the shredded cabbage and sliced leek, fry for 10 minutes until soft.", "Season with the soy sauce and pepper.", "Eat 1 portion now. Put the rest in boxes. Cool them fast: treat each box as more than half a litre.", "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.", "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours."],
     "pantrySv": ["svartpeppar"]
   }
 ]

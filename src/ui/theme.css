@@ -230,7 +230,8 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
   padding: 0.25rem 0;
   border-bottom: 0.0625rem solid var(--line);
 }
-.steps { margin: 0; padding-left: 1.75rem; display: flex; flex-direction: column; gap: var(--space-1); }
+/* Numbers inside the line: an indent in rem would take 56 px from a narrow phone at a big font. */
+.steps { margin: 0; padding-left: 0; list-style-position: inside; display: flex; flex-direction: column; gap: var(--space-1); }
 
 .day-total {
   padding: var(--space-2) var(--gutter);
@@ -337,3 +338,50 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 .week-switch-btn[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 
 .link-block { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); }
+
+/* ---------- v1.1: the fixed plan ---------- */
+
+/* Tonight's cooking: the same card shape as a meal, with a thick accent edge so it stands out. */
+.cook {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-2) var(--gutter);
+  border: 3px solid var(--accent);
+  border-radius: var(--radius-big);
+  background: var(--bg);
+}
+.meal-box { font-weight: 700; }
+.basics { margin: 0; padding-left: 0; list-style-position: inside; display: flex; flex-direction: column; gap: var(--space-1); }
+
+/* Tight inside a shop, so at a big font its first line still shows on the first screen. */
+.shop { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-1); border-top: 4px solid var(--text); }
+.shop-line { border-bottom: 1px solid var(--line); padding-bottom: var(--space-1); }
+.shop-line .tick-row { border-bottom: 0; }
+/* Under the name, past the checkbox; less on a narrow phone, so long product words still fit. */
+.line-details { display: flex; flex-direction: column; gap: 4px; padding-left: min(40px, 6vw); }
+.shop .shop-section + .shop-section { margin-top: var(--space-2); }
+
+.check-latest { display: flex; flex-direction: column; gap: var(--space-1); }
+
+.all-checks summary {
+  min-height: var(--tap);
+  display: flex; align-items: center;
+  padding: 4px 16px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-small);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+.all-checks[open] summary { margin-bottom: var(--space-2); }
+
+.shop-about summary {
+  min-height: var(--tap);
+  display: flex; align-items: center;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.shop-about[open] { display: flex; flex-direction: column; gap: var(--space-1); }

@@ -69,3 +69,30 @@ describe('recipe steps and batch sizes', () => {
     for (const r of recipes.filter((r) => r.slot === 'lunch')) expect(r.stepsEn.join(' '), r.id).toContain('{n} lunch boxes');
   });
 });
+
+import planJson from '../../src/data/rotation-weeks.json';
+
+describe('food safety in the steps (Livsmedelsverket)', () => {
+  const pots = [...planJson.weeks.A.pots, ...planJson.weeks.B.pots];
+
+  it('every recipe with mince checks 70 °C with a thermometer (the colour is not enough)', () => {
+    for (const r of recipes.filter((r) => r.ingredients.some((i) => i.ingredientId === 'notfars'))) {
+      expect(r.stepsEn.join(' '), r.id).toMatch(/70 °C/);
+      expect(r.stepsEn.join(' '), r.id).not.toMatch(/until brown/);
+    }
+    for (const p of pots.filter((p) => 'notfars' in p.grams)) expect(p.steps.join(' '), p.id).toMatch(/at least 70 °C/);
+  });
+
+  it('every batch is cooled fast before the fridge (more than half a litre)', () => {
+    for (const r of recipes.filter((r) => r.slot === 'lunch' || r.slot === 'dinner')) {
+      expect(r.stepsEn.join(' '), r.id).toMatch(/Cool (them|the box|the boxes) fast/);
+      expect(r.stepsEn.join(' '), r.id).not.toMatch(/cool them in the fridge/);
+    }
+    for (const p of pots) expect(p.steps.join(' '), p.id).toMatch(/Cool the boxes fast/);
+  });
+
+  it('curry is made with dry curry powder, never Thai curry paste', () => {
+    for (const r of recipes) for (const s of [...r.stepsEn, ...(r.pantrySv ?? [])]) expect(s, r.id).not.toMatch(/currypasta|curry paste/i);
+    for (const p of pots) for (const s of p.steps) expect(s, p.id).not.toMatch(/currypasta|curry paste/i);
+  });
+});

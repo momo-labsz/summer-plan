@@ -1,96 +1,143 @@
 import { useEffect, useState } from 'preact/hooks';
+import planJson from '../data/rotation-weeks.json';
 import { addDays, daysBetween } from '../domain/dates';
-import { adviceAt, checkDates, parseKg, weekAverage, MIN_ENTRIES_PER_WEEK, type WeightEntry } from '../domain/progress';
-import { targetsReachable } from '../domain/planner';
-import { weekdayIndex } from '../domain/dates';
-import { INGREDIENT_MAP, RECIPES } from './data';
+import { PLAN_START, planWeekOf, weekStartOf, LAST_WEEK } from '../domain/plan';
+import { evaluateChecks, levelOn, MIN_ENTRIES_PER_WEEK, parseKg, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
+import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
 import { formatDayLong, formatDayShort, formatKg, formatLoss } from './format';
 import { WeightChart, type WeekPoint } from './WeightChart';
 
-type Props = { settings: db.Settings; today: string; onSaveSettings: (s: db.Settings) => Promise<void> };
+const CHECKS = planJson.checks.days as unknown as CheckDay[];
+const SWAPS = planJson.swaps as unknown as { less: SwapStep[]; more: SwapStep[] };
 
-function weeksSoFar(startDate: string, today: string): string[] {
-  const weeks: string[] = [];
-  for (let w = startDate; w <= today; w = addDays(w, 7)) weeks.push(w);
-  return weeks;
+type Props = { today: string; changes: AppliedChange[]; onChangesSaved: () => Promise<void> };
+
+/** "eat less, step 1", "take away eat more, step 2" */
+export function changeName(kind: ChangeKind, levelBefore: number): string {
+  if (kind === 'add-less') return `eat less, step ${-levelBefore + 1}`;
+  if (kind === 'remove-less') return `take away eat less, step ${-levelBefore}`;
+  if (kind === 'add-more') return `eat more, step ${levelBefore + 1}`;
+  return `take away eat more, step ${levelBefore}`;
 }
 
-/** The Apply button, or a plain note when the recipes cannot plan the new target. */
-function ApplyButton({ settings, today, delta, onApply }: { settings: db.Settings; today: string; delta: number; onApply: (d: number) => void }) {
-  const kcal = settings.kcal + delta;
-  const monday = addDays(today, -weekdayIndex(today));
-  if (!targetsReachable({ kcal, protein: settings.protein }, monday, RECIPES, INGREDIENT_MAP)) {
-    return (
-      <p class="message message-warn">
-        The recipes in this app can't plan {kcal} kcal with {settings.protein} g protein a day yet, so this advice can't be applied here.
-      </p>
-    );
+function outcomeText(r: CheckResult): string {
+  const lost = r.loss === null ? '' : `You ${formatLoss(r.loss)}. `;
+  switch (r.outcome) {
+    case 'information':
+      return `${lost}Information only: nothing changes.`;
+    case 'not-enough-data':
+      return `Not enough weigh-ins: each of the two weeks needs at least ${MIN_ENTRIES_PER_WEEK}.`;
+    case 'keep':
+      return `${lost}Keep everything the same.`;
+    case 'low':
+      return `${lost}${r.lowInARow === 1 ? 'The first low check: nothing changes yet.' : 'Nothing changes yet.'}`;
+    case 'eat-less':
+      return r.proposal
+        ? `${lost}Two low checks in a row: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}.`
+        : `${lost}Two low checks in a row, but you already use both eat less steps: the plan has no further step.`;
+    case 'eat-more':
+      return r.proposal
+        ? `${lost}Over 1,2 kg a week, so one check is enough: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}.`
+        : `${lost}Over 1,2 kg a week, but you already use both eat more steps: the plan has no further step.`;
   }
-  return (
-    <button type="button" class="btn btn-primary btn-wide" onClick={() => onApply(delta)}>
-      Apply: {kcal} kcal a day
-    </button>
-  );
 }
 
-function Advice({ settings, today, weights, onSaveSettings }: Props & { weights: WeightEntry[] }) {
-  const [applied, setApplied] = useState<string[] | null>(null);
+function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: WeightEntry[] }) {
   const [message, setMessage] = useState('');
-  useEffect(() => {
-    db.getAppliedChecks().then(setApplied);
-  }, []);
+  const results = evaluateChecks(weights, changes, CHECKS, today);
+  const latest = results[results.length - 1];
+  const next = CHECKS.find((c) => c.date > today);
+  const level = levelOn(addDays(today, 1), changes);
+  const inUse = stepsForLevel(SWAPS, level as StepLevel);
 
-  const checks = checkDates(settings.startDate, today);
-  const latest = checks[checks.length - 1];
-  const next = latest ? addDays(latest, 14) : addDays(settings.startDate, 14);
-
-  if (!latest) {
-    return (
-      <p>
-        Your first check is on {formatDayLong(next)}. Weigh yourself at least {MIN_ENTRIES_PER_WEEK} mornings a week until then.
-      </p>
-    );
-  }
-  const advice = adviceAt(latest, weights, settings.startDate);
-  const isApplied = applied?.includes(latest) ?? false;
-
-  const apply = async (delta: number) => {
-    const kcal = settings.kcal + delta;
-    await db.markCheckApplied(latest);
-    await onSaveSettings({ ...settings, kcal });
-    setApplied([...(applied ?? []), latest]);
-    setMessage(`New target saved: ${kcal} kcal a day. This week stays as it is: on This week, tap "Fit this week to the new target".`);
+  const apply = async (r: CheckResult) => {
+    if (!r.proposal) return;
+    await db.addChange({ check: r.check.n, checkDate: r.check.date, kind: r.proposal, from: r.from });
+    await onChangesSaved();
+    setMessage(`Applied: ${changeName(r.proposal, r.levelBefore)}, from ${formatDayLong(r.from)}. The meals and the shopping list change from that day.`);
+  };
+  const undo = async () => {
+    await db.undoLastChange();
+    await onChangesSaved();
+    setMessage('The last change is taken away again.');
   };
 
   return (
     <>
-      <p>Check on {formatDayLong(latest)}:</p>
-      {advice.kind === 'not-enough-data' && (
-        <p>Not enough weigh-ins for this check. Weigh yourself at least {MIN_ENTRIES_PER_WEEK} mornings a week.</p>
+      {latest ? (
+        <div class="check-latest" data-testid="check-latest">
+          <p class="lead">
+            Check {latest.check.n}, {formatDayLong(latest.check.date)}:
+          </p>
+          <p class="advice">{outcomeText(latest)}</p>
+          {latest.proposal && !latest.applied && (
+            <button type="button" class="btn btn-primary btn-wide" onClick={() => apply(latest)}>
+              Apply: {changeName(latest.proposal, latest.levelBefore)}
+            </button>
+          )}
+          {latest.applied && !message && <p>You applied this change.</p>}
+        </div>
+      ) : (
+        <p>
+          The first check is on {formatDayLong(CHECKS[0]!.date)}. It is information only. Weigh yourself every morning; each week needs at least {MIN_ENTRIES_PER_WEEK} weigh-ins.
+        </p>
       )}
-      {advice.kind === 'keep' && <p class="advice">You {formatLoss(advice.lossPerWeek)}. Keep everything the same.</p>}
-      {advice.kind === 'eat-less' && (
-        <>
-          <p class="advice">You {formatLoss(advice.lossPerWeek)}, two checks in a row. Eat about 175 kcal less a day.</p>
-          {!isApplied && applied && <ApplyButton settings={settings} today={today} delta={advice.deltaKcal} onApply={apply} />}
-        </>
+      <p role="status" class={message ? 'message message-ok' : undefined}>
+        {message}
+      </p>
+      {next && (
+        <p>
+          Next check: {formatDayLong(next.date)}, after the weigh-in{next.photosAndWaist ? ', with photos and waist' : ''}.
+        </p>
       )}
-      {advice.kind === 'eat-more' && (
-        <>
-          <p class="advice">You {formatLoss(advice.lossPerWeek)}. That is faster than planned. Eat about 175 kcal more a day.</p>
-          {!isApplied && applied && <ApplyButton settings={settings} today={today} delta={advice.deltaKcal} onApply={apply} />}
-        </>
+      {inUse.length > 0 && (
+        <div class="message" data-testid="steps-in-use">
+          <p class="lead">In use now:</p>
+          {inUse.map((s) => (
+            <>
+              <p>{s.name}</p>
+              {s.parts.map((p) => (
+                <p class="meal-note">{p.label}</p>
+              ))}
+            </>
+          ))}
+        </div>
       )}
-      {isApplied && !message && <p>You applied this advice.</p>}
-      <p role="status">{message}</p>
-      <p>Next check: {formatDayLong(next)}.</p>
+      {changes.length > 0 && (
+        <button type="button" class="btn btn-secondary btn-wide" onClick={undo}>
+          Undo the last change
+        </button>
+      )}
+      <details class="all-checks">
+        <summary>All 13 checks</summary>
+        <ul class="plain-list">
+          {CHECKS.map((c) => {
+            const r = results.find((x) => x.check.n === c.n);
+            return (
+              <li>
+                <span>
+                  Check {c.n}, {formatDayShort(c.date)}
+                </span>
+                <span class="amount">{r ? (r.loss === null ? 'no data' : formatLoss(r.loss)) : c.informationOnly ? 'information only' : 'coming'}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </details>
     </>
   );
 }
 
+/** Plan weeks that have started by today (the averages are per plan week, Monday to Sunday). */
+function weeksSoFar(today: string): string[] {
+  const w = planWeekOf(today);
+  const last = w.kind === 'week' ? w.n : w.kind === 'done' ? LAST_WEEK : 0;
+  return Array.from({ length: last }, (_, i) => weekStartOf(i + 1));
+}
+
 export function ProgressTab(props: Props) {
-  const { settings, today } = props;
+  const { today } = props;
   const [weights, setWeights] = useState<WeightEntry[] | null>(null);
   const [input, setInput] = useState('');
   // Only a date the user picked is kept; otherwise the field follows today (also after the app was
@@ -109,7 +156,7 @@ export function ProgressTab(props: Props) {
     const kg = parseKg(input);
     if (kg === null) {
       setSaved('');
-      setError('Type your weight as a number between 30 and 300, for example 99,4.');
+      setError('Type your weight as a number between 30 and 300, with one or two decimals, for example 79,4.');
       return;
     }
     if (!date || date > today || daysBetween(date, today) > 365) {
@@ -125,7 +172,7 @@ export function ProgressTab(props: Props) {
     setSaved(`Saved ${formatKg(kg)} for ${formatDayLong(date)}.`);
   };
 
-  const weeks = weeksSoFar(settings.startDate, today);
+  const weeks = weeksSoFar(today);
   const points: WeekPoint[] = weeks.flatMap((w) => {
     const avg = weekAverage(weights ?? [], w);
     return avg === null ? [] : [{ weekStart: w, kg: avg }];
@@ -138,7 +185,7 @@ export function ProgressTab(props: Props) {
       <form class="weigh-form" onSubmit={save} noValidate>
         <label for="kg">Weight in kg</label>
         <p class="hint" id="kg-hint">
-          Weigh yourself in the morning, before you eat.
+          Weigh yourself in the morning, after the toilet, before you eat or drink.
         </p>
         <input
           id="kg"
@@ -167,25 +214,31 @@ export function ProgressTab(props: Props) {
         </p>
       </form>
 
-      <section aria-labelledby="h-average">
-        <h2 id="h-average">Weekly average</h2>
-        <WeightChart points={points} />
-        <ul class="plain-list">
-          {[...weeks].reverse().map((w) => {
-            const avg = weekAverage(weights ?? [], w);
-            return (
-              <li>
-                <span>Week of {formatDayShort(w)}</span>
-                <span class="amount">{avg === null ? `${count(w)} of ${MIN_ENTRIES_PER_WEEK} weigh-ins` : formatKg(avg)}</span>
-              </li>
-            );
-          })}
-        </ul>
+      <section aria-labelledby="h-checks">
+        <h2 id="h-checks">2-week check</h2>
+        {weights && <Checks {...props} weights={weights} />}
       </section>
 
-      <section aria-labelledby="h-advice">
-        <h2 id="h-advice">Advice</h2>
-        {weights && <Advice {...props} weights={weights} />}
+      <section aria-labelledby="h-average">
+        <h2 id="h-average">Weekly average</h2>
+        {weeks.length === 0 ? (
+          <p>Weekly averages start with the plan, on {formatDayLong(PLAN_START)}.</p>
+        ) : (
+          <>
+            <WeightChart points={points} />
+            <ul class="plain-list">
+              {[...weeks].reverse().map((w) => {
+                const avg = weekAverage(weights ?? [], w);
+                return (
+                  <li>
+                    <span>Week of {formatDayShort(w)}</span>
+                    <span class="amount">{avg === null ? `${count(w)} of ${MIN_ENTRIES_PER_WEEK} weigh-ins` : formatKg(avg)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </section>
 
       {recent.length > 0 && (

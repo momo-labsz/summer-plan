@@ -48,9 +48,12 @@ describe('privacy', () => {
       .map((w) => w.trim().toLowerCase())
       .filter((w) => w && !w.startsWith('#'));
     expect(words.length).toBeGreaterThan(0);
+    // A folder on the list ("name/") is also caught when code spells it as a quoted path segment,
+    // as in path.join('..', 'name', 'file').
+    const segments = words.filter((w) => w.endsWith('/') && w.length > 1).flatMap((w) => [`'${w.slice(0, -1)}'`, `"${w.slice(0, -1)}"`]);
     // Report only where, never which word, so a failing run does not print the word either.
     const hits = repoLines()
-      .filter((l) => words.some((w) => l.text.toLowerCase().includes(w)))
+      .filter((l) => [...words, ...segments].some((w) => l.text.toLowerCase().includes(w)))
       .map((l) => l.where);
     expect(hits).toEqual([]);
   });

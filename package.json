@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "size": "node scripts/size.mjs",
+    "sync-plan": "node scripts/sync-plan.mjs",
     "test": "vitest run",
     "e2e": "playwright test"
   },

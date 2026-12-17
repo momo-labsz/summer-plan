@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { isUsablePlan, planWeek, refitFrom, replanFrom, swapMeal, type WeekPlan } from '../domain/planner';
-import { addDays, weekdayIndex } from '../domain/dates';
-import type { MealSlot } from '../domain/types';
+import { weekdayIndex } from '../domain/dates';
+import { LAST_WEEK, planWeekOf, weekStartOf } from '../domain/plan';
+import { levelOn, STEP_KCAL, type AppliedChange } from '../domain/progress';
+import type { StepLevel } from '../domain/steps';
 import * as db from '../storage/db';
-import { INGREDIENT_MAP, RECIPES, seedForWeek } from './data';
-import { currentWeekStart, todayIso } from './week';
+import { todayIso } from './week';
 import { WeekTab } from './WeekTab';
+import { StartView } from './StartView';
 import { ShoppingTab } from './ShoppingTab';
 import { ProgressTab } from './ProgressTab';
 import { SettingsTab } from './SettingsTab';
@@ -21,27 +22,13 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'settings', label: 'Settings' },
 ];
 
-/** From Friday, next week's plan and list can be opened, so the shopping can be done at the weekend. */
+/** From Friday, next week's days and shops can be opened, so shop 1 can be done at the weekend. */
 const NEXT_WEEK_FROM_WEEKDAY = 4; // 0 = Monday ... 4 = Friday
 
-type Loaded = { settings: db.Settings; plan: WeekPlan; next: WeekPlan | null; today: string };
+type Loaded = { today: string; changes: AppliedChange[] };
 
-/** The stored plan of a week, or a new one when there is none or it no longer fits the recipe library. */
-async function planFor(weekStart: string, settings: db.Settings): Promise<WeekPlan> {
-  const stored = await db.getWeekPlan(weekStart);
-  // A plan from an older app version or an old backup may name recipes that no longer exist.
-  if (stored && isUsablePlan(stored, weekStart, RECIPES)) return stored;
-  const plan = planWeek(weekStart, RECIPES, INGREDIENT_MAP, settings, seedForWeek(weekStart));
-  await db.saveWeekPlan(plan);
-  return plan;
-}
-
-async function loadWeek(): Promise<Loaded> {
-  const now = new Date();
-  const weekStart = currentWeekStart(now);
-  const settings = await db.getSettings();
-  const plan = await planFor(weekStart, settings);
-  return { settings, plan, next: null, today: todayIso(now) };
+async function load(): Promise<Loaded> {
+  return { today: todayIso(new Date()), changes: await db.getChanges() };
 }
 
 export function App() {
@@ -51,29 +38,29 @@ export function App() {
   const [failed, setFailed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
-  const dataRef = useRef<Loaded | null>(null);
-  dataRef.current = data;
+  const todayRef = useRef<string | null>(null);
 
-  const load = () =>
-    loadWeek().then(
+  const reload = () =>
+    load().then(
       (loaded) => {
-        const old = dataRef.current;
-        const sameWeek = old !== null && old.plan.weekStart === loaded.plan.weekStart;
-        // A new week started while the app was in the background: show it, not last week's "next".
-        if (!sameWeek) setView('this');
-        setData({ ...loaded, next: sameWeek ? old.next : null });
+        // A new week may have started while the app was in the background: show it, not last week's "next".
+        const before = todayRef.current ? planWeekOf(todayRef.current) : null;
+        const now = planWeekOf(loaded.today);
+        if (before && (before.kind !== now.kind || (before.kind === 'week' && now.kind === 'week' && before.n !== now.n))) setView('this');
+        todayRef.current = loaded.today;
+        setData(loaded);
         setFailed(false);
       },
       () => setFailed(true),
     );
 
   useEffect(() => {
-    void load();
+    void reload();
     // Ask the browser to keep the user's data even when the phone runs low on space.
     void navigator.storage?.persist?.().catch(() => undefined);
     // A new day or week may have started while the app was in the background.
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void load();
+      if (document.visibilityState === 'visible') void reload();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
@@ -89,61 +76,23 @@ export function App() {
     heading.current?.focus({ preventScroll: true });
   }, [tab]);
 
-  const canShowNext = data !== null && weekdayIndex(data.today) >= NEXT_WEEK_FROM_WEEKDAY;
-  const showingNext = canShowNext && view === 'next' && data?.next != null;
-  const shownPlan = data ? (showingNext ? data.next! : data.plan) : null;
+  const week = data ? planWeekOf(data.today) : null;
+  const canShowNext = data !== null && week?.kind === 'week' && week.n < LAST_WEEK && weekdayIndex(data.today) >= NEXT_WEEK_FROM_WEEKDAY;
+  const showingNext = canShowNext && view === 'next';
+  const shownN = week?.kind === 'week' ? week.n + (showingNext ? 1 : 0) : 1;
+  const levelFor = (n: number) => (data ? (levelOn(weekStartOf(n), data.changes) as StepLevel) : 0);
 
-  const chooseView = async (v: WeekView) => {
-    if (!data) return;
-    if (v === 'next' && !data.next) {
-      const next = await planFor(addDays(data.plan.weekStart, 7), data.settings);
-      setData((d) => (d ? { ...d, next } : d));
-    }
-    setView(v);
+  let title = TABS.find((t) => t.id === tab)!.label;
+  if (tab === 'week' && week?.kind === 'before') title = 'Starts Monday 21 December';
+  if (tab === 'week' && week?.kind === 'done') title = 'The plan is done';
+  if (tab === 'week' && showingNext) title = 'Next week';
+
+  const weekSwitch = canShowNext && (tab === 'week' || tab === 'shopping') ? <WeekSwitch view={showingNext ? 'next' : 'this'} onChange={setView} /> : null;
+
+  const reloadChanges = async () => {
+    const changes = await db.getChanges();
+    setData((d) => (d ? { ...d, changes } : d));
   };
-
-  /** Saves a changed version of the plan on screen (this week or next week). */
-  const saveShown = async (plan: WeekPlan) => {
-    await db.saveWeekPlan(plan);
-    setData((d) => (d ? (d.next && plan.weekStart === d.next.weekStart ? { ...d, next: plan } : { ...d, plan }) : d));
-  };
-
-  const fromDate = () => (data && shownPlan ? (data.today > shownPlan.weekStart ? data.today : shownPlan.weekStart) : '');
-
-  const replan = async (): Promise<string[]> => {
-    if (!data || !shownPlan) return [];
-    const res = replanFrom(shownPlan, fromDate(), RECIPES, INGREDIENT_MAP, data.settings, Math.floor(Math.random() * 2 ** 32));
-    await saveShown(res.plan);
-    return res.unfit;
-  };
-
-  const refit = async (): Promise<string[]> => {
-    if (!data || !shownPlan) return [];
-    const res = refitFrom(shownPlan, fromDate(), RECIPES, INGREDIENT_MAP, data.settings);
-    await saveShown(res.plan);
-    return res.unfit;
-  };
-
-  const swap = async (date: string, slot: MealSlot): Promise<boolean> => {
-    if (!data || !shownPlan) return false;
-    const res = swapMeal(shownPlan, date, slot, RECIPES, INGREDIENT_MAP, data.settings);
-    if ('error' in res) return false;
-    await saveShown(res.plan);
-    return true;
-  };
-
-  const saveSettings = async (settings: db.Settings) => {
-    await db.saveSettings(settings);
-    setData((d) => (d ? { ...d, settings } : d));
-  };
-
-  const reloadAll = async () => {
-    setView('this');
-    setData(await loadWeek());
-  };
-
-  const title = tab === 'week' && showingNext ? 'Next week' : TABS.find((t) => t.id === tab)!.label;
-  const weekSwitch = canShowNext && (tab === 'week' || tab === 'shopping') ? <WeekSwitch view={showingNext ? 'next' : 'this'} onChange={chooseView} /> : null;
 
   return (
     <>
@@ -163,16 +112,17 @@ export function App() {
             The app could not open its storage on this phone. Close the app and open it again.
           </p>
         )}
-        {!data && !failed && <p>Loading your week…</p>}
-        {data && shownPlan && (
+        {!data && !failed && <p>Loading your plan…</p>}
+        {data && week && (
           <ErrorBoundary resetKey={tab}>
             {weekSwitch}
-            {tab === 'week' && (
-              <WeekTab key={shownPlan.weekStart} plan={shownPlan} today={data.today} targets={data.settings} onSwap={swap} onReplan={replan} onRefit={refit} />
-            )}
-            {tab === 'shopping' && <ShoppingTab key={shownPlan.weekStart} plan={shownPlan} />}
-            {tab === 'progress' && <ProgressTab settings={data.settings} today={data.today} onSaveSettings={saveSettings} />}
-            {tab === 'settings' && <SettingsTab settings={data.settings} today={data.today} onSaveSettings={saveSettings} onImported={reloadAll} />}
+            {tab === 'week' && week.kind === 'before' && <StartView onOpenShopping={() => setTab('shopping')} />}
+            {tab === 'week' && week.kind === 'done' && <p class="lead">The plan ended on Friday 25 June 2027, midsommarafton. Your weigh-ins and checks are still on the Progress tab.</p>}
+            {tab === 'week' && week.kind === 'week' && <WeekTab key={shownN} n={shownN} today={data.today} level={levelFor(shownN)} stepKcal={STEP_KCAL} />}
+            {tab === 'shopping' && week.kind !== 'done' && <ShoppingTab key={shownN} n={shownN} level={levelFor(shownN)} />}
+            {tab === 'shopping' && week.kind === 'done' && <p class="lead">The plan has ended, so there is no shopping list.</p>}
+            {tab === 'progress' && <ProgressTab today={data.today} changes={data.changes} onChangesSaved={reloadChanges} />}
+            {tab === 'settings' && <SettingsTab today={data.today} changes={data.changes} onImported={reload} />}
           </ErrorBoundary>
         )}
       </main>

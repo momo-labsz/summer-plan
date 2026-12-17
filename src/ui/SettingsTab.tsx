@@ -1,21 +1,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { targetsReachable } from '../domain/planner';
-import { weekdayIndex, addDays } from '../domain/dates';
+import planJson from '../data/rotation-weeks.json';
+import { addDays } from '../domain/dates';
+import { levelOn, STEP_KCAL, type AppliedChange } from '../domain/progress';
+import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
-import { INGREDIENT_MAP, RECIPES } from './data';
 import { formatDayLong } from './format';
+import { targetsFor } from './WeekTab';
+import { changeName } from './ProgressTab';
 
-type Props = { settings: db.Settings; today: string; onSaveSettings: (s: db.Settings) => Promise<void>; onImported: () => Promise<void> };
+const SWAPS = planJson.swaps as unknown as { less: SwapStep[]; more: SwapStep[] };
 
-function readInt(text: string): number | null {
-  const t = text.trim();
-  return /^\d{1,4}$/.test(t) ? Number(t) : null;
-}
+type Props = { today: string; changes: AppliedChange[]; onImported: () => Promise<void> };
 
-export function SettingsTab({ settings, today, onSaveSettings, onImported }: Props) {
-  const [kcal, setKcal] = useState(String(settings.kcal));
-  const [protein, setProtein] = useState(String(settings.protein));
-  const [error, setError] = useState('');
+export function SettingsTab({ today, changes, onImported }: Props) {
   const [status, setStatus] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const [lastBackup, setLastBackup] = useState<string | null | undefined>(undefined);
@@ -25,40 +22,9 @@ export function SettingsTab({ settings, today, onSaveSettings, onImported }: Pro
     db.getLastBackup().then(setLastBackup, () => setLastBackup(null));
   }, []);
 
-  // When the targets change from outside (a restored backup), show them. Not on the first render:
-  // the fields already start from the settings, and a late reset would wipe what was just typed.
-  const firstRender = useRef(true);
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
-    setKcal(String(settings.kcal));
-    setProtein(String(settings.protein));
-  }, [settings.kcal, settings.protein]);
-
-  const saveTargets = async (e: Event) => {
-    e.preventDefault();
-    const k = readInt(kcal);
-    const p = readInt(protein);
-    if (k === null || k < 1000 || k > 6000) {
-      setError('Type calories as a whole number between 1000 and 6000.');
-      return;
-    }
-    if (p === null || p < 20 || p > 400) {
-      setError('Type protein as a whole number between 20 and 400.');
-      return;
-    }
-    // Check by planning a week, so the app never takes a target it cannot plan for.
-    const monday = addDays(today, -weekdayIndex(today));
-    if (!targetsReachable({ kcal: k, protein: p }, monday, RECIPES, INGREDIENT_MAP)) {
-      setError(`The recipes can't reach ${k} kcal with ${p} g protein on every day. Try more calories or less protein.`);
-      return;
-    }
-    await onSaveSettings({ ...settings, kcal: k, protein: p });
-    setError('');
-    setStatus('Targets saved. This week stays as it is: on This week, tap "Fit this week to the new target".');
-  };
+  const level = levelOn(addDays(today, 1), changes) as StepLevel;
+  const targets = targetsFor(level, STEP_KCAL);
+  const inUse = stepsForLevel(SWAPS, level);
 
   const saveBackup = async () => {
     const name = `summer-plan-backup-${today}.json`;
@@ -110,25 +76,31 @@ export function SettingsTab({ settings, today, onSaveSettings, onImported }: Pro
 
       <section aria-labelledby="h-targets">
         <h2 id="h-targets">Daily targets</h2>
-        <form class="stack" onSubmit={saveTargets} noValidate>
-          <label for="kcal">Calories, kcal a day</label>
-          <input id="kcal" type="text" inputMode="numeric" autoComplete="off" value={kcal} onInput={(e) => setKcal((e.currentTarget as HTMLInputElement).value)} />
-          <label for="protein">Protein, g a day</label>
-          <input id="protein" type="text" inputMode="numeric" autoComplete="off" value={protein} onInput={(e) => setProtein((e.currentTarget as HTMLInputElement).value)} />
-          <button type="submit" class="btn btn-primary btn-wide">
-            Save targets
-          </button>
-          {error && (
-            <p class="message message-warn" role="alert">
-              {error}
-            </p>
-          )}
-        </form>
+        <p class="lead" data-testid="targets">
+          {targets.kcal} kcal and {targets.protein} g protein a day
+        </p>
+        <p>
+          They come from your plan: {planJson.targets.kcal} kcal and {planJson.targets.proteinAim} g protein a day
+          {inUse.length > 0 ? `, with ${level < 0 ? 'eat less' : 'eat more'} step ${Math.abs(level) === 2 ? '1 and 2' : '1'} (about ${STEP_KCAL} kcal a step).` : '.'}
+        </p>
+        <p>They change only at a 2-week check, on the Progress tab.</p>
+        {changes.length > 0 && (
+          <ul class="plain-list" aria-label="Changes you applied">
+            {changes.map((c) => (
+              <li>
+                <span>Check {c.check}</span>
+                <span class="amount">
+                  {changeName(c.kind, levelOn(c.checkDate, changes))}, from {formatDayLong(c.from)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="h-backup">
         <h2 id="h-backup">Backup</h2>
-        <p>Your weights and plans are only on this phone. Save a backup file now and then, and keep it somewhere safe.</p>
+        <p>Your weights, ticks and changes are only on this phone. Save a backup file now and then, and keep it somewhere safe.</p>
         {lastBackup !== undefined && <p class="lead">{lastBackup ? `Last backup: ${formatDayLong(lastBackup)}` : 'No backup saved on this phone yet.'}</p>}
         <div class="stack">
           <button type="button" class="btn btn-secondary btn-wide" onClick={saveBackup}>
@@ -154,9 +126,7 @@ export function SettingsTab({ settings, today, onSaveSettings, onImported }: Pro
 
       <section aria-labelledby="h-about">
         <h2 id="h-about">About</h2>
-        <p>
-          Plan started on {formatDayLong(settings.startDate)} {settings.startDate.slice(0, 4)}.
-        </p>
+        <p>Plan from {formatDayLong(planJson.startDate)} 2026 to Friday 25 June 2027.</p>
         <p>
           Nutrition values come from the food database of <span lang="sv">Livsmedels{'­'}verket</span>, the Swedish Food Agency.
         </p>

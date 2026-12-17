@@ -10,7 +10,7 @@ const FIRST: Record<string, string> = {
   'This week': '[data-testid=day] [data-testid=meal-breakfast]',
   'Shopping list': 'label.tick-row',
   Progress: '#kg',
-  Settings: '#kcal',
+  Settings: '[data-testid=targets]',
 };
 
 async function switchTo(page: Page, name: string) {
@@ -19,6 +19,8 @@ async function switchTo(page: Page, name: string) {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: other }).click();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  // What the person sees once the app has brought the title to the top.
+  await expect.poll(async () => Math.round((await page.getByRole('heading', { level: 1 }).boundingBox())!.y)).toBeLessThanOrEqual(1);
 }
 
 for (const width of [360, 412]) {
