@@ -53,6 +53,7 @@ describe('softHyphens: long Swedish compounds may break at their joins', () => {
     ['(Livsmedelsverket\'s answer service)', '(Livsmedels­verket\'s answer service)'],
     ['Fullkornspasta', 'Fullkorns­pasta'],
     ['Grönsaksblandning, fryst', 'Grönsaks­blandning, fryst'],
+    ['Midsommarafton', 'Midsommar­afton'],
   ])('%s', (text, out) => {
     expect(softHyphens(text)).toBe(out);
   });

@@ -85,6 +85,7 @@ type PlanJson = {
     weeks: Record<WeekLetter, { shops: ShopJson[]; spices: string[]; productNotes: string[] }>;
   };
   lastDays: LastDaysJson;
+  checks: { text: string[] };
 };
 
 export const PLAN = planJson as unknown as PlanJson;
@@ -421,6 +422,14 @@ export function weekShops(n: number, level: StepLevel, names: Map<string, string
   const [s1, s2] = PLAN.shopping.weeks[letter].shops as [ShopJson, ShopJson];
   if (n === 1) return [...PLAN.shopping.firstShop.parts.map(firstShopView), shopView(letter, s2, deltas[2], names)];
   return [shopView(letter, s1, deltas[1], names), shopView(letter, s2, deltas[2], names)];
+}
+
+/**
+ * When a change starts, in the plan's own words (checks.text): on the Monday after the check, and
+ * what to do when that week's shop 1 is already done.
+ */
+export function changeTiming(): string[] {
+  return PLAN.checks.text.filter((t) => t.startsWith('A change starts on the Monday after the check') || t.startsWith('If shop 1 for that week is already done'));
 }
 
 export function weekSpices(letter: WeekLetter): string[] {

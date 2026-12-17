@@ -36,6 +36,24 @@ async function seedWeights(page: Page) {
   });
 }
 
+/** Weigh-ins that make checks 2 and 3 low (0,1 kg a week), so check 3 offers "eat less" with Apply. */
+async function seedLowChecks(page: Page) {
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res, rej) => {
+      const r = indexedDB.open('summer-plan', 2);
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    const tx = db.transaction('weights', 'readwrite');
+    for (let d = 0; d < 42; d++) {
+      const week = Math.floor(d / 7);
+      tx.objectStore('weights').put({ date: new Date(Date.UTC(2026, 11, 21 + d)).toISOString().slice(0, 10), kg: Math.round((80 - week * 0.1) * 10) / 10 });
+    }
+    await new Promise((r) => (tx.oncomplete = r));
+    db.close();
+  });
+}
+
 /** Opens a tab and puts it in a busy state: an open recipe, an open day, a ticked line. */
 async function openTab(page: Page, name: (typeof TABS)[number]) {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
@@ -171,6 +189,23 @@ async function checkPage(page: Page, testInfo: TestInfo, file: string) {
   );
   expect(small, 'tap targets under 48 px').toEqual([]);
 
+  // A decimal comma everywhere, the way the plan, the shelf labels and the prices write numbers. Every
+  // text node counts (also inside a closed section, it shows when opened) and every aria-label.
+  // Exempt: web addresses and the licence's version ("CC BY 4.0").
+  const points = await page.evaluate(() => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const texts: string[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) texts.push(n.textContent ?? '');
+    document.querySelectorAll('[aria-label]').forEach((el) => texts.push(el.getAttribute('aria-label') ?? ''));
+    for (const t of texts) {
+      const clean = t.replace(/https?:\/\/\S+/g, '').replace(/CC BY \d+\.\d+/g, '');
+      if (/\d\.\d/.test(clean)) out.push(t.trim().slice(0, 80));
+    }
+    return out;
+  });
+  expect(points, 'a number written with a decimal point').toEqual([]);
+
   // Every id is used once, so aria-controls and label links point at the right element.
   const dupIds = await page.evaluate(() => {
     const ids = Array.from(document.querySelectorAll('[id]')).map((e) => e.id);
@@ -207,6 +242,43 @@ for (const width of WIDTHS) {
         await expect(page.getByRole('heading', { level: 1, name: 'Starts Monday 21 December' })).toBeVisible();
         await page.getByRole('button', { name: /Show the cooking steps/ }).first().click();
         await checkPage(page, testInfo, `before-start-${width}-${font.name}.png`);
+      });
+
+      test('The last days, Friday 25 June (midsommarafton): no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
+        await page.clock.setFixedTime(new Date('2027-06-25T10:00:00+02:00'));
+        await page.reload();
+        await expect(page.getByTestId('celebration')).toBeVisible();
+        await page.getByText('About the last days').click();
+        await page.getByTestId('meal-lunch').first().getByRole('button', { name: /Show what is in the box/ }).click();
+        await checkPage(page, testInfo, `last-days-${width}-${font.name}.png`);
+      });
+
+      test("The last days' shopping, Monday 21 June: no sideways scroll, nothing cut off, no axe failures", async ({ page }, testInfo) => {
+        await page.clock.setFixedTime(new Date('2027-06-21T10:00:00+02:00'));
+        await page.reload();
+        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Shopping list' }).click();
+        await page.getByTestId('shop-last-2').getByRole('checkbox').first().check();
+        await page.getByText('About this shop').first().click();
+        await page.getByText('Before this week. Show the list').click();
+        await page.getByRole('button', { name: 'Show prices' }).click();
+        await checkPage(page, testInfo, `last-days-shopping-${width}-${font.name}.png`);
+      });
+
+      test('Progress with a change to apply (check 3, eat less): no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
+        await page.clock.setFixedTime(new Date('2027-01-31T10:00:00+01:00'));
+        await page.reload();
+        await seedLowChecks(page);
+        await page.reload();
+        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }).click();
+        await expect(page.getByTestId('change-timing')).toBeVisible();
+        await checkPage(page, testInfo, `progress-apply-${width}-${font.name}.png`);
+      });
+
+      test('After midsommar: no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
+        await page.clock.setFixedTime(new Date('2027-06-26T10:00:00+02:00'));
+        await page.reload();
+        await expect(page.getByRole('heading', { level: 1, name: 'After midsommar' })).toBeVisible();
+        await checkPage(page, testInfo, `after-${width}-${font.name}.png`);
       });
 
       for (const name of TABS) {

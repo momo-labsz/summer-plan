@@ -244,3 +244,15 @@ describe('the last days, Monday 21 to Friday 25 June (lastDays)', () => {
     });
   });
 });
+
+import { changeTiming } from '../../src/domain/plan';
+
+describe('when a change starts (shown where Apply is)', () => {
+  it('is the plan\'s own two lines: the Monday after the check, and what to do when shop 1 is already done', () => {
+    expect(changeTiming()).toEqual([
+      'A change starts on the Monday after the check.',
+      "If shop 1 for that week is already done, use what you have at home until the next shop: a few bananas or apples too many don't matter. Buy the new amounts from the next shop.",
+    ]);
+    for (const t of changeTiming()) expect(plan.checks.text).toContain(t);
+  });
+});

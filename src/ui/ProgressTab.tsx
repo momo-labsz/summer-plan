@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import planJson from '../data/rotation-weeks.json';
 import { addDays, daysBetween } from '../domain/dates';
-import { PLAN_START, planWeekOf, weekStartOf, LAST_WEEK } from '../domain/plan';
+import { changeTiming, PLAN_START, planWeekOf, weekStartOf, LAST_WEEK } from '../domain/plan';
 import { evaluateChecks, levelOn, parseKg, PLAN_RULE, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
@@ -109,9 +109,16 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
           </p>
           <p class="advice">{outcomeText(latest)}</p>
           {latest.proposal && !latest.applied && (
-            <button type="button" class="btn btn-primary btn-wide" disabled={busy} onClick={() => apply(latest)}>
-              Apply: {changeName(latest.proposal, latest.levelBefore)}
-            </button>
+            <>
+              <button type="button" class="btn btn-primary btn-wide" disabled={busy} onClick={() => apply(latest)}>
+                Apply: {changeName(latest.proposal, latest.levelBefore)}
+              </button>
+              <div class="message" data-testid="change-timing">
+                {changeTiming().map((t) => (
+                  <p>{readable(t)}</p>
+                ))}
+              </div>
+            </>
           )}
           {latest.applied && !message && <p>You applied this change.</p>}
         </div>

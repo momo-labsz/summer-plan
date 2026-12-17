@@ -329,6 +329,8 @@ test('two low checks: Apply eat less step 1, the meals and targets change from M
   await page.reload();
   await tab(page, 'Progress').click();
   await expect(page.getByTestId('check-latest')).toContainText('Two low checks in a row: eat less, step 1, from Monday 1 February.');
+  // Next to Apply: when the change starts, and what to do if shop 1 is already done (the plan's words).
+  expect(await shown(page.getByTestId('change-timing').locator('p'))).toEqual(plan.checks.text.filter((t) => /^A change starts|^If shop 1/.test(t)));
   await page.getByRole('button', { name: 'Apply: eat less, step 1' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Applied' })).toContainText('Applied: eat less, step 1, from Monday 1 February.');
   await expect(page.getByTestId('steps-in-use')).toContainText('Monday to Friday: the overnight oats without the banana');

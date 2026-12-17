@@ -71,6 +71,7 @@ const COMPOUNDS: [RegExp, string][] = [
   [/(isbergs)(sallad)/gi, '$1­$2'],
   [/(jordnöts)(smör)/gi, '$1­$2'],
   [/(tortilla)(bröd)/gi, '$1­$2'],
+  [/(midsommar)(afton)/gi, '$1­$2'],
 ];
 
 /**

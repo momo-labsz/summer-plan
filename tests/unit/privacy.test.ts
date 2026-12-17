@@ -34,6 +34,12 @@ function repoLines(): { where: string; text: string }[] {
 }
 
 describe('privacy', () => {
+  it('the plan data copy, with its last days (lastDays), is among the lines checked', () => {
+    const plan = repoLines().filter((l) => l.where.startsWith(path.normalize('src/data/rotation-weeks.json')));
+    expect(plan.some((l) => l.text.includes('"lastDays"'))).toBe(true);
+    expect(plan.some((l) => l.text.includes('The next plan is made together after midsommar'))).toBe(true);
+  });
+
   it('no file in the repo names the user or their health', () => {
     const hits = repoLines()
       .filter((l) => PERSONAL.test(l.text))

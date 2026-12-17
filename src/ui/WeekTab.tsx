@@ -163,7 +163,9 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
         <div class="day-head">
           <h2 id={`day-${day.date}`}>Today, {formatDayLong(day.date)}</h2>
           {badges.map((b) => (
-            <p class="badge">{b}</p>
+            <p class="badge" lang={b === 'Midsommarafton' ? 'sv' : undefined}>
+              {readable(b)}
+            </p>
           ))}
         </div>
       ) : (
