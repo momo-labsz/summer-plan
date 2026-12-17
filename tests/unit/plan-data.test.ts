@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { findSeafoodTerms } from '../../src/domain/seafood';
 
 /**
  * The plan's data (rotation-weeks.json, format v3) is made outside this repo, from a private plan.
@@ -18,6 +19,21 @@ describe('plan data copy', () => {
     expect(j.version).toBe(3);
     expect(j.startDate).toBe('2026-12-21');
     expect(j.order).toEqual(['A', 'B']);
+  });
+
+  it('every text in it passes the seafood check (the one exception is the warning not to use Thai currypasta)', () => {
+    const WARNING = 'Use currypulver (dry curry powder), not Thai currypasta: currypasta can contain shrimp.';
+    const hits = (v: unknown, where = ''): string[] => {
+      if (typeof v === 'string') return v !== WARNING && findSeafoodTerms(v).length > 0 ? [`${where}: ${v}`] : [];
+      if (Array.isArray(v)) return v.flatMap((x, i) => hits(x, `${where}[${i}]`));
+      if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => [...hits(k, `${where}.${k} (key)`), ...hits(x, `${where}.${k}`)]);
+      return [];
+    };
+    const plan = JSON.parse(fs.readFileSync(COPY, 'utf8'));
+    expect(hits(plan)).toEqual([]);
+    // The walk reaches the deepest texts: a fish word in a shop line's detail is found.
+    plan.shopping.weeks.B.shops[1].sections[0].lines[0].text[1] = 'Laxfilé, frozen.';
+    expect(hits(plan)).toHaveLength(1);
   });
 
   it.skipIf(!SOURCE || !fs.existsSync(SOURCE))('is byte for byte the same as the source (run: npm run sync-plan)', () => {
