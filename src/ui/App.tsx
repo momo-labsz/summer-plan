@@ -123,7 +123,7 @@ export function App() {
             {weekSwitch}
             {tab === 'week' && week.kind === 'before' && <StartView onOpenShopping={() => setTab('shopping')} />}
             {tab === 'week' && week.kind === 'done' && (
-              <div data-testid="after">
+              <div class="after" data-testid="after">
                 {LAST_DAYS.after.map((t, i) => (
                   <p class={i === 0 ? 'lead' : undefined}>{readable(t)}</p>
                 ))}
