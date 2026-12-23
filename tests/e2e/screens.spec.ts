@@ -46,50 +46,7 @@ const today = (page: Page) => page.getByTestId('day').first();
 /** Texts as shown, without the soft hyphens the app adds at long compounds. */
 const shown = async (l: ReturnType<Page['locator']>) => (await l.allTextContents()).map((t) => t.replace(/\u00AD/g, '').replace(/\u00A0/g, ' '));
 
-// ---------- before the start ----------
-
-test('before the start: the first shop and Sunday 20 December\'s cooking', async ({ page }) => {
-  await openAt(page, '2026-12-17T10:00:00+01:00');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Starts Monday 21 December');
-  await expect(page.getByRole('heading', { level: 2, name: /Saturday 19 December: shop, part 1/ })).toBeVisible();
-  await expect(page.getByTestId('start-dinner')).toContainText('Box 1 of 3, Sunday pot 1');
-  await expect(page.getByTestId('cook-A-sun1')).toBeVisible();
-  await expect(page.getByTestId('cook-A-sun2')).toBeVisible();
-  await page.getByTestId('cook-A-sun1').getByRole('button', { name: /Show the cooking steps/ }).click();
-  const steps = page.getByTestId('cook-A-sun1').locator('ol.steps li');
-  await expect(steps.first()).toBeVisible();
-  expect(await shown(steps)).toEqual(plan.weeks.A.pots[0]!.steps);
-  await page.getByRole('button', { name: 'Open the shopping list' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shopping list');
-  await expect(page.getByTestId('shop-first-1')).toContainText('Food, part 1: Saturday 19 Dec 2026.');
-  await expect(page.getByTestId('shop-first-2')).toBeVisible();
-  await expect(page.getByTestId('shop-A-2')).toBeVisible();
-});
-
-test('before the start: the advice for both trips comes first, and Sunday ends with Monday\'s breakfast, which starts that evening', async ({ page }) => {
-  await openAt(page, '2026-12-17T10:00:00+01:00');
-  const intro = page.getByText(plan.shopping.firstShop.intro[1]!);
-  const saturday = page.getByRole('heading', { level: 2, name: /Saturday 19 December: shop, part 1/ });
-  expect((await intro.boundingBox())!.y).toBeLessThan((await saturday.boundingBox())!.y);
-  const monday = plan.weeks.A.days[0]!.meals.find((m) => m.slot === 'breakfast')!;
-  const meal = plan.quickMeals.find((q) => q.recipeId === monday.recipeId)!;
-  const card = page.getByTestId('start-breakfast');
-  await expect(card).toContainText(meal.name);
-  await expect(page.getByText("Tomorrow's breakfast starts this evening.")).toBeVisible();
-  await card.getByRole('button', { name: /Show the steps/ }).click();
-  expect(await shown(card.locator('ol.steps li'))).toEqual(meal.steps);
-});
-
-test('on Sunday 20 December, part 1 (bought yesterday) waits closed at the end', async ({ page }) => {
-  await openAt(page, '2026-12-20T10:00:00+01:00');
-  await tab(page, 'Shopping list').click();
-  // Whole shops only (each line inside has data-testid "shop-line").
-  await expect(page.getByTestId('shop-first-2').getByRole('checkbox').first()).toBeVisible();
-  const order = await page.locator(':is([data-testid^="shop-first-"], [data-testid^="shop-A-"], [data-testid^="shop-B-"])').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-  expect(order).toEqual(['shop-first-2', 'shop-A-2', 'shop-first-1']);
-  await expect(page.getByTestId('shop-first-1').getByRole('checkbox').first()).toBeHidden();
-  await expect(page.getByTestId('shop-first-2').getByRole('checkbox').first()).toBeVisible();
-});
+// ---------- weeks ----------
 
 test('from Friday, the Shopping list opens on next week\'s shops (the weekend shop); This week stays on this week', async ({ page }) => {
   await openAt(page, '2027-01-22T10:00:00+01:00'); // Friday of week 5

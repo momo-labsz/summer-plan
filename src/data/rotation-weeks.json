@@ -1,10 +1,26 @@
 {
   "format": "summer-plan/rotation-weeks",
-  "version": 3.1,
+  "version": 4.1,
   "changesInThisVersion": [
-    "Displayed text uses a decimal comma (\"1,5 kg\"); numbers stay numbers.",
-    "lastDays: Monday 21 to Friday 25 June, with their own two shops; no Friday pot on midsommarafton.",
-    "checks.rule: minWeighInsPerWeek and notEnoughWeighIns; the texts say what to do when shop 1 is already done."
+    "All changes since version 3.1, the last one in the app. Version 4 never went into the app. What version 4.1 adds to it stands at the end of this list.",
+    "cookEvenings has only sun (sun1, sun2) and wed (wed1, wed2); fri is gone, and cookedOn is never \"fri\". wed1 is the old wed pot, wed2 the old fri pot; ids end in -wed1 and -wed2.",
+    "Boxes of wed2 are eaten from Friday dinner to Sunday lunch: up to 4 days in a fridge at 4 °C or colder. So Friday dinner has isLeftover true, and boxesEaten of wed2 begins with \"Friday dinner\". Each box meal has daysInFridge; see storage.",
+    "thaw: Tuesday for the Wednesday pots (no Thursday thawing), Saturday for the Sunday pots. Mince is bought and cooked on Wednesday, never thawed. New advice in the texts: thaw in a bowl on the lowest shelf.",
+    "days[].gym is the routine name (Upper, Lower, Push, Pull, Legs) or null; gym.week has the week, from gym.startDate.",
+    "Shop 1: needGrams now also has the food for the weekend before (Saturday snack to Sunday evening), because shop 1 is done on that weekend. lines[].weekendGrams says how much of needGrams that is, shops[].note says it in words, and so do the line notes.",
+    "shops[].stepGrams and lastDays.shops[].stepGrams: what each swap step changes on that shop's list, with the weekend food counted in. Use these numbers as they are, do not split the weekly change yourself. Steps in use together add up. Is the need 0 after the steps? Then leave that line out.",
+    "Foods moved between the shops: onion, broccoli, the pasta for the bolognese and Week A's chicken fillet for wed2 are now in shop 1; apples, tomato purée, wholegrain pasta and frozen peas are now in shop 2. The last shops changed in the same way.",
+    "New numbers and words in when, for, weight, usualKg and maxKg of every shop (the weights cover shopping on Saturday and on Sunday).",
+    "Recipe steps: 70 °C for 2 minutes in the middle as the other way to check chicken and pork; one more check step in the lentil curry; the box step says that the grams are raw weights.",
+    "lastDays: gym as a routine name or null, only Wednesday pot 1 is cooked, no thawing on Tuesday; texts without \"below\"; a fish and shellfish reminder on the celebration dinner.",
+    "validFrom: this file is right from Saturday 26 December 2026. Until Friday the 25th the previous version is right (see validFromNote).",
+    "New in version 4.1: shopping.firstShop (19 and 20 December) is gone. In its place: shopping.firstShops.A and .B, for an empty kitchen on any start weekend. Take the one of the food week that starts on the Monday after that weekend.",
+    "New in version 4.1: firstShops has the shape of the old firstShop (intro, parts), but each part has day (\"sat\" or \"sun\") in place of date, because the list is for any weekend. New next to parts: spices (buy only what is missing) and productNotes.",
+    "New in version 4.1: from the first Wednesday on, the normal lists follow, minus what is at home: shop 2 of that week first. Many packs in firstShops are smaller than in the normal lists; shopping.prices.smallPacksDate is the day their prices were read.",
+    "New in version 4.1: foodStart has the texts for somebody who has not started with the food yet. They are right for every weekend.",
+    "New in version 4.1: checks.rule.countsFromFoodWeek (2): a check counts only if its firstWeek is at least the second week of plan food. Every check before that is information only. informationOnlyChecks, firstPossible and days are for food from 21 or 28 December, see checks.daysAreFor.",
+    "New in version 4.1: new lines in checks.text and checks.short for a later start.",
+    "New in version 4.1: the note of shop 1 also says not to count the chicken that is thawing for Sunday."
   ],
   "generatedBy": "the plan builder (build-plan.ts)",
   "source": {
@@ -13,6 +29,8 @@
     "nutrition": "app/src/domain/nutrition.ts (macrosFor)"
   },
   "startDate": "2026-12-21",
+  "validFrom": "2026-12-26",
+  "validFromNote": "Until Friday 25 December 2026 the previous version of this file is right: that week the pot wed2 is cooked on Friday 25 December (its frozen chicken is bought in shop 2 on the 23rd and thawed on the 24th). From Saturday 26 December this file is right, starting with shop 1. If shop 2 on the 23rd followed the previous version, shop 1 on 26 or 27 December also needs 3 apples: they are in shop 2 now. The 5 gym days start on gym.startDate. The wed2 boxes eaten on 26 and 27 December were cooked on Friday, so they are fresher than daysInFridge says.",
   "order": [
     "A",
     "B"
@@ -30,11 +48,22 @@
       "sun2"
     ],
     "wed": [
-      "wed"
-    ],
-    "fri": [
-      "fri"
+      "wed1",
+      "wed2"
     ]
+  },
+  "gym": {
+    "startDate": "2026-12-28",
+    "week": {
+      "mon": "Upper",
+      "tue": "Lower",
+      "wed": null,
+      "thu": "Push",
+      "fri": "Pull",
+      "sat": "Legs",
+      "sun": null
+    },
+    "note": "Week 1 (21 to 27 December) used the previous plan."
   },
   "checkDays": [
     "2027-01-03",
@@ -51,7 +80,7 @@
     "2027-06-06",
     "2027-06-20"
   ],
-  "note": "Sunday pots are cooked on the Sunday that ends the previous week. A week's Sunday dinner is box 1 of the NEXT week's sun1 pot. 'thaw' lists frozen meat to move to the fridge that day, for the next day's pots.",
+  "note": "Sunday pots are cooked on the Sunday that ends the previous week. A week's Sunday dinner is box 1 of the NEXT week's sun1 pot. 'thaw' lists frozen meat to move to the fridge that day, in a bowl on the lowest shelf, for the next day's pots.",
   "weeks": {
     "A": {
       "pots": [
@@ -93,11 +122,11 @@
             "Heat a big non-stick pan or pot on medium-high heat. Fry the onion and chicken with the curry powder, stirring.",
             "No oil is counted in this recipe: if it sticks, add a few spoons of the coconut milk.",
             "Pour in 400 g kokosmjölk lätt (1 can (400 ml)). Add the pepper and 200 g frysta gröna ärtor (a third of a 600 g bag) straight from the freezer.",
-            "Let it simmer for 10 minutes. Cut the biggest piece of chicken: it must be white all the way through.",
+            "Let it simmer for 10 minutes. Cut the biggest piece of chicken: it must be white all the way through. Or measure in it: 70 °C for 2 minutes.",
             "Taste and add salt. Share the rice and the curry equally into the boxes.",
-            "Cool the boxes fast. Each holds about 593 g, so treat it as more than half a litre.",
+            "Cool the boxes fast. Each holds about 593 g, weighed raw, and the rice takes up water. Treat it as more than half a litre.",
             "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.",
-            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge."
+            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge (4 °C or colder)."
           ]
         },
         {
@@ -137,16 +166,16 @@
             "Peel the onion, then weigh 150 g gul lök (about 1 onion). Cut it into wedges.",
             "Put the vegetables on a baking tray (2 trays if it is crowded). Pour 30 g rapsolja over, add salt, pepper and paprika powder, and mix.",
             "Spread 700 g kycklinglårfilé (1 bag (700 g)), thawed, on top. Count the pieces so you can share them equally later.",
-            "Roast for 35 to 40 minutes. Cut the thickest piece of chicken: it must be cooked through, with no pink inside.",
+            "Roast for 35 to 40 minutes. Cut the thickest piece of chicken: no pink inside. Or measure in it: 70 °C for 2 minutes.",
             "While it roasts, boil 400 g fryst broccoli for 3 minutes in salted water and drain it.",
             "Share everything equally into the boxes, with the same number of chicken pieces in each.",
-            "Cool the boxes fast. Each holds about 860 g, so treat it as more than half a litre.",
+            "Cool the boxes fast. Each holds about 860 g, weighed raw. Treat it as more than half a litre.",
             "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.",
-            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge."
+            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge (4 °C or colder)."
           ]
         },
         {
-          "id": "A-wed",
+          "id": "A-wed1",
           "name": "Chili con carne with rice",
           "cookedOn": "wed",
           "recipeId": "chili-con-carne",
@@ -183,26 +212,26 @@
             "Cut out the stem and seeds of the pepper, weigh 150 g paprika röd and cut it into small cubes.",
             "Kidney beans: use any frozen leftover beans first, then open cans. Drain and rinse them, then weigh 380 g kidneybönor.",
             "Freeze the beans that are left in a bag with the date. Use them first next time.",
-            "Fry 500 g nötfärs 10 % (1 pack (500 g)), fresh or thawed, with the onion in a big pot on high heat. Break it up with the spoon until no red is left.",
+            "Fry 500 g nötfärs 10 % (1 pack (500 g)) with the onion in a big pot on high heat. Break it up with the spoon until no red is left.",
             "Stir in 30 g tomatpuré, the pepper, 800 g krossade tomater (2 cans (390 g each)), the beans, chili powder and cumin.",
             "Let it simmer for 20 minutes with the lid half on. Stir now and then.",
             "Check with the food thermometer that the chili is at least 70 °C (Livsmedelsverket: the colour of mince is not enough).",
             "Taste and add salt. Share the rice and the chili equally into the boxes.",
-            "Cool the boxes fast. Each holds about 573 g, so treat it as more than half a litre.",
+            "Cool the boxes fast. Each holds about 573 g, weighed raw, and the rice takes up water. Treat it as more than half a litre.",
             "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.",
-            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge."
+            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge (4 °C or colder)."
           ]
         },
         {
-          "id": "A-fri",
+          "id": "A-wed2",
           "name": "Creamy chicken pasta with spinach",
-          "cookedOn": "fri",
+          "cookedOn": "wed",
           "recipeId": "chicken-spinach-pasta",
           "scale": 1,
           "boxes": 4,
           "portionsPerBox": 1,
           "boxesEaten": [
-            "your dinner tonight",
+            "Friday dinner",
             "Saturday lunch",
             "Saturday dinner",
             "Sunday lunch"
@@ -226,22 +255,22 @@
           "steps": [
             "Boil 360 g fullkornspasta (three quarters of a 500 g pack) in plenty of salted water for as long as the packet says. Drain it.",
             "Weigh 600 g kycklingfilé (about 4 to 5 frozen fillets), thawed, and cut it into bite-size pieces. Crush or chop 10 g vitlök.",
-            "Fry the chicken in a big non-stick pan on medium-high heat until it is cooked through, with no pink inside.",
+            "Fry the chicken in a big non-stick pan on medium-high heat until the biggest piece has no pink inside. Or measure in it: 70 °C for 2 minutes.",
             "No oil is counted in this recipe: a non-stick pan works without it.",
             "Add the garlic and 300 g fryst spenat straight from the freezer. Stir until the spinach has thawed.",
             "Stir in 200 g lätt crème fraiche 13 % (about 2 dl) and let it simmer for 5 minutes.",
             "Mix in the pasta. Grate 40 g hårdost 17 % (about 8 thin slices) over it and stir. Add salt and pepper.",
             "Share it equally into the boxes.",
-            "Cool the boxes fast. Each holds about 378 g, so treat it as more than half a litre.",
+            "Cool the boxes fast. Each holds about 378 g, weighed raw, and the pasta takes up water. Treat it as more than half a litre.",
             "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.",
-            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge."
+            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge (4 °C or colder)."
           ]
         }
       ],
       "days": [
         {
           "day": "mon",
-          "gym": "yes",
+          "gym": "Upper",
           "thaw": [],
           "meals": [
             {
@@ -266,6 +295,7 @@
               "pot": "A-sun1",
               "box": 2,
               "isLeftover": true,
+              "daysInFridge": 1,
               "grams": {
                 "kycklingfile": 200,
                 "kokosmjolk": 133.3,
@@ -296,6 +326,7 @@
               "pot": "A-sun1",
               "box": 3,
               "isLeftover": true,
+              "daysInFridge": 1,
               "grams": {
                 "kycklingfile": 200,
                 "kokosmjolk": 133.3,
@@ -329,8 +360,10 @@
         },
         {
           "day": "tue",
-          "gym": "yes",
-          "thaw": [],
+          "gym": "Lower",
+          "thaw": [
+            "600 g kycklingfilé (about 4 to 5 frozen fillets)"
+          ],
           "meals": [
             {
               "slot": "breakfast",
@@ -354,6 +387,7 @@
               "pot": "A-sun2",
               "box": 1,
               "isLeftover": true,
+              "daysInFridge": 2,
               "grams": {
                 "kycklinglar": 233.3,
                 "potatis": 333.3,
@@ -384,6 +418,7 @@
               "pot": "A-sun2",
               "box": 2,
               "isLeftover": true,
+              "daysInFridge": 2,
               "grams": {
                 "kycklinglar": 233.3,
                 "potatis": 333.3,
@@ -417,7 +452,7 @@
         },
         {
           "day": "wed",
-          "gym": "no",
+          "gym": null,
           "thaw": [],
           "meals": [
             {
@@ -442,6 +477,7 @@
               "pot": "A-sun2",
               "box": 3,
               "isLeftover": true,
+              "daysInFridge": 3,
               "grams": {
                 "kycklinglar": 233.3,
                 "potatis": 333.3,
@@ -469,9 +505,10 @@
               "slot": "dinner",
               "recipeId": "chili-con-carne",
               "portions": 1,
-              "pot": "A-wed",
+              "pot": "A-wed1",
               "box": 1,
               "isLeftover": false,
+              "daysInFridge": 0,
               "grams": {
                 "notfars": 125,
                 "kidneybonor": 95,
@@ -506,10 +543,8 @@
         },
         {
           "day": "thu",
-          "gym": "yes",
-          "thaw": [
-            "600 g kycklingfilé (about 4 to 5 frozen fillets)"
-          ],
+          "gym": "Push",
+          "thaw": [],
           "meals": [
             {
               "slot": "breakfast",
@@ -530,9 +565,10 @@
               "slot": "lunch",
               "recipeId": "chili-con-carne",
               "portions": 1,
-              "pot": "A-wed",
+              "pot": "A-wed1",
               "box": 2,
               "isLeftover": true,
+              "daysInFridge": 1,
               "grams": {
                 "notfars": 125,
                 "kidneybonor": 95,
@@ -561,9 +597,10 @@
               "slot": "dinner",
               "recipeId": "chili-con-carne",
               "portions": 1,
-              "pot": "A-wed",
+              "pot": "A-wed1",
               "box": 3,
               "isLeftover": true,
+              "daysInFridge": 1,
               "grams": {
                 "notfars": 125,
                 "kidneybonor": 95,
@@ -600,7 +637,7 @@
         },
         {
           "day": "fri",
-          "gym": "no",
+          "gym": "Pull",
           "thaw": [],
           "meals": [
             {
@@ -622,9 +659,10 @@
               "slot": "lunch",
               "recipeId": "chili-con-carne",
               "portions": 1,
-              "pot": "A-wed",
+              "pot": "A-wed1",
               "box": 4,
               "isLeftover": true,
+              "daysInFridge": 2,
               "grams": {
                 "notfars": 125,
                 "kidneybonor": 95,
@@ -653,9 +691,10 @@
               "slot": "dinner",
               "recipeId": "chicken-spinach-pasta",
               "portions": 1,
-              "pot": "A-fri",
+              "pot": "A-wed2",
               "box": 1,
-              "isLeftover": false,
+              "isLeftover": true,
+              "daysInFridge": 2,
               "grams": {
                 "kycklingfile": 150,
                 "fullkornspasta": 90,
@@ -691,7 +730,7 @@
         },
         {
           "day": "sat",
-          "gym": "from-week-3",
+          "gym": "Legs",
           "thaw": [
             "the 700 g bag of chicken thighs"
           ],
@@ -714,9 +753,10 @@
               "slot": "lunch",
               "recipeId": "chicken-spinach-pasta",
               "portions": 1,
-              "pot": "A-fri",
+              "pot": "A-wed2",
               "box": 2,
               "isLeftover": true,
+              "daysInFridge": 3,
               "grams": {
                 "kycklingfile": 150,
                 "fullkornspasta": 90,
@@ -744,9 +784,10 @@
               "slot": "dinner",
               "recipeId": "chicken-spinach-pasta",
               "portions": 1,
-              "pot": "A-fri",
+              "pot": "A-wed2",
               "box": 3,
               "isLeftover": true,
+              "daysInFridge": 3,
               "grams": {
                 "kycklingfile": 150,
                 "fullkornspasta": 90,
@@ -782,7 +823,7 @@
         },
         {
           "day": "sun",
-          "gym": "no",
+          "gym": null,
           "thaw": [],
           "meals": [
             {
@@ -803,9 +844,10 @@
               "slot": "lunch",
               "recipeId": "chicken-spinach-pasta",
               "portions": 1,
-              "pot": "A-fri",
+              "pot": "A-wed2",
               "box": 4,
               "isLeftover": true,
+              "daysInFridge": 4,
               "grams": {
                 "kycklingfile": 150,
                 "fullkornspasta": 90,
@@ -836,6 +878,7 @@
               "pot": "B-sun1",
               "box": 1,
               "isLeftover": false,
+              "daysInFridge": 0,
               "grams": {
                 "flaskfile": 233.3,
                 "potatis": 333.3,
@@ -904,14 +947,14 @@
             "Scrub 1000 g potatis (a half of a 2 kg bag), cut big ones in half, and boil them in salted water until a knife slides in easily.",
             "Cut 700 g fläskfilé into slices about 2 cm thick.",
             "Clean and slice 250 g champinjoner (1 box (250 g)).",
-            "Heat 15 g rapsolja in a big pan on medium-high heat. Fry the pork slices on both sides until cooked through. Put them on a plate.",
+            "Heat 15 g rapsolja in a big pan on medium-high heat. Fry the pork slices on both sides until the thickest one has no pink inside. Or measure in it: 70 °C for 2 minutes. Put them on a plate.",
             "Fry the mushrooms in the same pan until soft and golden.",
             "Stir in 200 g lätt crème fraiche 13 % (about 2 dl) and 1 dl water. Put the pork back and let it simmer for a few minutes. Add salt and pepper.",
             "Boil 400 g fryst broccoli for 3 minutes in salted water and drain it.",
             "Share the potatoes, the pork with sauce and the broccoli equally into the boxes.",
-            "Cool the boxes fast. Each holds about 855 g, so treat it as more than half a litre.",
+            "Cool the boxes fast. Each holds about 855 g, weighed raw. Treat it as more than half a litre.",
             "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.",
-            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge."
+            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge (4 °C or colder)."
           ]
         },
         {
@@ -950,15 +993,15 @@
             "Cut out the stem and seeds of the pepper, weigh 200 g paprika röd (about 1 and a quarter red peppers) and cut it into strips.",
             "Put the vegetables on a baking tray (2 trays if it is crowded). Pour 30 g rapsolja over, add salt, pepper and paprika powder, and mix.",
             "Spread 700 g kycklinglårfilé (1 bag (700 g)), thawed, on top, with a little salt and paprika powder. Count the pieces.",
-            "Roast for 35 to 40 minutes. Cut the thickest piece of chicken: it must be cooked through, with no pink inside.",
+            "Roast for 35 to 40 minutes. Cut the thickest piece of chicken: no pink inside. Or measure in it: 70 °C for 2 minutes.",
             "Share everything equally into the boxes, with the same number of chicken pieces in each.",
-            "Cool the boxes fast. Each holds about 660 g, so treat it as more than half a litre.",
+            "Cool the boxes fast. Each holds about 660 g, weighed raw. Treat it as more than half a litre.",
             "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.",
-            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge."
+            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge (4 °C or colder)."
           ]
         },
         {
-          "id": "B-wed",
+          "id": "B-wed1",
           "name": "Chicken and lentil curry with rice",
           "cookedOn": "wed",
           "recipeId": "chicken-lentil-curry",
@@ -998,23 +1041,24 @@
             "No oil is counted in this recipe: if it sticks, add a splash of water.",
             "Add the lentils, 400 g krossade tomater (1 can (390 g)), 400 g kokosmjölk lätt (1 can (400 ml)) and 2 dl water.",
             "Let it simmer for 20 minutes, stirring now and then, until the lentils are soft.",
+            "Cut the biggest piece of chicken: it must be white all the way through. Or measure in it: 70 °C for 2 minutes.",
             "Stir in 150 g fryst spenat straight from the freezer and let it heat through. Taste and add salt.",
             "Share the rice and the curry equally into the boxes.",
-            "Cool the boxes fast. Each holds about 510 g, so treat it as more than half a litre.",
+            "Cool the boxes fast. Each holds about 510 g, weighed raw, and the rice takes up water. Treat it as more than half a litre.",
             "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.",
-            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge."
+            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge (4 °C or colder)."
           ]
         },
         {
-          "id": "B-fri",
+          "id": "B-wed2",
           "name": "Pasta bolognese with extra vegetables",
-          "cookedOn": "fri",
+          "cookedOn": "wed",
           "recipeId": "pasta-bolognese",
           "scale": 1,
           "boxes": 4,
           "portionsPerBox": 1,
           "boxesEaten": [
-            "your dinner tonight",
+            "Friday dinner",
             "Saturday lunch",
             "Saturday dinner",
             "Sunday lunch"
@@ -1041,22 +1085,22 @@
             "Peel and chop the onion, then weigh 150 g gul lök (about 1 onion).",
             "Peel and grate the carrots, then weigh 150 g morötter (about 2 carrots).",
             "Cut the whole zucchini into small cubes: the plan counts 200 g zucchini, and the rest adds very little.",
-            "Fry 500 g nötfärs 10 % (1 pack (500 g)), fresh or thawed, with the onion in a big pot on high heat. Break it up with the spoon until no red is left.",
+            "Fry 500 g nötfärs 10 % (1 pack (500 g)) with the onion in a big pot on high heat. Break it up with the spoon until no red is left.",
             "Add the carrot, the zucchini, 30 g tomatpuré and 800 g krossade tomater (2 cans (390 g each)). Add salt, pepper and oregano.",
             "Let it simmer for 20 minutes with the lid half on. Stir now and then.",
             "Check with the food thermometer that the sauce is at least 70 °C (Livsmedelsverket: the colour of mince is not enough).",
             "Meanwhile boil 360 g pasta (three quarters of a 500 g pack) in plenty of salted water for as long as the packet says. Drain it.",
             "Share the pasta and the sauce equally into the boxes.",
-            "Cool the boxes fast. Each holds about 548 g, so treat it as more than half a litre.",
+            "Cool the boxes fast. Each holds about 548 g, weighed raw, and the pasta takes up water. Treat it as more than half a litre.",
             "Stand the boxes in cold water (change it or add ice packs), or outside when it is a few degrees above zero or colder.",
-            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge."
+            "Then lids on and into the fridge: rice, pasta and potatoes within 2 hours. All boxes stay in the fridge (4 °C or colder)."
           ]
         }
       ],
       "days": [
         {
           "day": "mon",
-          "gym": "yes",
+          "gym": "Upper",
           "thaw": [],
           "meals": [
             {
@@ -1081,6 +1125,7 @@
               "pot": "B-sun1",
               "box": 2,
               "isLeftover": true,
+              "daysInFridge": 1,
               "grams": {
                 "flaskfile": 233.3,
                 "potatis": 333.3,
@@ -1111,6 +1156,7 @@
               "pot": "B-sun1",
               "box": 3,
               "isLeftover": true,
+              "daysInFridge": 1,
               "grams": {
                 "flaskfile": 233.3,
                 "potatis": 333.3,
@@ -1144,7 +1190,7 @@
         },
         {
           "day": "tue",
-          "gym": "yes",
+          "gym": "Lower",
           "thaw": [
             "500 g kycklingfilé (about 4 frozen fillets)"
           ],
@@ -1171,6 +1217,7 @@
               "pot": "B-sun2",
               "box": 1,
               "isLeftover": true,
+              "daysInFridge": 2,
               "grams": {
                 "kycklinglar": 233.3,
                 "sotpotatis": 300,
@@ -1200,6 +1247,7 @@
               "pot": "B-sun2",
               "box": 2,
               "isLeftover": true,
+              "daysInFridge": 2,
               "grams": {
                 "kycklinglar": 233.3,
                 "sotpotatis": 300,
@@ -1234,7 +1282,7 @@
         },
         {
           "day": "wed",
-          "gym": "no",
+          "gym": null,
           "thaw": [],
           "meals": [
             {
@@ -1259,6 +1307,7 @@
               "pot": "B-sun2",
               "box": 3,
               "isLeftover": true,
+              "daysInFridge": 3,
               "grams": {
                 "kycklinglar": 233.3,
                 "sotpotatis": 300,
@@ -1285,9 +1334,10 @@
               "slot": "dinner",
               "recipeId": "chicken-lentil-curry",
               "portions": 1,
-              "pot": "B-wed",
+              "pot": "B-wed1",
               "box": 1,
               "isLeftover": false,
+              "daysInFridge": 0,
               "grams": {
                 "kycklingfile": 125,
                 "linser": 40,
@@ -1324,7 +1374,7 @@
         },
         {
           "day": "thu",
-          "gym": "yes",
+          "gym": "Push",
           "thaw": [],
           "meals": [
             {
@@ -1346,9 +1396,10 @@
               "slot": "lunch",
               "recipeId": "chicken-lentil-curry",
               "portions": 1,
-              "pot": "B-wed",
+              "pot": "B-wed1",
               "box": 2,
               "isLeftover": true,
+              "daysInFridge": 1,
               "grams": {
                 "kycklingfile": 125,
                 "linser": 40,
@@ -1377,9 +1428,10 @@
               "slot": "dinner",
               "recipeId": "chicken-lentil-curry",
               "portions": 1,
-              "pot": "B-wed",
+              "pot": "B-wed1",
               "box": 3,
               "isLeftover": true,
+              "daysInFridge": 1,
               "grams": {
                 "kycklingfile": 125,
                 "linser": 40,
@@ -1416,7 +1468,7 @@
         },
         {
           "day": "fri",
-          "gym": "no",
+          "gym": "Pull",
           "thaw": [],
           "meals": [
             {
@@ -1438,9 +1490,10 @@
               "slot": "lunch",
               "recipeId": "chicken-lentil-curry",
               "portions": 1,
-              "pot": "B-wed",
+              "pot": "B-wed1",
               "box": 4,
               "isLeftover": true,
+              "daysInFridge": 2,
               "grams": {
                 "kycklingfile": 125,
                 "linser": 40,
@@ -1469,9 +1522,10 @@
               "slot": "dinner",
               "recipeId": "pasta-bolognese",
               "portions": 1,
-              "pot": "B-fri",
+              "pot": "B-wed2",
               "box": 1,
-              "isLeftover": false,
+              "isLeftover": true,
+              "daysInFridge": 2,
               "grams": {
                 "notfars": 125,
                 "pasta": 90,
@@ -1508,7 +1562,7 @@
         },
         {
           "day": "sat",
-          "gym": "from-week-3",
+          "gym": "Legs",
           "thaw": [
             "600 g kycklingfilé (about 4 to 5 frozen fillets)",
             "the 700 g bag of chicken thighs"
@@ -1532,9 +1586,10 @@
               "slot": "lunch",
               "recipeId": "pasta-bolognese",
               "portions": 1,
-              "pot": "B-fri",
+              "pot": "B-wed2",
               "box": 2,
               "isLeftover": true,
+              "daysInFridge": 3,
               "grams": {
                 "notfars": 125,
                 "pasta": 90,
@@ -1563,9 +1618,10 @@
               "slot": "dinner",
               "recipeId": "pasta-bolognese",
               "portions": 1,
-              "pot": "B-fri",
+              "pot": "B-wed2",
               "box": 3,
               "isLeftover": true,
+              "daysInFridge": 3,
               "grams": {
                 "notfars": 125,
                 "pasta": 90,
@@ -1600,7 +1656,7 @@
         },
         {
           "day": "sun",
-          "gym": "no",
+          "gym": null,
           "thaw": [],
           "meals": [
             {
@@ -1621,9 +1677,10 @@
               "slot": "lunch",
               "recipeId": "pasta-bolognese",
               "portions": 1,
-              "pot": "B-fri",
+              "pot": "B-wed2",
               "box": 4,
               "isLeftover": true,
+              "daysInFridge": 4,
               "grams": {
                 "notfars": 125,
                 "pasta": 90,
@@ -1655,6 +1712,7 @@
               "pot": "A-sun1",
               "box": 1,
               "isLeftover": false,
+              "daysInFridge": 0,
               "grams": {
                 "kycklingfile": 200,
                 "kokosmjolk": 133.3,
@@ -1704,7 +1762,7 @@
       "name": "Quark bowl with oats, berries and walnuts",
       "when": "Breakfast, Saturday and Sunday",
       "steps": [
-        "The evening before: move a portion of frozen blueberries to the fridge.",
+        "The evening before: move 125 g frysta blåbär (a quarter of a 500 g bag) from the freezer to the fridge.",
         "Quark in a bowl, then the oats, the thawed blueberries and the walnuts on top."
       ]
     },
@@ -1745,8 +1803,22 @@
     "Potatoes: scrub them (no need to peel), cut big ones in half, boil in salted water until a knife slides in easily.",
     "Rice, pasta and potatoes must be cooled and in the fridge within 2 hours (Livsmedelsverket's answer service)."
   ],
+  "storage": {
+    "maxDaysInFridge": 4,
+    "fridgeMaxC": 4,
+    "oldestBoxDays": 4,
+    "text": [
+      "How long a box keeps: Livsmedelsverket says cooked food in a closed box keeps several days, sometimes up to a week, in a fridge at 4 °C.",
+      "The oldest box in this plan is 4 days old: Sunday lunch, cooked on Wednesday.",
+      "So the fridge must be 4 °C or colder: check it with the fridge thermometer. At 8 °C food keeps only about half as long (Livsmedelsverket).",
+      "Warmer than that? Turn the fridge colder, and read the thermometer again the next morning.",
+      "Still too warm? On the cook evening, freeze every box that waits 3 or 4 days: Wednesday lunch, Saturday lunch, Saturday dinner and Sunday lunch.",
+      "Move each of them to the fridge the evening before you eat it."
+    ]
+  },
   "checks": {
     "everyDays": 14,
+    "daysAreFor": "days (informationOnly, note), rule.informationOnlyChecks and rule.firstPossible are for plan food from 21 or 28 December. For a later start, use rule.countsFromFoodWeek: more checks are information only.",
     "days": [
       {
         "n": 1,
@@ -1953,6 +2025,7 @@
       "informationOnlyChecks": [
         1
       ],
+      "countsFromFoodWeek": 2,
       "keepKgPerWeek": [
         0.3,
         1.2
@@ -1986,12 +2059,16 @@
     },
     "text": [
       "Check 1 (Sunday 3 Jan) is information only. It shows your weekly loss, and nothing changes. It does not count for \"two in a row\".",
+      "Started the food later? Then more checks are information only. A check counts only if the earlier of its two weeks is at least your second week of plan food.",
+      "Why: in the first days of eating less, the body also loses water. So the loss in the first week is not only fat.",
+      "Plan food from 21 or 28 December: only check 1. From 4 or 11 January: checks 1 and 2. From 18 or 25 January: checks 1 to 3. From 1 or 8 February: checks 1 to 4.",
       "Weekly loss 0,3 to 1,2 kg: keep everything the same.",
       "Weekly loss over 1,2 kg: eat 150 to 200 kcal more a day (the steps below). One check is enough, also right after a change: losing too fast should not wait.",
       "Weekly loss under 0,3 kg on two checks in a row: eat 150 to 200 kcal less a day (the steps below).",
       "After any change, the count starts again from zero. \"Eat less\" then needs two new low checks after the change.",
       "A check needs at least 4 weigh-ins in each of the two weeks it compares. With fewer it says \"not enough weigh-ins\": nothing changes, and the count of low checks starts again from zero.",
       "The first check that can say \"eat more\" is check 2 (Sunday 17 Jan). The first that can say \"eat less\" is check 3 (Sunday 31 Jan), when checks 2 and 3 are both low.",
+      "With a later start, \"eat more\" can come at your first check that counts, and \"eat less\" at the one after it.",
       "A change starts on the Monday after the check.",
       "If shop 1 for that week is already done, use what you have at home until the next shop: a few bananas or apples too many don't matter. Buy the new amounts from the next shop.",
       "Protein stays at 170 g. The steps below change protein by only a few grams, and every day stays far above 160 g.",
@@ -1999,6 +2076,7 @@
     ],
     "short": [
       "Check 1 (Sun 3 Jan) is information only: it shows your weekly loss, and nothing changes.",
+      "Started the food on 4 January or later? Then more checks are information only: see The 2-week checks.",
       "Weekly loss 0,3 to 1,2 kg: change nothing. Over 1,2 kg: eat about 175 kcal more.",
       "Under 0,3 kg on two checks in a row: eat about 175 kcal less (What to change).",
       "After a change, the count starts again from zero. \"Eat more\" needs only one check, also right after a change.",
@@ -2018,17 +2096,17 @@
     "to": "2027-06-25",
     "foodWeek": "A",
     "text": [
-      "Mon 21 Jun to Thu 24 Jun: eat as in Week A, Monday to Thursday (Week A, Monday). Gym as usual: Monday Upper A, Tuesday Lower A, Thursday Upper B.",
-      "Wed 23 Jun: the last shop 2 on the way home (the list below), then cook the Wednesday pot. It is the last pot.",
-      "Thu 24 Jun: no thawing tonight: there is no Friday pot.",
-      "Fri 25 Jun: midsommarafton, the goal day (below).",
-      "The last shop 1 and shop 2 have their own lists (below). They buy nothing for after Friday 25 June."
+      "Mon 21 Jun to Thu 24 Jun: eat as in Week A, Monday to Thursday (Week A, Monday). Gym as usual: Monday Upper, Tuesday Lower, Thursday Push.",
+      "Tue 22 Jun: no thawing tonight: tomorrow only Wednesday pot 1 is cooked, and it has no frozen chicken.",
+      "Wed 23 Jun: the last shop 2 on the way home, then cook Wednesday pot 1. It is the last pot.",
+      "Fri 25 Jun, midsommarafton: the goal day. No gym and no pot to cook. Lunch is box 4 of Wednesday pot 1, and dinner is the midsommar celebration.",
+      "The last shop 1 and the last shop 2 have their own lists. They buy nothing for after Friday 25 June."
     ],
     "days": [
       {
         "date": "2027-06-21",
         "day": "mon",
-        "gym": "yes",
+        "gym": "Upper",
         "thaw": [],
         "meals": [
           {
@@ -2053,6 +2131,7 @@
             "pot": "A-sun1",
             "box": 2,
             "isLeftover": true,
+            "daysInFridge": 1,
             "grams": {
               "kycklingfile": 200,
               "kokosmjolk": 133.3,
@@ -2083,6 +2162,7 @@
             "pot": "A-sun1",
             "box": 3,
             "isLeftover": true,
+            "daysInFridge": 1,
             "grams": {
               "kycklingfile": 200,
               "kokosmjolk": 133.3,
@@ -2117,7 +2197,7 @@
       {
         "date": "2027-06-22",
         "day": "tue",
-        "gym": "yes",
+        "gym": "Lower",
         "thaw": [],
         "meals": [
           {
@@ -2142,6 +2222,7 @@
             "pot": "A-sun2",
             "box": 1,
             "isLeftover": true,
+            "daysInFridge": 2,
             "grams": {
               "kycklinglar": 233.3,
               "potatis": 333.3,
@@ -2172,6 +2253,7 @@
             "pot": "A-sun2",
             "box": 2,
             "isLeftover": true,
+            "daysInFridge": 2,
             "grams": {
               "kycklinglar": 233.3,
               "potatis": 333.3,
@@ -2206,7 +2288,7 @@
       {
         "date": "2027-06-23",
         "day": "wed",
-        "gym": "no",
+        "gym": null,
         "thaw": [],
         "meals": [
           {
@@ -2231,6 +2313,7 @@
             "pot": "A-sun2",
             "box": 3,
             "isLeftover": true,
+            "daysInFridge": 3,
             "grams": {
               "kycklinglar": 233.3,
               "potatis": 333.3,
@@ -2258,9 +2341,10 @@
             "slot": "dinner",
             "recipeId": "chili-con-carne",
             "portions": 1,
-            "pot": "A-wed",
+            "pot": "A-wed1",
             "box": 1,
             "isLeftover": false,
+            "daysInFridge": 0,
             "grams": {
               "notfars": 125,
               "kidneybonor": 95,
@@ -2296,7 +2380,7 @@
       {
         "date": "2027-06-24",
         "day": "thu",
-        "gym": "yes",
+        "gym": "Push",
         "thaw": [],
         "meals": [
           {
@@ -2318,9 +2402,10 @@
             "slot": "lunch",
             "recipeId": "chili-con-carne",
             "portions": 1,
-            "pot": "A-wed",
+            "pot": "A-wed1",
             "box": 2,
             "isLeftover": true,
+            "daysInFridge": 1,
             "grams": {
               "notfars": 125,
               "kidneybonor": 95,
@@ -2349,9 +2434,10 @@
             "slot": "dinner",
             "recipeId": "chili-con-carne",
             "portions": 1,
-            "pot": "A-wed",
+            "pot": "A-wed1",
             "box": 3,
             "isLeftover": true,
+            "daysInFridge": 1,
             "grams": {
               "notfars": 125,
               "kidneybonor": 95,
@@ -2389,7 +2475,7 @@
       {
         "date": "2027-06-25",
         "day": "fri",
-        "gym": "no",
+        "gym": null,
         "thaw": [],
         "meals": [
           {
@@ -2411,9 +2497,10 @@
             "slot": "lunch",
             "recipeId": "chili-con-carne",
             "portions": 1,
-            "pot": "A-wed",
+            "pot": "A-wed1",
             "box": 4,
             "isLeftover": true,
+            "daysInFridge": 2,
             "grams": {
               "notfars": 125,
               "kidneybonor": 95,
@@ -2458,7 +2545,7 @@
         ],
         "dinner": {
           "celebration": true,
-          "text": "The midsommar celebration: not planned and not counted."
+          "text": "The midsommar celebration: not planned and not counted. Midsommar tables often have fish and shellfish, so check every dish first."
         },
         "totals": {
           "kcal": 1980,
@@ -2471,9 +2558,10 @@
         "shop": 1,
         "title": "The last shop 1: Sat 19 Jun or Sun 20 Jun",
         "when": "Saturday 19 Jun 2027, or Sunday before you cook.",
-        "for": "the 2 Sunday pots (their frozen chicken is from the last shop 2), the quick meals from Monday to Wednesday's snack. Food that keeps: only until Friday 25 June.",
+        "for": "the 2 Sunday pots (their frozen chicken is from shop 2 on Wed 16 Jun), and the quick meals from Monday to Wednesday's snack. Food that keeps: only until Friday 25 June.",
         "weight": "about 9,5 kg. Food only, without packaging.",
-        "kg": 9.31,
+        "note": "\"Need\" also has the food you still eat this weekend, so count everything in your fridge, but not the chicken that is thawing for Sunday.",
+        "kg": 9.36,
         "sections": [
           {
             "section": "Fruit and vegetables",
@@ -2495,6 +2583,26 @@
                 "text": [
                   "Banan: buy 3, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
                   "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 300 g peeled."
+                ]
+              },
+              {
+                "ingredientId": "lok",
+                "name": "Gul lök",
+                "needGrams": 450,
+                "note": "until Friday 25 June",
+                "buy": {
+                  "kind": "upTo",
+                  "count": 1,
+                  "unit": "bag",
+                  "size": "1 kg"
+                },
+                "product": "Lök Gul i Påse Klass 1, Garant",
+                "frozen": false,
+                "priceSek": 9.9,
+                "pricePer": "pack",
+                "text": [
+                  "Gul lök: buy up to 1 bag (1 kg), minus what you have at home. Need 450 g, until Friday 25 June. 9,90 kr each.",
+                  "Lök Gul i Påse Klass 1, Garant."
                 ]
               },
               {
@@ -2538,38 +2646,21 @@
               {
                 "ingredientId": "tomat",
                 "name": "Tomater",
-                "needGrams": 200,
-                "note": "",
+                "needGrams": 400,
+                "note": "for this weekend and until Wednesday",
                 "buy": {
                   "kind": "about",
-                  "count": 2
+                  "count": 4
                 },
                 "product": "Tomat Runda Klass 1",
                 "frozen": false,
                 "priceSek": 37.9,
                 "pricePer": "kg",
                 "text": [
-                  "Tomater: buy about 2, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
-                  "About 125 g each. Need: 200 g."
-                ]
-              },
-              {
-                "ingredientId": "apple",
-                "name": "Äpple",
-                "needGrams": 750,
-                "note": "until Friday 25 June",
-                "buy": {
-                  "kind": "about",
-                  "count": 5
-                },
-                "product": "Äpple Jonagold Klass 1",
-                "frozen": false,
-                "priceSek": 19.9,
-                "pricePer": "kg",
-                "text": [
-                  "Äpple: buy about 5, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
-                  "About 190 g each. Need: 750 g, until Friday 25 June."
-                ]
+                  "Tomater: buy about 4, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
+                  "About 125 g each. Need: 400 g, for this weekend and until Wednesday."
+                ],
+                "weekendGrams": 200
               }
             ]
           },
@@ -2579,25 +2670,26 @@
               {
                 "ingredientId": "skinka",
                 "name": "Rökt skinka, skivad",
-                "needGrams": 80,
-                "note": "",
+                "needGrams": 160,
+                "note": "for this weekend and until Wednesday",
                 "buy": {
                   "kind": "packs",
                   "packs": [
                     {
-                      "grams": 120,
-                      "product": "Skinka Basturökt Deliskivor",
+                      "grams": 200,
+                      "product": "Rökt Skinka Tunna Skivor",
                       "brand": "Garant",
-                      "priceSek": 18.9
+                      "priceSek": 22.9
                     }
                   ]
                 },
                 "product": "Rökt Skinka Tunna Skivor, Garant",
                 "frozen": false,
                 "text": [
-                  "Rökt skinka, skivad: buy 1 × 120 g, minus what you have at home. Need 80 g. 18,90 kr.",
-                  "120 g: Skinka Basturökt Deliskivor, Garant."
-                ]
+                  "Rökt skinka, skivad: buy 1 × 200 g, minus what you have at home. Need 160 g, for this weekend and until Wednesday. 22,90 kr.",
+                  "200 g: Rökt Skinka Tunna Skivor, Garant."
+                ],
+                "weekendGrams": 80
               }
             ]
           },
@@ -2607,11 +2699,11 @@
               {
                 "ingredientId": "keso",
                 "name": "Cottage cheese 4 %",
-                "needGrams": 900,
-                "note": "",
+                "needGrams": 1600,
+                "note": "for this weekend and until Wednesday",
                 "buy": {
                   "kind": "upTo",
-                  "count": 2,
+                  "count": 4,
                   "unit": "tubs",
                   "size": "500 g"
                 },
@@ -2620,9 +2712,10 @@
                 "priceSek": 26.9,
                 "pricePer": "pack",
                 "text": [
-                  "Cottage cheese 4 %: buy up to 2 tubs (500 g each), minus what you have at home. Need 900 g. 26,90 kr each.",
+                  "Cottage cheese 4 %: buy up to 4 tubs (500 g each), minus what you have at home. Need 1,6 kg, for this weekend and until Wednesday. 26,90 kr each.",
                   "Cottage Cheese Naturell 4%, Garant."
-                ]
+                ],
+                "weekendGrams": 700
               },
               {
                 "ingredientId": "ost",
@@ -2647,12 +2740,12 @@
               {
                 "ingredientId": "kvarg",
                 "name": "Kvarg naturell 0,2 %",
-                "needGrams": 600,
-                "note": "",
+                "needGrams": 975,
+                "note": "for this weekend and until Wednesday",
                 "buy": {
                   "kind": "upTo",
-                  "count": 1,
-                  "unit": "tub",
+                  "count": 2,
+                  "unit": "tubs",
                   "size": "900 g"
                 },
                 "product": "Naturell Kvarg 0,2%, Garant",
@@ -2660,9 +2753,10 @@
                 "priceSek": 28.9,
                 "pricePer": "pack",
                 "text": [
-                  "Kvarg naturell 0,2 %: buy up to 1 tub (900 g), minus what you have at home. Need 600 g. 28,90 kr each.",
+                  "Kvarg naturell 0,2 %: buy up to 2 tubs (900 g each), minus what you have at home. Need 975 g, for this weekend and until Wednesday. 28,90 kr each.",
                   "Naturell Kvarg 0,2%, Garant."
-                ]
+                ],
+                "weekendGrams": 375
               },
               {
                 "ingredientId": "mellanmjolk",
@@ -2767,26 +2861,6 @@
                   "Rapsolja: buy 1 bottle (1 litre) when yours is nearly empty. Until the next shop: 30 g. 24,50 kr each.",
                   "Rapsolja, Eldorado."
                 ]
-              },
-              {
-                "ingredientId": "tomatpure",
-                "name": "Tomatpuré",
-                "needGrams": 30,
-                "note": "until Friday 25 June",
-                "buy": {
-                  "kind": "upTo",
-                  "count": 1,
-                  "unit": "pack",
-                  "size": "200 g"
-                },
-                "product": "Tomatpuré, Eldorado",
-                "frozen": false,
-                "priceSek": 13.9,
-                "pricePer": "pack",
-                "text": [
-                  "Tomatpuré: buy up to 1 pack (200 g), minus what you have at home. Need 30 g, until Friday 25 June. 13,90 kr each.",
-                  "Tomatpuré, Eldorado."
-                ]
               }
             ]
           },
@@ -2794,23 +2868,23 @@
             "section": "Freezer",
             "lines": [
               {
-                "ingredientId": "arter",
-                "name": "Gröna ärtor, frysta",
-                "needGrams": 200,
+                "ingredientId": "broccoli",
+                "name": "Broccoli, fryst",
+                "needGrams": 400,
                 "note": "until Friday 25 June",
                 "buy": {
                   "kind": "upTo",
                   "count": 1,
                   "unit": "bag",
-                  "size": "600 g"
+                  "size": "1 kg"
                 },
-                "product": "Ärter Svenska Frysta, Garant",
+                "product": "Broccoli Buketter Frysta, Eldorado",
                 "frozen": true,
-                "priceSek": 18.9,
+                "priceSek": 24.9,
                 "pricePer": "pack",
                 "text": [
-                  "Gröna ärtor, frysta: buy up to 1 bag (600 g), minus what you have at home. Need 200 g, until Friday 25 June. 18,90 kr each.",
-                  "Ärter Svenska Frysta, Garant, frozen."
+                  "Broccoli, fryst: buy up to 1 bag (1 kg), minus what you have at home. Need 400 g, until Friday 25 June. 24,90 kr each.",
+                  "Broccoli Buketter Frysta, Eldorado, frozen."
                 ]
               }
             ]
@@ -2841,8 +2915,8 @@
               {
                 "ingredientId": "knackebrod",
                 "name": "Knäckebröd, fullkorn",
-                "needGrams": 120,
-                "note": "until Friday 25 June",
+                "needGrams": 200,
+                "note": "for this weekend and until Friday 25 June",
                 "buy": {
                   "kind": "upTo",
                   "count": 1,
@@ -2854,21 +2928,55 @@
                 "priceSek": 14.5,
                 "pricePer": "pack",
                 "text": [
-                  "Knäckebröd, fullkorn: buy up to 1 pack (520 g), minus what you have at home. Need 120 g, until Friday 25 June. 14,50 kr each.",
+                  "Knäckebröd, fullkorn: buy up to 1 pack (520 g), minus what you have at home. Need 200 g, for this weekend and until Friday 25 June. 14,50 kr each.",
                   "Husman Knäckebröd, Wasa."
-                ]
+                ],
+                "weekendGrams": 80
               }
             ]
           }
-        ]
+        ],
+        "stepGrams": {
+          "less": [
+            {
+              "step": 1,
+              "grams": {
+                "banan": -300
+              }
+            },
+            {
+              "step": 2,
+              "grams": {
+                "fullkornsbrod": -80,
+                "gurka": 750,
+                "knackebrod": -200
+              }
+            }
+          ],
+          "more": [
+            {
+              "step": 1,
+              "grams": {
+                "valnotter": 193.8
+              }
+            },
+            {
+              "step": 2,
+              "grams": {
+                "knackebrod": 91,
+                "mellanmjolk": 1188
+              }
+            }
+          ]
+        }
       },
       {
         "shop": 2,
         "title": "The last shop 2: Wed 23 Jun",
         "when": "Wednesday 23 Jun 2027, on the way home from work, before you cook.",
-        "for": "the Wednesday pot, the last pot, and the quick meals from Wednesday evening to Friday. No Friday pot and no chicken for a Sunday.",
-        "weight": "about 2,5 kg. Food only, without packaging.",
-        "kg": 2.73,
+        "for": "Wednesday pot 1, the last pot, and the quick meals from Wednesday evening to Friday. Nothing for after Friday 25 June.",
+        "weight": "about 2 kg. Food only, without packaging.",
+        "kg": 2.23,
         "sections": [
           {
             "section": "Fruit and vegetables",
@@ -2890,26 +2998,6 @@
                 "text": [
                   "Banan: buy 2, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
                   "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 200 g peeled."
-                ]
-              },
-              {
-                "ingredientId": "lok",
-                "name": "Gul lök",
-                "needGrams": 150,
-                "note": "until Friday 25 June",
-                "buy": {
-                  "kind": "upTo",
-                  "count": 1,
-                  "unit": "bag",
-                  "size": "1 kg"
-                },
-                "product": "Lök Gul i Påse Klass 1, Garant",
-                "frozen": false,
-                "priceSek": 9.9,
-                "pricePer": "pack",
-                "text": [
-                  "Gul lök: buy up to 1 bag (1 kg), minus what you have at home. Need 150 g, until Friday 25 June. 9,90 kr each.",
-                  "Lök Gul i Påse Klass 1, Garant."
                 ]
               },
               {
@@ -2946,6 +3034,24 @@
                 "text": [
                   "Tomater: buy about 1, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
                   "About 125 g each. Need: 100 g."
+                ]
+              },
+              {
+                "ingredientId": "apple",
+                "name": "Äpple",
+                "needGrams": 300,
+                "note": "until Friday 25 June",
+                "buy": {
+                  "kind": "about",
+                  "count": 2
+                },
+                "product": "Äpple Jonagold Klass 1",
+                "frozen": false,
+                "priceSek": 19.9,
+                "pricePer": "kg",
+                "text": [
+                  "Äpple: buy about 2, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
+                  "About 190 g each. Need: 300 g, until Friday 25 June."
                 ]
               }
             ]
@@ -3116,15 +3222,15 @@
                   "kind": "upTo",
                   "count": 1,
                   "unit": "jar",
-                  "size": "500 g"
+                  "size": "350 g"
                 },
-                "product": "Honung Flytande, Eldorado",
+                "product": "Akaciahonung, Eldorado",
                 "frozen": false,
-                "priceSek": 36.9,
+                "priceSek": 38.9,
                 "pricePer": "pack",
                 "text": [
-                  "Honung: buy up to 1 jar (500 g), minus what you have at home. Need 20 g, until Friday 25 June. 36,90 kr each.",
-                  "Honung Flytande, Eldorado."
+                  "Honung: buy up to 1 jar (350 g), minus what you have at home. Need 20 g, until Friday 25 June. 38,90 kr each.",
+                  "Akaciahonung, Eldorado."
                 ]
               },
               {
@@ -3165,6 +3271,26 @@
                   "Ris, långkornigt: buy up to 1 bag (2 kg), minus what you have at home. Need 280 g, until Friday 25 June. 29,90 kr each.",
                   "Ris Långkornigt, Eldorado."
                 ]
+              },
+              {
+                "ingredientId": "tomatpure",
+                "name": "Tomatpuré",
+                "needGrams": 30,
+                "note": "until Friday 25 June",
+                "buy": {
+                  "kind": "upTo",
+                  "count": 1,
+                  "unit": "pack",
+                  "size": "200 g"
+                },
+                "product": "Tomatpuré, Eldorado",
+                "frozen": false,
+                "priceSek": 13.9,
+                "pricePer": "pack",
+                "text": [
+                  "Tomatpuré: buy up to 1 pack (200 g), minus what you have at home. Need 30 g, until Friday 25 June. 13,90 kr each.",
+                  "Tomatpuré, Eldorado."
+                ]
               }
             ]
           },
@@ -3193,13 +3319,64 @@
               }
             ]
           }
-        ]
+        ],
+        "stepGrams": {
+          "less": [
+            {
+              "step": 1,
+              "grams": {
+                "banan": -200,
+                "havregryn": -40
+              }
+            },
+            {
+              "step": 2,
+              "grams": {
+                "apple": -300,
+                "gurka": 300,
+                "rapsolja": -10
+              }
+            }
+          ],
+          "more": [
+            {
+              "step": 1,
+              "grams": {}
+            },
+            {
+              "step": 2,
+              "grams": {
+                "mellanmjolk": 891
+              }
+            }
+          ]
+        }
       }
     ],
     "after": [
       "Keep weighing in every morning after midsommar too.",
       "The next plan is made together after midsommar, starting from those weigh-ins."
     ]
+  },
+  "foodStart": {
+    "question": "Do you already cook the plan's food?",
+    "choices": {
+      "started": "Yes",
+      "notStarted": "Not yet"
+    },
+    "notStarted": [
+      "Eat normal meals until you start.",
+      "Before the first Sunday, get a kitchen scale, a fridge thermometer, boxes with lids, 2 jars for the oats, pots, a big pan, baking trays, a big knife and 2 cutting boards.",
+      "Before the first Monday, get a bathroom scale and a tape measure.",
+      "Before the first Wednesday, get a food thermometer (for the mince).",
+      "Start on a weekend when you can shop and cook, with the first shop for an empty kitchen.",
+      "The gym does not wait for the food: follow the gym days of the plan.",
+      "The weeks follow the calendar: your first food week starts on the Monday after your weekend."
+    ],
+    "chooseWeekend": "Which weekend do you start?",
+    "midWeek": "In the middle of a week? Eat normal meals until the weekend.",
+    "checks": "A check counts only if the earlier of its two weeks is at least your second week of plan food. Every check before that is information only: in the first days of eating less, the body also loses water. So the loss in the first week is not only fat.",
+    "heavyShop": "After a later start, a normal list can weigh more than its \"at most\", because several packs run out in the same week. Then take small packs of potatoes, onions and eggs that day: no shop is over about 13 kg then."
   },
   "swaps": {
     "howToUse": [
@@ -3731,692 +3908,65 @@
   "shopping": {
     "prices": {
       "date": "2026-12-17",
+      "smallPacksDate": "2026-12-23",
       "currency": "SEK",
       "from": "Willys online shop (willys.se)",
       "note": "Prices change every week."
     },
-    "firstShop": {
-      "intro": [
-        "The first shop fills an empty home, so it is about 21,5 kg: two trips, Saturday and Sunday.",
-        "Each trip is about 10,5 kg, more than a usual shop (about 9 kg). Take the trolley, or order part 1 for pick-up in the store."
-      ],
-      "parts": [
-        {
-          "part": 1,
-          "date": "2026-12-19",
-          "title": "Food, part 1: Saturday 19 Dec 2026.",
-          "kg": 10.68,
-          "note": "It has the frozen chicken for Sunday's pots: put the chicken straight in the fridge, to thaw for Sunday.",
-          "sections": [
-            {
-              "section": "Fruit and vegetables",
-              "lines": [
-                {
-                  "ingredientId": "lok",
-                  "name": "Gul lök",
-                  "needGrams": 300,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "1 kg"
-                  },
-                  "product": "Lök Gul i Påse Klass 1, Garant",
-                  "frozen": false,
-                  "priceSek": 9.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Gul lök: buy up to 1 bag (1 kg), minus what you have at home. Need 300 g. 9,90 kr each.",
-                    "Lök Gul i Påse Klass 1, Garant."
-                  ]
-                },
-                {
-                  "ingredientId": "vitlok",
-                  "name": "Vitlök",
-                  "needGrams": 10,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "net",
-                    "size": "100 g"
-                  },
-                  "product": "Vitlök Kapsel Klass 1",
-                  "frozen": false,
-                  "priceSek": 9.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Vitlök: buy up to 1 net (100 g), minus what you have at home. Need 10 g. 9,90 kr each.",
-                    "Vitlök Kapsel Klass 1."
-                  ]
-                }
-              ]
-            },
-            {
-              "section": "Meat and cold cuts",
-              "lines": [
-                {
-                  "ingredientId": "kycklingfile",
-                  "name": "Kycklingfilé",
-                  "needGrams": 600,
-                  "note": "for Sunday pot 1",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "1 kg"
-                  },
-                  "product": "Kycklingfilé Svensk Fryst, Garant",
-                  "frozen": true,
-                  "priceSek": 87.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Kycklingfilé: buy up to 1 bag (1 kg), minus what you have at home. Need 600 g, for Sunday pot 1. 87,90 kr each.",
-                    "Kycklingfilé Svensk Fryst, Garant, frozen."
-                  ]
-                },
-                {
-                  "ingredientId": "kycklinglar",
-                  "name": "Kycklinglårfilé",
-                  "needGrams": 700,
-                  "note": "for Sunday pot 2",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "700 g"
-                  },
-                  "product": "Kyckling Lårfilé Frysta, Eldorado",
-                  "frozen": true,
-                  "priceSek": 56.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Kycklinglårfilé: buy up to 1 bag (700 g), minus what you have at home. Need 700 g, for Sunday pot 2. 56,90 kr each.",
-                    "Kyckling Lårfilé Frysta, Eldorado, frozen."
-                  ]
-                },
-                {
-                  "ingredientId": "skinka",
-                  "name": "Rökt skinka, skivad",
-                  "needGrams": 80,
-                  "note": "",
-                  "buy": {
-                    "kind": "packs",
-                    "packs": [
-                      {
-                        "grams": 120,
-                        "product": "Skinka Basturökt Deliskivor",
-                        "brand": "Garant",
-                        "priceSek": 18.9
-                      }
-                    ]
-                  },
-                  "product": "Rökt Skinka Tunna Skivor, Garant",
-                  "frozen": false,
-                  "text": [
-                    "Rökt skinka, skivad: buy 1 × 120 g, minus what you have at home. Need 80 g. 18,90 kr.",
-                    "120 g: Skinka Basturökt Deliskivor, Garant."
-                  ]
-                }
-              ]
-            },
-            {
-              "section": "Dairy and eggs",
-              "lines": [
-                {
-                  "ingredientId": "ost",
-                  "name": "Hårdost 17 %",
-                  "needGrams": 100,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "piece",
-                    "size": "about 670 g"
-                  },
-                  "product": "Grevé Lagrad 12-14 Mån 17%, Garant",
-                  "frozen": false,
-                  "priceSek": 125,
-                  "pricePer": "kg",
-                  "text": [
-                    "Hårdost 17 %: buy up to 1 piece (about 670 g), minus what you have at home. Need 100 g. 125,00 kr per kg.",
-                    "Grevé Lagrad 12-14 Mån 17%, Garant."
-                  ]
-                },
-                {
-                  "ingredientId": "mellanmjolk",
-                  "name": "Mellanmjölk 1,5 %",
-                  "needGrams": 450,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "carton",
-                    "size": "1 litre"
-                  },
-                  "product": "Mellanmjölk 1,5%, Garant",
-                  "frozen": false,
-                  "priceSek": 11.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Mellanmjölk 1,5 %: buy up to 1 carton (1 litre), minus what you have at home. Need 450 g. 11,90 kr each.",
-                    "Mellanmjölk 1,5%, Garant."
-                  ]
-                }
-              ]
-            },
-            {
-              "section": "Cupboard (dry food and cans)",
-              "lines": [
-                {
-                  "ingredientId": "honung",
-                  "name": "Honung",
-                  "needGrams": 30,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "jar",
-                    "size": "500 g"
-                  },
-                  "product": "Honung Flytande, Eldorado",
-                  "frozen": false,
-                  "priceSek": 36.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Honung: buy up to 1 jar (500 g), minus what you have at home. Need 30 g. 36,90 kr each.",
-                    "Honung Flytande, Eldorado."
-                  ]
-                },
-                {
-                  "ingredientId": "krossadetomater",
-                  "name": "Krossade tomater",
-                  "needGrams": 800,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 2,
-                    "unit": "cans",
-                    "size": "390 g"
-                  },
-                  "product": "Tomater Krossade, Garant",
-                  "frozen": false,
-                  "priceSek": 9.5,
-                  "pricePer": "pack",
-                  "text": [
-                    "Krossade tomater: buy up to 2 cans (390 g each), minus what you have at home. Need 800 g. 9,50 kr each.",
-                    "Tomater Krossade, Garant."
-                  ]
-                },
-                {
-                  "ingredientId": "ris",
-                  "name": "Ris, långkornigt",
-                  "needGrams": 280,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "2 kg"
-                  },
-                  "product": "Ris Långkornigt, Eldorado",
-                  "frozen": false,
-                  "priceSek": 29.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Ris, långkornigt: buy up to 1 bag (2 kg), minus what you have at home. Need 280 g. 29,90 kr each.",
-                    "Ris Långkornigt, Eldorado."
-                  ]
-                },
-                {
-                  "ingredientId": "tomatpure",
-                  "name": "Tomatpuré",
-                  "needGrams": 30,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "pack",
-                    "size": "200 g"
-                  },
-                  "product": "Tomatpuré, Eldorado",
-                  "frozen": false,
-                  "priceSek": 13.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Tomatpuré: buy up to 1 pack (200 g), minus what you have at home. Need 30 g. 13,90 kr each.",
-                    "Tomatpuré, Eldorado."
-                  ]
-                },
-                {
-                  "ingredientId": "valnotter",
-                  "name": "Valnötter",
-                  "needGrams": 37.5,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "400 g"
-                  },
-                  "product": "Valnötter Naturella, Eldorado",
-                  "frozen": false,
-                  "priceSek": 57.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Valnötter: buy up to 1 bag (400 g), minus what you have at home. Need 38 g. 57,90 kr each.",
-                    "Valnötter Naturella, Eldorado."
-                  ]
-                }
-              ]
-            },
-            {
-              "section": "Freezer",
-              "lines": [
-                {
-                  "ingredientId": "broccoli",
-                  "name": "Broccoli, fryst",
-                  "needGrams": 400,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "1 kg"
-                  },
-                  "product": "Broccoli Buketter Frysta, Eldorado",
-                  "frozen": true,
-                  "priceSek": 24.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Broccoli, fryst: buy up to 1 bag (1 kg), minus what you have at home. Need 400 g. 24,90 kr each.",
-                    "Broccoli Buketter Frysta, Eldorado, frozen."
-                  ]
-                }
-              ]
-            },
-            {
-              "section": "Bread",
-              "lines": [
-                {
-                  "ingredientId": "fullkornsbrod",
-                  "name": "Fullkornsbröd",
-                  "needGrams": 120,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "loaf",
-                    "size": "700 g"
-                  },
-                  "product": "Energi Osötat, Pågen",
-                  "frozen": false,
-                  "priceSek": 31.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Fullkornsbröd: buy up to 1 loaf (700 g), minus what you have at home. Need 120 g. 31,90 kr each.",
-                    "Energi Osötat, Pågen."
-                  ]
-                },
-                {
-                  "ingredientId": "knackebrod",
-                  "name": "Knäckebröd, fullkorn",
-                  "needGrams": 160,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "pack",
-                    "size": "520 g"
-                  },
-                  "product": "Husman Knäckebröd, Wasa",
-                  "frozen": false,
-                  "priceSek": 14.5,
-                  "pricePer": "pack",
-                  "text": [
-                    "Knäckebröd, fullkorn: buy up to 1 pack (520 g), minus what you have at home. Need 160 g. 14,50 kr each.",
-                    "Husman Knäckebröd, Wasa."
-                  ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "part": 2,
-          "date": "2026-12-20",
-          "title": "Food, part 2: Sunday 20 Dec 2026, before you cook.",
-          "kg": 10.6,
-          "note": "Shop 2 for Week A follows on Wednesday 23 Dec 2026.",
-          "sections": [
-            {
-              "section": "Fruit and vegetables",
-              "lines": [
-                {
-                  "ingredientId": "banan",
-                  "name": "Banan",
-                  "needGrams": 300,
-                  "note": "",
-                  "buy": {
-                    "kind": "pieces",
-                    "count": 3,
-                    "each": "one for each oats breakfast"
-                  },
-                  "product": "Banan Klass 1",
-                  "frozen": false,
-                  "priceSek": 21.9,
-                  "pricePer": "kg",
-                  "text": [
-                    "Banan: buy 3, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
-                    "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 300 g peeled."
-                  ]
-                },
-                {
-                  "ingredientId": "morot",
-                  "name": "Morötter",
-                  "needGrams": 300,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "1 kg"
-                  },
-                  "product": "Morötter Klass 1, Garant",
-                  "frozen": false,
-                  "priceSek": 13.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Morötter: buy up to 1 bag (1 kg), minus what you have at home. Need 300 g. 13,90 kr each.",
-                    "Morötter Klass 1, Garant."
-                  ]
-                },
-                {
-                  "ingredientId": "paprika",
-                  "name": "Paprika röd",
-                  "needGrams": 150,
-                  "note": "",
-                  "buy": {
-                    "kind": "about",
-                    "count": 1
-                  },
-                  "product": "Paprika Röd Klass 1",
-                  "frozen": false,
-                  "priceSek": 59.9,
-                  "pricePer": "kg",
-                  "text": [
-                    "Paprika röd: buy about 1, minus what you have at home. Loose: Paprika Röd Klass 1. 59,90 kr per kg.",
-                    "About 200 g each. Need: 150 g."
-                  ]
-                },
-                {
-                  "ingredientId": "potatis",
-                  "name": "Potatis",
-                  "needGrams": 1000,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "2 kg"
-                  },
-                  "product": "Potatis Fast Klass 1, Garant",
-                  "frozen": false,
-                  "priceSek": 19.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Potatis: buy up to 1 bag (2 kg), minus what you have at home. Need 1 kg. 19,90 kr each.",
-                    "Potatis Fast Klass 1, Garant."
-                  ]
-                },
-                {
-                  "ingredientId": "tomat",
-                  "name": "Tomater",
-                  "needGrams": 200,
-                  "note": "",
-                  "buy": {
-                    "kind": "about",
-                    "count": 2
-                  },
-                  "product": "Tomat Runda Klass 1",
-                  "frozen": false,
-                  "priceSek": 37.9,
-                  "pricePer": "kg",
-                  "text": [
-                    "Tomater: buy about 2, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
-                    "About 125 g each. Need: 200 g."
-                  ]
-                },
-                {
-                  "ingredientId": "apple",
-                  "name": "Äpple",
-                  "needGrams": 1050,
-                  "note": "",
-                  "buy": {
-                    "kind": "about",
-                    "count": 7
-                  },
-                  "product": "Äpple Jonagold Klass 1",
-                  "frozen": false,
-                  "priceSek": 19.9,
-                  "pricePer": "kg",
-                  "text": [
-                    "Äpple: buy about 7, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
-                    "About 190 g each. Need: 1,1 kg."
-                  ]
-                }
-              ]
-            },
-            {
-              "section": "Dairy and eggs",
-              "lines": [
-                {
-                  "ingredientId": "keso",
-                  "name": "Cottage cheese 4 %",
-                  "needGrams": 900,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 2,
-                    "unit": "tubs",
-                    "size": "500 g"
-                  },
-                  "product": "Cottage Cheese Naturell 4%, Garant",
-                  "frozen": false,
-                  "priceSek": 26.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Cottage cheese 4 %: buy up to 2 tubs (500 g each), minus what you have at home. Need 900 g. 26,90 kr each.",
-                    "Cottage Cheese Naturell 4%, Garant."
-                  ]
-                },
-                {
-                  "ingredientId": "kvarg",
-                  "name": "Kvarg naturell 0,2 %",
-                  "needGrams": 600,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "tub",
-                    "size": "900 g"
-                  },
-                  "product": "Naturell Kvarg 0,2%, Garant",
-                  "frozen": false,
-                  "priceSek": 28.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Kvarg naturell 0,2 %: buy up to 1 tub (900 g), minus what you have at home. Need 600 g. 28,90 kr each.",
-                    "Naturell Kvarg 0,2%, Garant."
-                  ]
-                }
-              ]
-            },
-            {
-              "section": "Cupboard (dry food and cans)",
-              "lines": [
-                {
-                  "ingredientId": "fullkornspasta",
-                  "name": "Fullkornspasta",
-                  "needGrams": 360,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "pack",
-                    "size": "500 g"
-                  },
-                  "product": "Fusilli Fullkornpasta, Kungsörnen",
-                  "frozen": false,
-                  "priceSek": 15.99,
-                  "pricePer": "pack",
-                  "text": [
-                    "Fullkornspasta: buy up to 1 pack (500 g), minus what you have at home. Need 360 g. 15,99 kr each.",
-                    "Fusilli Fullkornpasta, Kungsörnen."
-                  ]
-                },
-                {
-                  "ingredientId": "havregryn",
-                  "name": "Havregryn",
-                  "needGrams": 210,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "1,5 kg"
-                  },
-                  "product": "Havregryn, Garant",
-                  "frozen": false,
-                  "priceSek": 17.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Havregryn: buy up to 1 bag (1,5 kg), minus what you have at home. Need 210 g. 17,90 kr each.",
-                    "Havregryn, Garant."
-                  ]
-                },
-                {
-                  "ingredientId": "kidneybonor",
-                  "name": "Kidneybönor (burk)",
-                  "needGrams": 380,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 2,
-                    "unit": "cans",
-                    "size": "380 g, 230 g drained"
-                  },
-                  "product": "Kidneybönor Naturella, Garant",
-                  "frozen": false,
-                  "priceSek": 9.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Kidneybönor (burk): buy up to 2 cans (380 g, 230 g drained each), minus what you have at home. Need 380 g. 9,90 kr each.",
-                    "Kidneybönor Naturella, Garant."
-                  ]
-                },
-                {
-                  "ingredientId": "kokosmjolk",
-                  "name": "Kokosmjölk lätt",
-                  "needGrams": 400,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "can",
-                    "size": "400 ml"
-                  },
-                  "product": "Kokosmjölk 7%, Spicefield",
-                  "frozen": false,
-                  "priceSek": 10.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Kokosmjölk lätt: buy up to 1 can (400 ml), minus what you have at home. Need 400 g. 10,90 kr each.",
-                    "Kokosmjölk 7%, Spicefield."
-                  ]
-                },
-                {
-                  "ingredientId": "rapsolja",
-                  "name": "Rapsolja",
-                  "needGrams": 30,
-                  "note": "",
-                  "buy": {
-                    "kind": "whenNearlyEmpty",
-                    "unit": "bottle",
-                    "size": "1 litre"
-                  },
-                  "product": "Rapsolja, Eldorado",
-                  "frozen": false,
-                  "priceSek": 24.5,
-                  "pricePer": "pack",
-                  "text": [
-                    "Rapsolja: buy 1 bottle (1 litre) when yours is nearly empty. Until the next shop: 30 g. 24,50 kr each.",
-                    "Rapsolja, Eldorado."
-                  ]
-                }
-              ]
-            },
-            {
-              "section": "Freezer",
-              "lines": [
-                {
-                  "ingredientId": "arter",
-                  "name": "Gröna ärtor, frysta",
-                  "needGrams": 200,
-                  "note": "",
-                  "buy": {
-                    "kind": "upTo",
-                    "count": 1,
-                    "unit": "bag",
-                    "size": "600 g"
-                  },
-                  "product": "Ärter Svenska Frysta, Garant",
-                  "frozen": true,
-                  "priceSek": 18.9,
-                  "pricePer": "pack",
-                  "text": [
-                    "Gröna ärtor, frysta: buy up to 1 bag (600 g), minus what you have at home. Need 200 g. 18,90 kr each.",
-                    "Ärter Svenska Frysta, Garant, frozen."
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    "weeks": {
+    "firstShops": {
       "A": {
-        "shops": [
+        "intro": [
+          "This fills an empty kitchen before Week A: all the food from Sunday's dinner to Wednesday's snack, about 17 kg in two trips.",
+          "Each trip is about 8,5 kg. Take a trolley or a big backpack. The other way is pick-up in the store (from 59 kr): look at the free times first, and you still carry it home.",
+          "Only Sunday free? Do both trips that day, and buy the chicken for Sunday fresh, not frozen: 600 g kycklingfilé and 700 g kycklinglårfilé. Or thaw the frozen chicken in cold water, in a closed bag.",
+          "The packs are small ones, to keep the trips light.",
+          "From the first Wednesday on, use the normal lists, minus what you have at home. Shop 2 for Week A comes first."
+        ],
+        "parts": [
           {
-            "shop": 1,
-            "when": "the Saturday before Week A, or Sunday before you cook.",
-            "for": "the 2 Sunday pots (their frozen chicken is from the last shop 2), the quick meals from Monday to Wednesday's snack.",
-            "weight": "usually about 9 kg, at most about 10,5 kg. Food only, without packaging.",
-            "usualKg": 8.9,
-            "maxKg": 10.51,
+            "part": 1,
+            "day": "sat",
+            "title": "First shop, trip 1: Saturday",
+            "kg": 8.45,
+            "note": "The frozen chicken for Sunday goes straight into the fridge, in a bowl on the lowest shelf: it needs about a day to thaw. The list says how much. Frozen vegetables go into the freezer.",
             "sections": [
               {
                 "section": "Fruit and vegetables",
                 "lines": [
                   {
-                    "ingredientId": "banan",
-                    "name": "Banan",
+                    "ingredientId": "lok",
+                    "name": "Gul lök",
+                    "needGrams": 450,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "about",
+                      "count": 3
+                    },
+                    "product": "Lök Gul Klass 1",
+                    "frozen": false,
+                    "priceSek": 10.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Gul lök: buy about 3, minus what you have at home. Loose: Lök Gul Klass 1. 10,90 kr per kg.",
+                      "About 175 g each. Need: 450 g, for the whole week."
+                    ]
+                  },
+                  {
+                    "ingredientId": "morot",
+                    "name": "Morötter",
                     "needGrams": 300,
                     "note": "",
                     "buy": {
-                      "kind": "pieces",
-                      "count": 3,
-                      "each": "one for each oats breakfast"
+                      "kind": "about",
+                      "count": 4
                     },
-                    "product": "Banan Klass 1",
+                    "product": "Morot Klass 1",
                     "frozen": false,
-                    "priceSek": 21.9,
+                    "priceSek": 12.9,
                     "pricePer": "kg",
                     "text": [
-                      "Banan: buy 3, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
-                      "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 300 g peeled."
+                      "Morötter: buy about 4, minus what you have at home. Loose: Morot Klass 1. 12,90 kr per kg.",
+                      "About 100 g each. Need: 300 g."
                     ]
                   },
                   {
@@ -4443,36 +3993,266 @@
                     "needGrams": 1000,
                     "note": "for the whole week",
                     "buy": {
+                      "kind": "aLittleMoreThan",
+                      "grams": 1000
+                    },
+                    "product": "Potatis Fast Klass 1",
+                    "frozen": false,
+                    "priceSek": 12.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Potatis: buy a little more than 1 kg, minus what you have at home. Loose: Potatis Fast Klass 1. 12,90 kr per kg.",
+                      "Need: 1 kg, for the whole week."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Meat and cold cuts",
+                "lines": [
+                  {
+                    "ingredientId": "kycklingfile",
+                    "name": "Kycklingfilé",
+                    "needGrams": 600,
+                    "note": "for Sunday pot 1",
+                    "buy": {
                       "kind": "upTo",
                       "count": 1,
                       "unit": "bag",
-                      "size": "2 kg"
+                      "size": "1 kg"
                     },
-                    "product": "Potatis Fast Klass 1, Garant",
+                    "product": "Kycklingfilé Svensk Fryst, Garant",
+                    "frozen": true,
+                    "priceSek": 87.9,
+                    "pricePer": "pack",
+                    "hint": "600 g straight into the fridge, in a bowl, for Sunday. The rest goes into the freezer.",
+                    "text": [
+                      "Kycklingfilé: buy up to 1 bag (1 kg), minus what you have at home. Need 600 g, for Sunday pot 1. 87,90 kr each.",
+                      "Kycklingfilé Svensk Fryst, Garant, frozen.",
+                      "600 g straight into the fridge, in a bowl, for Sunday. The rest goes into the freezer."
+                    ]
+                  },
+                  {
+                    "ingredientId": "kycklinglar",
+                    "name": "Kycklinglårfilé",
+                    "needGrams": 700,
+                    "note": "for Sunday pot 2",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "700 g"
+                    },
+                    "product": "Kyckling Lårfilé Frysta, Eldorado",
+                    "frozen": true,
+                    "priceSek": 56.9,
+                    "pricePer": "pack",
+                    "hint": "Straight into the fridge, in a bowl, for Sunday.",
+                    "text": [
+                      "Kycklinglårfilé: buy up to 1 bag (700 g), minus what you have at home. Need 700 g, for Sunday pot 2. 56,90 kr each.",
+                      "Kyckling Lårfilé Frysta, Eldorado, frozen.",
+                      "Straight into the fridge, in a bowl, for Sunday."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Cupboard (dry food and cans)",
+                "lines": [
+                  {
+                    "ingredientId": "honung",
+                    "name": "Honung",
+                    "needGrams": 30,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "jar",
+                      "size": "350 g"
+                    },
+                    "product": "Akaciahonung, Eldorado",
+                    "frozen": false,
+                    "priceSek": 38.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Honung: buy up to 1 jar (350 g), minus what you have at home. Need 30 g. 38,90 kr each.",
+                      "Akaciahonung, Eldorado."
+                    ]
+                  },
+                  {
+                    "ingredientId": "kokosmjolk",
+                    "name": "Kokosmjölk lätt",
+                    "needGrams": 400,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "can",
+                      "size": "400 ml"
+                    },
+                    "product": "Kokosmjölk 7%, Spicefield",
+                    "frozen": false,
+                    "priceSek": 10.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Kokosmjölk lätt: buy up to 1 can (400 ml), minus what you have at home. Need 400 g, for the whole week. 10,90 kr each.",
+                      "Kokosmjölk 7%, Spicefield."
+                    ]
+                  },
+                  {
+                    "ingredientId": "krossadetomater",
+                    "name": "Krossade tomater",
+                    "needGrams": 800,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 2,
+                      "unit": "cans",
+                      "size": "390 g"
+                    },
+                    "product": "Tomater Krossade, Garant",
+                    "frozen": false,
+                    "priceSek": 9.5,
+                    "pricePer": "pack",
+                    "text": [
+                      "Krossade tomater: buy up to 2 cans (390 g each), minus what you have at home. Need 800 g, for the whole week. 9,50 kr each.",
+                      "Tomater Krossade, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "rapsolja",
+                    "name": "Rapsolja",
+                    "needGrams": 30,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bottle",
+                      "size": "1 litre"
+                    },
+                    "product": "Rapsolja, Eldorado",
+                    "frozen": false,
+                    "priceSek": 24.5,
+                    "pricePer": "pack",
+                    "text": [
+                      "Rapsolja: buy up to 1 bottle (1 litre), minus what you have at home. Need 30 g. 24,50 kr each.",
+                      "Rapsolja, Eldorado."
+                    ]
+                  },
+                  {
+                    "ingredientId": "ris",
+                    "name": "Ris, långkornigt",
+                    "needGrams": 280,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "1 kg"
+                    },
+                    "product": "Långkornigt Ris, Eldorado",
                     "frozen": false,
                     "priceSek": 19.9,
                     "pricePer": "pack",
                     "text": [
-                      "Potatis: buy up to 1 bag (2 kg), minus what you have at home. Need 1 kg, for the whole week. 19,90 kr each.",
-                      "Potatis Fast Klass 1, Garant."
+                      "Ris, långkornigt: buy up to 1 bag (1 kg), minus what you have at home. Need 280 g. 19,90 kr each.",
+                      "Långkornigt Ris, Eldorado."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Freezer",
+                "lines": [
+                  {
+                    "ingredientId": "broccoli",
+                    "name": "Broccoli, fryst",
+                    "needGrams": 400,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "800 g"
+                    },
+                    "product": "Broccoli Buketter Fryst, Garant",
+                    "frozen": true,
+                    "priceSek": 24.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Broccoli, fryst: buy up to 1 bag (800 g), minus what you have at home. Need 400 g, for the whole week. 24,90 kr each.",
+                      "Broccoli Buketter Fryst, Garant, frozen."
+                    ]
+                  },
+                  {
+                    "ingredientId": "arter",
+                    "name": "Gröna ärtor, frysta",
+                    "needGrams": 200,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "600 g"
+                    },
+                    "product": "Ärter Svenska Frysta, Garant",
+                    "frozen": true,
+                    "priceSek": 18.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Gröna ärtor, frysta: buy up to 1 bag (600 g), minus what you have at home. Need 200 g. 18,90 kr each.",
+                      "Ärter Svenska Frysta, Garant, frozen."
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "part": 2,
+            "day": "sun",
+            "title": "First shop, trip 2: Sunday, before you cook",
+            "kg": 8.63,
+            "note": "Don't count the chicken that is thawing: it is for tonight's pots. The frozen chicken from this trip goes into the freezer until Tuesday evening. Then cook the 2 Sunday pots.",
+            "sections": [
+              {
+                "section": "Fruit and vegetables",
+                "lines": [
+                  {
+                    "ingredientId": "banan",
+                    "name": "Banan",
+                    "needGrams": 300,
+                    "note": "",
+                    "buy": {
+                      "kind": "pieces",
+                      "count": 3,
+                      "each": "one for each oats breakfast"
+                    },
+                    "product": "Banan Klass 1",
+                    "frozen": false,
+                    "priceSek": 21.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Banan: buy 3, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
+                      "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 300 g peeled."
                     ]
                   },
                   {
                     "ingredientId": "tomat",
                     "name": "Tomater",
-                    "needGrams": 200,
+                    "needGrams": 300,
                     "note": "",
                     "buy": {
                       "kind": "about",
-                      "count": 2
+                      "count": 3
                     },
                     "product": "Tomat Runda Klass 1",
                     "frozen": false,
                     "priceSek": 37.9,
                     "pricePer": "kg",
                     "text": [
-                      "Tomater: buy about 2, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
-                      "About 125 g each. Need: 200 g."
+                      "Tomater: buy about 3, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
+                      "About 125 g each. Need: 300 g."
                     ]
                   },
                   {
@@ -4498,19 +4278,19 @@
                   {
                     "ingredientId": "apple",
                     "name": "Äpple",
-                    "needGrams": 1050,
-                    "note": "for the whole week",
+                    "needGrams": 450,
+                    "note": "",
                     "buy": {
                       "kind": "about",
-                      "count": 7
+                      "count": 3
                     },
                     "product": "Äpple Jonagold Klass 1",
                     "frozen": false,
                     "priceSek": 19.9,
                     "pricePer": "kg",
                     "text": [
-                      "Äpple: buy about 7, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
-                      "About 190 g each. Need: 1,1 kg, for the whole week."
+                      "Äpple: buy about 3, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
+                      "About 190 g each. Need: 450 g."
                     ]
                   }
                 ]
@@ -4519,9 +4299,31 @@
                 "section": "Meat and cold cuts",
                 "lines": [
                   {
+                    "ingredientId": "kycklingfile",
+                    "name": "Kycklingfilé",
+                    "needGrams": 600,
+                    "note": "for Wednesday pot 2",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "1 kg"
+                    },
+                    "product": "Kycklingfilé Svensk Fryst, Garant",
+                    "frozen": true,
+                    "priceSek": 87.9,
+                    "pricePer": "pack",
+                    "hint": "Straight into the freezer: it is for Wednesday.",
+                    "text": [
+                      "Kycklingfilé: buy up to 1 bag (1 kg), minus what you have at home. Need 600 g, for Wednesday pot 2. 87,90 kr each.",
+                      "Kycklingfilé Svensk Fryst, Garant, frozen.",
+                      "Straight into the freezer: it is for Wednesday."
+                    ]
+                  },
+                  {
                     "ingredientId": "skinka",
                     "name": "Rökt skinka, skivad",
-                    "needGrams": 80,
+                    "needGrams": 120,
                     "note": "",
                     "buy": {
                       "kind": "packs",
@@ -4537,7 +4339,7 @@
                     "product": "Rökt Skinka Tunna Skivor, Garant",
                     "frozen": false,
                     "text": [
-                      "Rökt skinka, skivad: buy 1 × 120 g, minus what you have at home. Need 80 g. 18,90 kr.",
+                      "Rökt skinka, skivad: buy 1 × 120 g, minus what you have at home. Need 120 g. 18,90 kr.",
                       "120 g: Skinka Basturökt Deliskivor, Garant."
                     ]
                   }
@@ -4549,11 +4351,11 @@
                   {
                     "ingredientId": "keso",
                     "name": "Cottage cheese 4 %",
-                    "needGrams": 900,
+                    "needGrams": 1050,
                     "note": "",
                     "buy": {
                       "kind": "upTo",
-                      "count": 2,
+                      "count": 3,
                       "unit": "tubs",
                       "size": "500 g"
                     },
@@ -4562,7 +4364,7 @@
                     "priceSek": 26.9,
                     "pricePer": "pack",
                     "text": [
-                      "Cottage cheese 4 %: buy up to 2 tubs (500 g each), minus what you have at home. Need 900 g. 26,90 kr each.",
+                      "Cottage cheese 4 %: buy up to 3 tubs (500 g each), minus what you have at home. Need 1,1 kg. 26,90 kr each.",
                       "Cottage Cheese Naturell 4%, Garant."
                     ]
                   },
@@ -4574,16 +4376,16 @@
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
-                      "unit": "piece",
-                      "size": "about 670 g"
+                      "unit": "pack",
+                      "size": "150 g"
                     },
-                    "product": "Grevé Lagrad 12-14 Mån 17%, Garant",
+                    "product": "Mild & krämig Skivad Ost 17%, Arla",
                     "frozen": false,
-                    "priceSek": 125,
-                    "pricePer": "kg",
+                    "priceSek": 29.9,
+                    "pricePer": "pack",
                     "text": [
-                      "Hårdost 17 %: buy up to 1 piece (about 670 g), minus what you have at home. Need 100 g, for the whole week. 125,00 kr per kg.",
-                      "Grevé Lagrad 12-14 Mån 17%, Garant."
+                      "Hårdost 17 %: buy up to 1 pack (150 g), minus what you have at home. Need 100 g, for the whole week. 29,90 kr each.",
+                      "Mild & krämig Skivad Ost 17%, Arla."
                     ]
                   },
                   {
@@ -4632,8 +4434,358 @@
                 "section": "Cupboard (dry food and cans)",
                 "lines": [
                   {
-                    "ingredientId": "fullkornspasta",
-                    "name": "Fullkornspasta",
+                    "ingredientId": "havregryn",
+                    "name": "Havregryn",
+                    "needGrams": 210,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "750 g"
+                    },
+                    "product": "Havregryn, Axa",
+                    "frozen": false,
+                    "priceSek": 13.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Havregryn: buy up to 1 bag (750 g), minus what you have at home. Need 210 g. 13,90 kr each.",
+                      "Havregryn, Axa."
+                    ]
+                  },
+                  {
+                    "ingredientId": "kidneybonor",
+                    "name": "Kidneybönor (burk)",
+                    "needGrams": 380,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 2,
+                      "unit": "cans",
+                      "size": "380 g, 230 g drained"
+                    },
+                    "product": "Kidneybönor Naturella, Garant",
+                    "frozen": false,
+                    "priceSek": 9.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Kidneybönor (burk): buy up to 2 cans (380 g, 230 g drained each), minus what you have at home. Need 380 g, for the whole week. 9,90 kr each.",
+                      "Kidneybönor Naturella, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "valnotter",
+                    "name": "Valnötter",
+                    "needGrams": 37.5,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "110 g"
+                    },
+                    "product": "Valnötter Naturell, Garant",
+                    "frozen": false,
+                    "priceSek": 26.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Valnötter: buy up to 1 bag (110 g), minus what you have at home. Need 38 g, for the whole week. 26,90 kr each.",
+                      "Valnötter Naturell, Garant."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Bread",
+                "lines": [
+                  {
+                    "ingredientId": "fullkornsbrod",
+                    "name": "Fullkornsbröd",
+                    "needGrams": 120,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "loaf",
+                      "size": "700 g"
+                    },
+                    "product": "Energi Osötat, Pågen",
+                    "frozen": false,
+                    "priceSek": 31.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Fullkornsbröd: buy up to 1 loaf (700 g), minus what you have at home. Need 120 g, for the whole week. 31,90 kr each.",
+                      "Energi Osötat, Pågen."
+                    ]
+                  },
+                  {
+                    "ingredientId": "knackebrod",
+                    "name": "Knäckebröd, fullkorn",
+                    "needGrams": 200,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "pack",
+                      "size": "260 g"
+                    },
+                    "product": "Husman Rågknäckebröd, Wasa",
+                    "frozen": false,
+                    "priceSek": 11.5,
+                    "pricePer": "pack",
+                    "text": [
+                      "Knäckebröd, fullkorn: buy up to 1 pack (260 g), minus what you have at home. Need 200 g, for the whole week. 11,50 kr each.",
+                      "Husman Rågknäckebröd, Wasa."
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "spices": [
+          "salt",
+          "currypulver",
+          "svartpeppar",
+          "paprikapulver",
+          "kanel"
+        ],
+        "productNotes": [
+          "Use currypulver (dry curry powder), not Thai currypasta: currypasta can contain shrimp."
+        ]
+      },
+      "B": {
+        "intro": [
+          "This fills an empty kitchen before Week B: all the food from Sunday's dinner to Wednesday's snack, about 17 kg in two trips.",
+          "Each trip is about 8,5 kg. Take a trolley or a big backpack. The other way is pick-up in the store (from 59 kr): look at the free times first, and you still carry it home.",
+          "Only Sunday free? Do both trips that day, and buy the chicken for Sunday fresh, not frozen: 700 g kycklinglårfilé. Or thaw the frozen chicken in cold water, in a closed bag.",
+          "The packs are small ones, to keep the trips light.",
+          "From the first Wednesday on, use the normal lists, minus what you have at home. Shop 2 for Week B comes first."
+        ],
+        "parts": [
+          {
+            "part": 1,
+            "day": "sat",
+            "title": "First shop, trip 1: Saturday",
+            "kg": 8.49,
+            "note": "The frozen chicken for Sunday goes straight into the fridge, in a bowl on the lowest shelf: it needs about a day to thaw. The list says how much. Frozen vegetables go into the freezer.",
+            "sections": [
+              {
+                "section": "Fruit and vegetables",
+                "lines": [
+                  {
+                    "ingredientId": "champinjon",
+                    "name": "Champinjoner",
+                    "needGrams": 250,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "box",
+                      "size": "250 g"
+                    },
+                    "product": "Champinjoner Klass 1, Garant",
+                    "frozen": false,
+                    "priceSek": 15.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Champinjoner: buy up to 1 box (250 g), minus what you have at home. Need 250 g. 15,90 kr each.",
+                      "Champinjoner Klass 1, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "lok",
+                    "name": "Gul lök",
+                    "needGrams": 450,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "about",
+                      "count": 3
+                    },
+                    "product": "Lök Gul Klass 1",
+                    "frozen": false,
+                    "priceSek": 10.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Gul lök: buy about 3, minus what you have at home. Loose: Lök Gul Klass 1. 10,90 kr per kg.",
+                      "About 175 g each. Need: 450 g, for the whole week."
+                    ]
+                  },
+                  {
+                    "ingredientId": "paprika",
+                    "name": "Paprika röd",
+                    "needGrams": 200,
+                    "note": "",
+                    "buy": {
+                      "kind": "about",
+                      "count": 2
+                    },
+                    "product": "Paprika Röd Klass 1",
+                    "frozen": false,
+                    "priceSek": 59.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Paprika röd: buy about 2, minus what you have at home. Loose: Paprika Röd Klass 1. 59,90 kr per kg.",
+                      "About 200 g each. Need: 200 g."
+                    ]
+                  },
+                  {
+                    "ingredientId": "potatis",
+                    "name": "Potatis",
+                    "needGrams": 1000,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "aLittleMoreThan",
+                      "grams": 1000
+                    },
+                    "product": "Potatis Fast Klass 1",
+                    "frozen": false,
+                    "priceSek": 12.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Potatis: buy a little more than 1 kg, minus what you have at home. Loose: Potatis Fast Klass 1. 12,90 kr per kg.",
+                      "Need: 1 kg, for the whole week."
+                    ]
+                  },
+                  {
+                    "ingredientId": "sotpotatis",
+                    "name": "Sötpotatis",
+                    "needGrams": 900,
+                    "note": "",
+                    "buy": {
+                      "kind": "aLittleMoreThan",
+                      "grams": 900
+                    },
+                    "product": "Sötpotatis Klass 1",
+                    "frozen": false,
+                    "priceSek": 24.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Sötpotatis: buy a little more than 900 g, minus what you have at home. Loose: Sötpotatis Klass 1. 24,90 kr per kg.",
+                      "About 250 g each. The plan weighs it after peeling, so buy a little more than you need. Need: 900 g."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Meat and cold cuts",
+                "lines": [
+                  {
+                    "ingredientId": "flaskfile",
+                    "name": "Fläskfilé",
+                    "needGrams": 700,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "piece",
+                      "size": "about 650 g"
+                    },
+                    "product": "Fläskfilé, Danish Crown",
+                    "frozen": false,
+                    "priceSek": 116,
+                    "pricePer": "kg",
+                    "text": [
+                      "Fläskfilé: buy up to 1 piece (about 650 g), minus what you have at home. Need 700 g. 116,00 kr per kg.",
+                      "Fläskfilé, Danish Crown.",
+                      "One piece is close enough to 700 g (see Notes on the products)."
+                    ]
+                  },
+                  {
+                    "ingredientId": "kycklinglar",
+                    "name": "Kycklinglårfilé",
+                    "needGrams": 700,
+                    "note": "for Sunday pot 2",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "700 g"
+                    },
+                    "product": "Kyckling Lårfilé Frysta, Eldorado",
+                    "frozen": true,
+                    "priceSek": 56.9,
+                    "pricePer": "pack",
+                    "hint": "Straight into the fridge, in a bowl, for Sunday.",
+                    "text": [
+                      "Kycklinglårfilé: buy up to 1 bag (700 g), minus what you have at home. Need 700 g, for Sunday pot 2. 56,90 kr each.",
+                      "Kyckling Lårfilé Frysta, Eldorado, frozen.",
+                      "Straight into the fridge, in a bowl, for Sunday."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Dairy and eggs",
+                "lines": [
+                  {
+                    "ingredientId": "cremefraiche",
+                    "name": "Lätt crème fraiche 13 %",
+                    "needGrams": 200,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "carton",
+                      "size": "2 dl"
+                    },
+                    "product": "Crème Fraiche Lätt 13%, Garant",
+                    "frozen": false,
+                    "priceSek": 9.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Lätt crème fraiche 13 %: buy up to 1 carton (2 dl), minus what you have at home. Need 200 g. 9,90 kr each.",
+                      "Crème Fraiche Lätt 13%, Garant."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Cupboard (dry food and cans)",
+                "lines": [
+                  {
+                    "ingredientId": "havregryn",
+                    "name": "Havregryn",
+                    "needGrams": 210,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "750 g"
+                    },
+                    "product": "Havregryn, Axa",
+                    "frozen": false,
+                    "priceSek": 13.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Havregryn: buy up to 1 bag (750 g), minus what you have at home. Need 210 g. 13,90 kr each.",
+                      "Havregryn, Axa."
+                    ]
+                  },
+                  {
+                    "ingredientId": "krossadetomater",
+                    "name": "Krossade tomater",
+                    "needGrams": 1200,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 3,
+                      "unit": "cans",
+                      "size": "390 g"
+                    },
+                    "product": "Tomater Krossade, Garant",
+                    "frozen": false,
+                    "priceSek": 9.5,
+                    "pricePer": "pack",
+                    "text": [
+                      "Krossade tomater: buy up to 3 cans (390 g each), minus what you have at home. Need 1,2 kg, for the whole week. 9,50 kr each.",
+                      "Tomater Krossade, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "pasta",
+                    "name": "Pasta",
                     "needGrams": 360,
                     "note": "for the whole week",
                     "buy": {
@@ -4642,15 +4794,727 @@
                       "unit": "pack",
                       "size": "500 g"
                     },
-                    "product": "Fusilli Fullkornpasta, Kungsörnen",
+                    "product": "Penne Rigate, Garant",
                     "frozen": false,
-                    "priceSek": 15.99,
+                    "priceSek": 11.9,
                     "pricePer": "pack",
                     "text": [
-                      "Fullkornspasta: buy up to 1 pack (500 g), minus what you have at home. Need 360 g, for the whole week. 15,99 kr each.",
-                      "Fusilli Fullkornpasta, Kungsörnen."
+                      "Pasta: buy up to 1 pack (500 g), minus what you have at home. Need 360 g, for the whole week. 11,90 kr each.",
+                      "Penne Rigate, Garant."
                     ]
                   },
+                  {
+                    "ingredientId": "rapsolja",
+                    "name": "Rapsolja",
+                    "needGrams": 50,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bottle",
+                      "size": "1 litre"
+                    },
+                    "product": "Rapsolja, Eldorado",
+                    "frozen": false,
+                    "priceSek": 24.5,
+                    "pricePer": "pack",
+                    "text": [
+                      "Rapsolja: buy up to 1 bottle (1 litre), minus what you have at home. Need 50 g. 24,50 kr each.",
+                      "Rapsolja, Eldorado."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Freezer",
+                "lines": [
+                  {
+                    "ingredientId": "broccoli",
+                    "name": "Broccoli, fryst",
+                    "needGrams": 400,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "800 g"
+                    },
+                    "product": "Broccoli Buketter Fryst, Garant",
+                    "frozen": true,
+                    "priceSek": 24.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Broccoli, fryst: buy up to 1 bag (800 g), minus what you have at home. Need 400 g, for the whole week. 24,90 kr each.",
+                      "Broccoli Buketter Fryst, Garant, frozen."
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "part": 2,
+            "day": "sun",
+            "title": "First shop, trip 2: Sunday, before you cook",
+            "kg": 8.44,
+            "note": "Don't count the chicken that is thawing: it is for tonight's pots. The frozen chicken from this trip goes into the freezer until Tuesday evening. Then cook the 2 Sunday pots.",
+            "sections": [
+              {
+                "section": "Fruit and vegetables",
+                "lines": [
+                  {
+                    "ingredientId": "banan",
+                    "name": "Banan",
+                    "needGrams": 300,
+                    "note": "",
+                    "buy": {
+                      "kind": "pieces",
+                      "count": 3,
+                      "each": "one for each oats breakfast"
+                    },
+                    "product": "Banan Klass 1",
+                    "frozen": false,
+                    "priceSek": 21.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Banan: buy 3, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
+                      "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 300 g peeled."
+                    ]
+                  },
+                  {
+                    "ingredientId": "tomat",
+                    "name": "Tomater",
+                    "needGrams": 200,
+                    "note": "",
+                    "buy": {
+                      "kind": "about",
+                      "count": 2
+                    },
+                    "product": "Tomat Runda Klass 1",
+                    "frozen": false,
+                    "priceSek": 37.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Tomater: buy about 2, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
+                      "About 125 g each. Need: 200 g."
+                    ]
+                  },
+                  {
+                    "ingredientId": "apple",
+                    "name": "Äpple",
+                    "needGrams": 450,
+                    "note": "",
+                    "buy": {
+                      "kind": "about",
+                      "count": 3
+                    },
+                    "product": "Äpple Jonagold Klass 1",
+                    "frozen": false,
+                    "priceSek": 19.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Äpple: buy about 3, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
+                      "About 190 g each. Need: 450 g."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Meat and cold cuts",
+                "lines": [
+                  {
+                    "ingredientId": "kycklingfile",
+                    "name": "Kycklingfilé",
+                    "needGrams": 500,
+                    "note": "for Wednesday pot 1",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "1 kg"
+                    },
+                    "product": "Kycklingfilé Svensk Fryst, Garant",
+                    "frozen": true,
+                    "priceSek": 87.9,
+                    "pricePer": "pack",
+                    "hint": "Straight into the freezer: it is for Wednesday.",
+                    "text": [
+                      "Kycklingfilé: buy up to 1 bag (1 kg), minus what you have at home. Need 500 g, for Wednesday pot 1. 87,90 kr each.",
+                      "Kycklingfilé Svensk Fryst, Garant, frozen.",
+                      "Straight into the freezer: it is for Wednesday."
+                    ]
+                  },
+                  {
+                    "ingredientId": "skinka",
+                    "name": "Rökt skinka, skivad",
+                    "needGrams": 130,
+                    "note": "",
+                    "buy": {
+                      "kind": "packs",
+                      "packs": [
+                        {
+                          "grams": 200,
+                          "product": "Rökt Skinka Tunna Skivor",
+                          "brand": "Garant",
+                          "priceSek": 22.9
+                        }
+                      ]
+                    },
+                    "product": "Rökt Skinka Tunna Skivor, Garant",
+                    "frozen": false,
+                    "text": [
+                      "Rökt skinka, skivad: buy 1 × 200 g, minus what you have at home. Need 130 g. 22,90 kr.",
+                      "200 g: Rökt Skinka Tunna Skivor, Garant."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Dairy and eggs",
+                "lines": [
+                  {
+                    "ingredientId": "keso",
+                    "name": "Cottage cheese 4 %",
+                    "needGrams": 900,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 2,
+                      "unit": "tubs",
+                      "size": "500 g"
+                    },
+                    "product": "Cottage Cheese Naturell 4%, Garant",
+                    "frozen": false,
+                    "priceSek": 26.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Cottage cheese 4 %: buy up to 2 tubs (500 g each), minus what you have at home. Need 900 g. 26,90 kr each.",
+                      "Cottage Cheese Naturell 4%, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "ost",
+                    "name": "Hårdost 17 %",
+                    "needGrams": 80,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "pack",
+                      "size": "150 g"
+                    },
+                    "product": "Mild & krämig Skivad Ost 17%, Arla",
+                    "frozen": false,
+                    "priceSek": 29.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Hårdost 17 %: buy up to 1 pack (150 g), minus what you have at home. Need 80 g, for the whole week. 29,90 kr each.",
+                      "Mild & krämig Skivad Ost 17%, Arla."
+                    ]
+                  },
+                  {
+                    "ingredientId": "kvarg",
+                    "name": "Kvarg naturell 0,2 %",
+                    "needGrams": 600,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "tub",
+                      "size": "900 g"
+                    },
+                    "product": "Naturell Kvarg 0,2%, Garant",
+                    "frozen": false,
+                    "priceSek": 28.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Kvarg naturell 0,2 %: buy up to 1 tub (900 g), minus what you have at home. Need 600 g. 28,90 kr each.",
+                      "Naturell Kvarg 0,2%, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "mellanmjolk",
+                    "name": "Mellanmjölk 1,5 %",
+                    "needGrams": 450,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "carton",
+                      "size": "1 litre"
+                    },
+                    "product": "Mellanmjölk 1,5%, Garant",
+                    "frozen": false,
+                    "priceSek": 11.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Mellanmjölk 1,5 %: buy up to 1 carton (1 litre), minus what you have at home. Need 450 g. 11,90 kr each.",
+                      "Mellanmjölk 1,5%, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "agg",
+                    "name": "Ägg",
+                    "needGrams": 150,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "pack",
+                      "size": "6 eggs"
+                    },
+                    "product": "Ägg 6pack Frigående Inomhus Medium/large, Lantägg",
+                    "frozen": false,
+                    "priceSek": 17.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Ägg: buy up to 1 pack (6 eggs), minus what you have at home. Need 150 g (about 3 eggs). 17,90 kr each.",
+                      "Ägg 6pack Frigående Inomhus Medium/large, Lantägg."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Cupboard (dry food and cans)",
+                "lines": [
+                  {
+                    "ingredientId": "honung",
+                    "name": "Honung",
+                    "needGrams": 30,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "jar",
+                      "size": "350 g"
+                    },
+                    "product": "Akaciahonung, Eldorado",
+                    "frozen": false,
+                    "priceSek": 38.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Honung: buy up to 1 jar (350 g), minus what you have at home. Need 30 g. 38,90 kr each.",
+                      "Akaciahonung, Eldorado."
+                    ]
+                  },
+                  {
+                    "ingredientId": "kokosmjolk",
+                    "name": "Kokosmjölk lätt",
+                    "needGrams": 400,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "can",
+                      "size": "400 ml"
+                    },
+                    "product": "Kokosmjölk 7%, Spicefield",
+                    "frozen": false,
+                    "priceSek": 10.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Kokosmjölk lätt: buy up to 1 can (400 ml), minus what you have at home. Need 400 g, for the whole week. 10,90 kr each.",
+                      "Kokosmjölk 7%, Spicefield."
+                    ]
+                  },
+                  {
+                    "ingredientId": "linser",
+                    "name": "Röda linser (torra)",
+                    "needGrams": 160,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "400 g"
+                    },
+                    "product": "Röda Linser, GoGreen",
+                    "frozen": false,
+                    "priceSek": 18.83,
+                    "pricePer": "pack",
+                    "text": [
+                      "Röda linser (torra): buy up to 1 bag (400 g), minus what you have at home. Need 160 g, for the whole week. 18,83 kr each.",
+                      "Röda Linser, GoGreen."
+                    ]
+                  },
+                  {
+                    "ingredientId": "valnotter",
+                    "name": "Valnötter",
+                    "needGrams": 37.5,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "110 g"
+                    },
+                    "product": "Valnötter Naturell, Garant",
+                    "frozen": false,
+                    "priceSek": 26.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Valnötter: buy up to 1 bag (110 g), minus what you have at home. Need 38 g, for the whole week. 26,90 kr each.",
+                      "Valnötter Naturell, Garant."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Freezer",
+                "lines": [
+                  {
+                    "ingredientId": "spenat",
+                    "name": "Spenat, fryst",
+                    "needGrams": 50,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "450 g"
+                    },
+                    "product": "Hackad Spenat Fryst, Findus",
+                    "frozen": true,
+                    "priceSek": 14.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Spenat, fryst: buy up to 1 bag (450 g), minus what you have at home. Need 50 g. 14,90 kr each.",
+                      "Hackad Spenat Fryst, Findus, frozen."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Bread",
+                "lines": [
+                  {
+                    "ingredientId": "fullkornsbrod",
+                    "name": "Fullkornsbröd",
+                    "needGrams": 160,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "loaf",
+                      "size": "700 g"
+                    },
+                    "product": "Energi Osötat, Pågen",
+                    "frozen": false,
+                    "priceSek": 31.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Fullkornsbröd: buy up to 1 loaf (700 g), minus what you have at home. Need 160 g, for the whole week. 31,90 kr each.",
+                      "Energi Osötat, Pågen."
+                    ]
+                  },
+                  {
+                    "ingredientId": "knackebrod",
+                    "name": "Knäckebröd, fullkorn",
+                    "needGrams": 160,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "pack",
+                      "size": "260 g"
+                    },
+                    "product": "Husman Rågknäckebröd, Wasa",
+                    "frozen": false,
+                    "priceSek": 11.5,
+                    "pricePer": "pack",
+                    "text": [
+                      "Knäckebröd, fullkorn: buy up to 1 pack (260 g), minus what you have at home. Need 160 g, for the whole week. 11,50 kr each.",
+                      "Husman Rågknäckebröd, Wasa."
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "spices": [
+          "salt",
+          "svartpeppar",
+          "paprikapulver",
+          "kanel"
+        ],
+        "productNotes": []
+      }
+    },
+    "weeks": {
+      "A": {
+        "shops": [
+          {
+            "shop": 1,
+            "when": "the Saturday before Week A, or Sunday before you cook.",
+            "for": "the 2 Sunday pots (their frozen chicken is from Wednesday's shop 2), the quick meals from Monday to Wednesday's snack, and the frozen chicken for Wednesday pot 2.",
+            "weight": "usually about 9 kg, at most about 11,5 kg. Food only, without packaging.",
+            "note": "\"Need\" also has the food you still eat this weekend, so count everything in your fridge, but not the chicken that is thawing for Sunday.",
+            "usualKg": 9.13,
+            "maxKg": 11.25,
+            "sections": [
+              {
+                "section": "Fruit and vegetables",
+                "lines": [
+                  {
+                    "ingredientId": "banan",
+                    "name": "Banan",
+                    "needGrams": 300,
+                    "note": "",
+                    "buy": {
+                      "kind": "pieces",
+                      "count": 3,
+                      "each": "one for each oats breakfast"
+                    },
+                    "product": "Banan Klass 1",
+                    "frozen": false,
+                    "priceSek": 21.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Banan: buy 3, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
+                      "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 300 g peeled."
+                    ]
+                  },
+                  {
+                    "ingredientId": "lok",
+                    "name": "Gul lök",
+                    "needGrams": 450,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "1 kg"
+                    },
+                    "product": "Lök Gul i Påse Klass 1, Garant",
+                    "frozen": false,
+                    "priceSek": 9.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Gul lök: buy up to 1 bag (1 kg), minus what you have at home. Need 450 g, for the whole week. 9,90 kr each.",
+                      "Lök Gul i Påse Klass 1, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "paprika",
+                    "name": "Paprika röd",
+                    "needGrams": 150,
+                    "note": "",
+                    "buy": {
+                      "kind": "about",
+                      "count": 1
+                    },
+                    "product": "Paprika Röd Klass 1",
+                    "frozen": false,
+                    "priceSek": 59.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Paprika röd: buy about 1, minus what you have at home. Loose: Paprika Röd Klass 1. 59,90 kr per kg.",
+                      "About 200 g each. Need: 150 g."
+                    ]
+                  },
+                  {
+                    "ingredientId": "potatis",
+                    "name": "Potatis",
+                    "needGrams": 1000,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "2 kg"
+                    },
+                    "product": "Potatis Fast Klass 1, Garant",
+                    "frozen": false,
+                    "priceSek": 19.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Potatis: buy up to 1 bag (2 kg), minus what you have at home. Need 1 kg, for the whole week. 19,90 kr each.",
+                      "Potatis Fast Klass 1, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "tomat",
+                    "name": "Tomater",
+                    "needGrams": 400,
+                    "note": "for this weekend and until Wednesday",
+                    "buy": {
+                      "kind": "about",
+                      "count": 4
+                    },
+                    "product": "Tomat Runda Klass 1",
+                    "frozen": false,
+                    "priceSek": 37.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Tomater: buy about 4, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
+                      "About 125 g each. Need: 400 g, for this weekend and until Wednesday."
+                    ],
+                    "weekendGrams": 200
+                  },
+                  {
+                    "ingredientId": "vitlok",
+                    "name": "Vitlök",
+                    "needGrams": 10,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "net",
+                      "size": "100 g"
+                    },
+                    "product": "Vitlök Kapsel Klass 1",
+                    "frozen": false,
+                    "priceSek": 9.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Vitlök: buy up to 1 net (100 g), minus what you have at home. Need 10 g, for the whole week. 9,90 kr each.",
+                      "Vitlök Kapsel Klass 1."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Meat and cold cuts",
+                "lines": [
+                  {
+                    "ingredientId": "kycklingfile",
+                    "name": "Kycklingfilé",
+                    "needGrams": 600,
+                    "note": "for Wednesday pot 2",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "1 kg"
+                    },
+                    "product": "Kycklingfilé Svensk Fryst, Garant",
+                    "frozen": true,
+                    "priceSek": 87.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Kycklingfilé: buy up to 1 bag (1 kg), minus what you have at home. Need 600 g, for Wednesday pot 2. 87,90 kr each.",
+                      "Kycklingfilé Svensk Fryst, Garant, frozen."
+                    ]
+                  },
+                  {
+                    "ingredientId": "skinka",
+                    "name": "Rökt skinka, skivad",
+                    "needGrams": 160,
+                    "note": "for this weekend and until Wednesday",
+                    "buy": {
+                      "kind": "packs",
+                      "packs": [
+                        {
+                          "grams": 200,
+                          "product": "Rökt Skinka Tunna Skivor",
+                          "brand": "Garant",
+                          "priceSek": 22.9
+                        }
+                      ]
+                    },
+                    "product": "Rökt Skinka Tunna Skivor, Garant",
+                    "frozen": false,
+                    "hint": "Most weeks only the 120 g pack: what is left from shop 2 covers the rest.",
+                    "text": [
+                      "Rökt skinka, skivad: buy 1 × 200 g, minus what you have at home. Need 160 g, for this weekend and until Wednesday. 22,90 kr.",
+                      "200 g: Rökt Skinka Tunna Skivor, Garant.",
+                      "Most weeks only the 120 g pack: what is left from shop 2 covers the rest."
+                    ],
+                    "weekendGrams": 80
+                  }
+                ]
+              },
+              {
+                "section": "Dairy and eggs",
+                "lines": [
+                  {
+                    "ingredientId": "keso",
+                    "name": "Cottage cheese 4 %",
+                    "needGrams": 1600,
+                    "note": "for this weekend and until Wednesday",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 4,
+                      "unit": "tubs",
+                      "size": "500 g"
+                    },
+                    "product": "Cottage Cheese Naturell 4%, Garant",
+                    "frozen": false,
+                    "priceSek": 26.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Cottage cheese 4 %: buy up to 4 tubs (500 g each), minus what you have at home. Need 1,6 kg, for this weekend and until Wednesday. 26,90 kr each.",
+                      "Cottage Cheese Naturell 4%, Garant."
+                    ],
+                    "weekendGrams": 700
+                  },
+                  {
+                    "ingredientId": "ost",
+                    "name": "Hårdost 17 %",
+                    "needGrams": 100,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "piece",
+                      "size": "about 670 g"
+                    },
+                    "product": "Grevé Lagrad 12-14 Mån 17%, Garant",
+                    "frozen": false,
+                    "priceSek": 125,
+                    "pricePer": "kg",
+                    "text": [
+                      "Hårdost 17 %: buy up to 1 piece (about 670 g), minus what you have at home. Need 100 g, for the whole week. 125,00 kr per kg.",
+                      "Grevé Lagrad 12-14 Mån 17%, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "kvarg",
+                    "name": "Kvarg naturell 0,2 %",
+                    "needGrams": 975,
+                    "note": "for this weekend and until Wednesday",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 2,
+                      "unit": "tubs",
+                      "size": "900 g"
+                    },
+                    "product": "Naturell Kvarg 0,2%, Garant",
+                    "frozen": false,
+                    "priceSek": 28.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Kvarg naturell 0,2 %: buy up to 2 tubs (900 g each), minus what you have at home. Need 975 g, for this weekend and until Wednesday. 28,90 kr each.",
+                      "Naturell Kvarg 0,2%, Garant."
+                    ],
+                    "weekendGrams": 375
+                  },
+                  {
+                    "ingredientId": "mellanmjolk",
+                    "name": "Mellanmjölk 1,5 %",
+                    "needGrams": 450,
+                    "note": "",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "carton",
+                      "size": "1 litre"
+                    },
+                    "product": "Mellanmjölk 1,5%, Garant",
+                    "frozen": false,
+                    "priceSek": 11.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Mellanmjölk 1,5 %: buy up to 1 carton (1 litre), minus what you have at home. Need 450 g. 11,90 kr each.",
+                      "Mellanmjölk 1,5%, Garant."
+                    ]
+                  }
+                ]
+              },
+              {
+                "section": "Cupboard (dry food and cans)",
+                "lines": [
                   {
                     "ingredientId": "kidneybonor",
                     "name": "Kidneybönor (burk)",
@@ -4731,30 +5595,10 @@
                     ]
                   },
                   {
-                    "ingredientId": "tomatpure",
-                    "name": "Tomatpuré",
-                    "needGrams": 30,
-                    "note": "for the whole week",
-                    "buy": {
-                      "kind": "upTo",
-                      "count": 1,
-                      "unit": "pack",
-                      "size": "200 g"
-                    },
-                    "product": "Tomatpuré, Eldorado",
-                    "frozen": false,
-                    "priceSek": 13.9,
-                    "pricePer": "pack",
-                    "text": [
-                      "Tomatpuré: buy up to 1 pack (200 g), minus what you have at home. Need 30 g, for the whole week. 13,90 kr each.",
-                      "Tomatpuré, Eldorado."
-                    ]
-                  },
-                  {
                     "ingredientId": "valnotter",
                     "name": "Valnötter",
-                    "needGrams": 37.5,
-                    "note": "for the whole week",
+                    "needGrams": 56.3,
+                    "note": "for this weekend and the whole week",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
@@ -4766,9 +5610,10 @@
                     "priceSek": 57.9,
                     "pricePer": "pack",
                     "text": [
-                      "Valnötter: buy up to 1 bag (400 g), minus what you have at home. Need 38 g, for the whole week. 57,90 kr each.",
+                      "Valnötter: buy up to 1 bag (400 g), minus what you have at home. Need 56 g, for this weekend and the whole week. 57,90 kr each.",
                       "Valnötter Naturella, Eldorado."
-                    ]
+                    ],
+                    "weekendGrams": 18.8
                   }
                 ]
               },
@@ -4776,23 +5621,23 @@
                 "section": "Freezer",
                 "lines": [
                   {
-                    "ingredientId": "arter",
-                    "name": "Gröna ärtor, frysta",
-                    "needGrams": 200,
+                    "ingredientId": "broccoli",
+                    "name": "Broccoli, fryst",
+                    "needGrams": 400,
                     "note": "for the whole week",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
                       "unit": "bag",
-                      "size": "600 g"
+                      "size": "1 kg"
                     },
-                    "product": "Ärter Svenska Frysta, Garant",
+                    "product": "Broccoli Buketter Frysta, Eldorado",
                     "frozen": true,
-                    "priceSek": 18.9,
+                    "priceSek": 24.9,
                     "pricePer": "pack",
                     "text": [
-                      "Gröna ärtor, frysta: buy up to 1 bag (600 g), minus what you have at home. Need 200 g, for the whole week. 18,90 kr each.",
-                      "Ärter Svenska Frysta, Garant, frozen."
+                      "Broccoli, fryst: buy up to 1 bag (1 kg), minus what you have at home. Need 400 g, for the whole week. 24,90 kr each.",
+                      "Broccoli Buketter Frysta, Eldorado, frozen."
                     ]
                   }
                 ]
@@ -4823,8 +5668,8 @@
                   {
                     "ingredientId": "knackebrod",
                     "name": "Knäckebröd, fullkorn",
-                    "needGrams": 160,
-                    "note": "for the whole week",
+                    "needGrams": 240,
+                    "note": "for this weekend and the whole week",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
@@ -4836,21 +5681,56 @@
                     "priceSek": 14.5,
                     "pricePer": "pack",
                     "text": [
-                      "Knäckebröd, fullkorn: buy up to 1 pack (520 g), minus what you have at home. Need 160 g, for the whole week. 14,50 kr each.",
+                      "Knäckebröd, fullkorn: buy up to 1 pack (520 g), minus what you have at home. Need 240 g, for this weekend and the whole week. 14,50 kr each.",
                       "Husman Knäckebröd, Wasa."
-                    ]
+                    ],
+                    "weekendGrams": 80
                   }
                 ]
               }
-            ]
+            ],
+            "stepGrams": {
+              "less": [
+                {
+                  "step": 1,
+                  "grams": {
+                    "banan": -300,
+                    "valnotter": -56.2
+                  }
+                },
+                {
+                  "step": 2,
+                  "grams": {
+                    "fullkornsbrod": -120,
+                    "gurka": 750,
+                    "knackebrod": -240
+                  }
+                }
+              ],
+              "more": [
+                {
+                  "step": 1,
+                  "grams": {
+                    "valnotter": 225
+                  }
+                },
+                {
+                  "step": 2,
+                  "grams": {
+                    "knackebrod": 117,
+                    "mellanmjolk": 1188
+                  }
+                }
+              ]
+            }
           },
           {
             "shop": 2,
             "when": "Wednesday of Week A, on the way home from work, before you cook.",
-            "for": "the Wednesday and Friday pots, the quick meals from Wednesday evening to Sunday, and the frozen chicken for the Friday pot and this Sunday's pot 2.",
-            "weight": "usually about 8,5 kg, at most about 10,5 kg. Food only, without packaging.",
-            "usualKg": 8.7,
-            "maxKg": 10.56,
+            "for": "the 2 Wednesday pots, the quick meals from Wednesday evening to Sunday, and the frozen chicken for this Sunday's pot 2.",
+            "weight": "usually about 8 kg, at most about 11 kg. Food only, without packaging.",
+            "usualKg": 8.16,
+            "maxKg": 10.61,
             "sections": [
               {
                 "section": "Fruit and vegetables",
@@ -4872,26 +5752,6 @@
                     "text": [
                       "Banan: buy 2, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
                       "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 200 g peeled."
-                    ]
-                  },
-                  {
-                    "ingredientId": "lok",
-                    "name": "Gul lök",
-                    "needGrams": 300,
-                    "note": "until next Wednesday",
-                    "buy": {
-                      "kind": "upTo",
-                      "count": 1,
-                      "unit": "bag",
-                      "size": "1 kg"
-                    },
-                    "product": "Lök Gul i Påse Klass 1, Garant",
-                    "frozen": false,
-                    "priceSek": 9.9,
-                    "pricePer": "pack",
-                    "text": [
-                      "Gul lök: buy up to 1 bag (1 kg), minus what you have at home. Need 300 g, until next Wednesday. 9,90 kr each.",
-                      "Lök Gul i Påse Klass 1, Garant."
                     ]
                   },
                   {
@@ -4929,32 +5789,30 @@
                       "Tomater: buy about 2, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
                       "About 125 g each. Need: 200 g."
                     ]
+                  },
+                  {
+                    "ingredientId": "apple",
+                    "name": "Äpple",
+                    "needGrams": 1050,
+                    "note": "until next Wednesday",
+                    "buy": {
+                      "kind": "about",
+                      "count": 7
+                    },
+                    "product": "Äpple Jonagold Klass 1",
+                    "frozen": false,
+                    "priceSek": 19.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Äpple: buy about 7, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
+                      "About 190 g each. Need: 1,1 kg, until next Wednesday."
+                    ]
                   }
                 ]
               },
               {
                 "section": "Meat and cold cuts",
                 "lines": [
-                  {
-                    "ingredientId": "kycklingfile",
-                    "name": "Kycklingfilé",
-                    "needGrams": 600,
-                    "note": "for the Friday pot",
-                    "buy": {
-                      "kind": "upTo",
-                      "count": 1,
-                      "unit": "bag",
-                      "size": "1 kg"
-                    },
-                    "product": "Kycklingfilé Svensk Fryst, Garant",
-                    "frozen": true,
-                    "priceSek": 87.9,
-                    "pricePer": "pack",
-                    "text": [
-                      "Kycklingfilé: buy up to 1 bag (1 kg), minus what you have at home. Need 600 g, for the Friday pot. 87,90 kr each.",
-                      "Kycklingfilé Svensk Fryst, Garant, frozen."
-                    ]
-                  },
                   {
                     "ingredientId": "kycklinglar",
                     "name": "Kycklinglårfilé",
@@ -5138,6 +5996,26 @@
                 "section": "Cupboard (dry food and cans)",
                 "lines": [
                   {
+                    "ingredientId": "fullkornspasta",
+                    "name": "Fullkornspasta",
+                    "needGrams": 360,
+                    "note": "until next Wednesday",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "pack",
+                      "size": "500 g"
+                    },
+                    "product": "Fusilli Fullkornpasta, Kungsörnen",
+                    "frozen": false,
+                    "priceSek": 15.99,
+                    "pricePer": "pack",
+                    "text": [
+                      "Fullkornspasta: buy up to 1 pack (500 g), minus what you have at home. Need 360 g, until next Wednesday. 15,99 kr each.",
+                      "Fusilli Fullkornpasta, Kungsörnen."
+                    ]
+                  },
+                  {
                     "ingredientId": "havregryn",
                     "name": "Havregryn",
                     "needGrams": 475,
@@ -5166,15 +6044,15 @@
                       "kind": "upTo",
                       "count": 1,
                       "unit": "jar",
-                      "size": "500 g"
+                      "size": "350 g"
                     },
-                    "product": "Honung Flytande, Eldorado",
+                    "product": "Akaciahonung, Eldorado",
                     "frozen": false,
-                    "priceSek": 36.9,
+                    "priceSek": 38.9,
                     "pricePer": "pack",
                     "text": [
-                      "Honung: buy up to 1 jar (500 g), minus what you have at home. Need 50 g, until next Wednesday. 36,90 kr each.",
-                      "Honung Flytande, Eldorado."
+                      "Honung: buy up to 1 jar (350 g), minus what you have at home. Need 50 g, until next Wednesday. 38,90 kr each.",
+                      "Akaciahonung, Eldorado."
                     ]
                   },
                   {
@@ -5215,6 +6093,26 @@
                       "Ris, långkornigt: buy up to 1 bag (2 kg), minus what you have at home. Need 280 g, until next Wednesday. 29,90 kr each.",
                       "Ris Långkornigt, Eldorado."
                     ]
+                  },
+                  {
+                    "ingredientId": "tomatpure",
+                    "name": "Tomatpuré",
+                    "needGrams": 30,
+                    "note": "until next Wednesday",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "pack",
+                      "size": "200 g"
+                    },
+                    "product": "Tomatpuré, Eldorado",
+                    "frozen": false,
+                    "priceSek": 13.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Tomatpuré: buy up to 1 pack (200 g), minus what you have at home. Need 30 g, until next Wednesday. 13,90 kr each.",
+                      "Tomatpuré, Eldorado."
+                    ]
                   }
                 ]
               },
@@ -5242,26 +6140,6 @@
                     ]
                   },
                   {
-                    "ingredientId": "broccoli",
-                    "name": "Broccoli, fryst",
-                    "needGrams": 400,
-                    "note": "until next Wednesday",
-                    "buy": {
-                      "kind": "upTo",
-                      "count": 1,
-                      "unit": "bag",
-                      "size": "1 kg"
-                    },
-                    "product": "Broccoli Buketter Frysta, Eldorado",
-                    "frozen": true,
-                    "priceSek": 24.9,
-                    "pricePer": "pack",
-                    "text": [
-                      "Broccoli, fryst: buy up to 1 bag (1 kg), minus what you have at home. Need 400 g, until next Wednesday. 24,90 kr each.",
-                      "Broccoli Buketter Frysta, Eldorado, frozen."
-                    ]
-                  },
-                  {
                     "ingredientId": "spenat",
                     "name": "Spenat, fryst",
                     "needGrams": 500,
@@ -5283,7 +6161,38 @@
                   }
                 ]
               }
-            ]
+            ],
+            "stepGrams": {
+              "less": [
+                {
+                  "step": 1,
+                  "grams": {
+                    "banan": -200,
+                    "havregryn": -125
+                  }
+                },
+                {
+                  "step": 2,
+                  "grams": {
+                    "apple": -1050,
+                    "gurka": 600,
+                    "rapsolja": -15
+                  }
+                }
+              ],
+              "more": [
+                {
+                  "step": 1,
+                  "grams": {}
+                },
+                {
+                  "step": 2,
+                  "grams": {
+                    "mellanmjolk": 1485
+                  }
+                }
+              ]
+            }
           }
         ],
         "spices": [
@@ -5304,10 +6213,11 @@
           {
             "shop": 1,
             "when": "the Saturday before Week B, or Sunday before you cook.",
-            "for": "the 2 Sunday pots (their frozen chicken is from the last shop 2), the quick meals from Monday to Wednesday's snack, and the frozen chicken for the Wednesday pot.",
-            "weight": "usually about 9 kg, at most about 10 kg. Food only, without packaging.",
-            "usualKg": 9,
-            "maxKg": 10.17,
+            "for": "the 2 Sunday pots (their frozen chicken is from Wednesday's shop 2), the quick meals from Monday to Wednesday's snack, and the frozen chicken for Wednesday pot 1.",
+            "weight": "usually about 9 kg, at most about 11 kg. Food only, without packaging.",
+            "note": "\"Need\" also has the food you still eat this weekend, so count everything in your fridge, but not the chicken that is thawing for Sunday.",
+            "usualKg": 8.92,
+            "maxKg": 11,
             "sections": [
               {
                 "section": "Fruit and vegetables",
@@ -5349,6 +6259,26 @@
                     "text": [
                       "Champinjoner: buy up to 1 box (250 g), minus what you have at home. Need 250 g. 15,90 kr each.",
                       "Champinjoner Klass 1, Garant."
+                    ]
+                  },
+                  {
+                    "ingredientId": "lok",
+                    "name": "Gul lök",
+                    "needGrams": 450,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "1 kg"
+                    },
+                    "product": "Lök Gul i Påse Klass 1, Garant",
+                    "frozen": false,
+                    "priceSek": 9.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Gul lök: buy up to 1 bag (1 kg), minus what you have at home. Need 450 g, for the whole week. 9,90 kr each.",
+                      "Lök Gul i Påse Klass 1, Garant."
                     ]
                   },
                   {
@@ -5410,38 +6340,21 @@
                   {
                     "ingredientId": "tomat",
                     "name": "Tomater",
-                    "needGrams": 100,
-                    "note": "",
+                    "needGrams": 200,
+                    "note": "for this weekend and until Wednesday",
                     "buy": {
                       "kind": "about",
-                      "count": 1
+                      "count": 2
                     },
                     "product": "Tomat Runda Klass 1",
                     "frozen": false,
                     "priceSek": 37.9,
                     "pricePer": "kg",
                     "text": [
-                      "Tomater: buy about 1, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
-                      "About 125 g each. Need: 100 g."
-                    ]
-                  },
-                  {
-                    "ingredientId": "apple",
-                    "name": "Äpple",
-                    "needGrams": 1050,
-                    "note": "for the whole week",
-                    "buy": {
-                      "kind": "about",
-                      "count": 7
-                    },
-                    "product": "Äpple Jonagold Klass 1",
-                    "frozen": false,
-                    "priceSek": 19.9,
-                    "pricePer": "kg",
-                    "text": [
-                      "Äpple: buy about 7, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
-                      "About 190 g each. Need: 1,1 kg, for the whole week."
-                    ]
+                      "Tomater: buy about 2, minus what you have at home. Loose: Tomat Runda Klass 1. 37,90 kr per kg.",
+                      "About 125 g each. Need: 200 g, for this weekend and until Wednesday."
+                    ],
+                    "weekendGrams": 100
                   }
                 ]
               },
@@ -5473,7 +6386,7 @@
                     "ingredientId": "kycklingfile",
                     "name": "Kycklingfilé",
                     "needGrams": 500,
-                    "note": "for the Wednesday pot",
+                    "note": "for Wednesday pot 1",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
@@ -5485,32 +6398,35 @@
                     "priceSek": 87.9,
                     "pricePer": "pack",
                     "text": [
-                      "Kycklingfilé: buy up to 1 bag (1 kg), minus what you have at home. Need 500 g, for the Wednesday pot. 87,90 kr each.",
+                      "Kycklingfilé: buy up to 1 bag (1 kg), minus what you have at home. Need 500 g, for Wednesday pot 1. 87,90 kr each.",
                       "Kycklingfilé Svensk Fryst, Garant, frozen."
                     ]
                   },
                   {
                     "ingredientId": "skinka",
                     "name": "Rökt skinka, skivad",
-                    "needGrams": 90,
-                    "note": "",
+                    "needGrams": 180,
+                    "note": "for this weekend and until Wednesday",
                     "buy": {
                       "kind": "packs",
                       "packs": [
                         {
-                          "grams": 120,
-                          "product": "Skinka Basturökt Deliskivor",
+                          "grams": 200,
+                          "product": "Rökt Skinka Tunna Skivor",
                           "brand": "Garant",
-                          "priceSek": 18.9
+                          "priceSek": 22.9
                         }
                       ]
                     },
                     "product": "Rökt Skinka Tunna Skivor, Garant",
                     "frozen": false,
+                    "hint": "Most weeks only the 120 g pack: what is left from shop 2 covers the rest.",
                     "text": [
-                      "Rökt skinka, skivad: buy 1 × 120 g, minus what you have at home. Need 90 g. 18,90 kr.",
-                      "120 g: Skinka Basturökt Deliskivor, Garant."
-                    ]
+                      "Rökt skinka, skivad: buy 1 × 200 g, minus what you have at home. Need 180 g, for this weekend and until Wednesday. 22,90 kr.",
+                      "200 g: Rökt Skinka Tunna Skivor, Garant.",
+                      "Most weeks only the 120 g pack: what is left from shop 2 covers the rest."
+                    ],
+                    "weekendGrams": 90
                   }
                 ]
               },
@@ -5520,11 +6436,11 @@
                   {
                     "ingredientId": "keso",
                     "name": "Cottage cheese 4 %",
-                    "needGrams": 750,
-                    "note": "",
+                    "needGrams": 1300,
+                    "note": "for this weekend and until Wednesday",
                     "buy": {
                       "kind": "upTo",
-                      "count": 2,
+                      "count": 3,
                       "unit": "tubs",
                       "size": "500 g"
                     },
@@ -5533,15 +6449,16 @@
                     "priceSek": 26.9,
                     "pricePer": "pack",
                     "text": [
-                      "Cottage cheese 4 %: buy up to 2 tubs (500 g each), minus what you have at home. Need 750 g. 26,90 kr each.",
+                      "Cottage cheese 4 %: buy up to 3 tubs (500 g each), minus what you have at home. Need 1,3 kg, for this weekend and until Wednesday. 26,90 kr each.",
                       "Cottage Cheese Naturell 4%, Garant."
-                    ]
+                    ],
+                    "weekendGrams": 550
                   },
                   {
                     "ingredientId": "ost",
                     "name": "Hårdost 17 %",
-                    "needGrams": 80,
-                    "note": "for the whole week",
+                    "needGrams": 100,
+                    "note": "for this weekend and the whole week",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
@@ -5553,19 +6470,20 @@
                     "priceSek": 125,
                     "pricePer": "kg",
                     "text": [
-                      "Hårdost 17 %: buy up to 1 piece (about 670 g), minus what you have at home. Need 80 g, for the whole week. 125,00 kr per kg.",
+                      "Hårdost 17 %: buy up to 1 piece (about 670 g), minus what you have at home. Need 100 g, for this weekend and the whole week. 125,00 kr per kg.",
                       "Grevé Lagrad 12-14 Mån 17%, Garant."
-                    ]
+                    ],
+                    "weekendGrams": 20
                   },
                   {
                     "ingredientId": "kvarg",
                     "name": "Kvarg naturell 0,2 %",
-                    "needGrams": 600,
-                    "note": "",
+                    "needGrams": 975,
+                    "note": "for this weekend and until Wednesday",
                     "buy": {
                       "kind": "upTo",
-                      "count": 1,
-                      "unit": "tub",
+                      "count": 2,
+                      "unit": "tubs",
                       "size": "900 g"
                     },
                     "product": "Naturell Kvarg 0,2%, Garant",
@@ -5573,9 +6491,10 @@
                     "priceSek": 28.9,
                     "pricePer": "pack",
                     "text": [
-                      "Kvarg naturell 0,2 %: buy up to 1 tub (900 g), minus what you have at home. Need 600 g. 28,90 kr each.",
+                      "Kvarg naturell 0,2 %: buy up to 2 tubs (900 g each), minus what you have at home. Need 975 g, for this weekend and until Wednesday. 28,90 kr each.",
                       "Naturell Kvarg 0,2%, Garant."
-                    ]
+                    ],
+                    "weekendGrams": 375
                   },
                   {
                     "ingredientId": "cremefraiche",
@@ -5663,6 +6582,26 @@
                     ]
                   },
                   {
+                    "ingredientId": "pasta",
+                    "name": "Pasta",
+                    "needGrams": 360,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "pack",
+                      "size": "500 g"
+                    },
+                    "product": "Penne Rigate, Garant",
+                    "frozen": false,
+                    "priceSek": 11.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Pasta: buy up to 1 pack (500 g), minus what you have at home. Need 360 g, for the whole week. 11,90 kr each.",
+                      "Penne Rigate, Garant."
+                    ]
+                  },
+                  {
                     "ingredientId": "rapsolja",
                     "name": "Rapsolja",
                     "needGrams": 50,
@@ -5702,30 +6641,10 @@
                     ]
                   },
                   {
-                    "ingredientId": "tomatpure",
-                    "name": "Tomatpuré",
-                    "needGrams": 30,
-                    "note": "for the whole week",
-                    "buy": {
-                      "kind": "upTo",
-                      "count": 1,
-                      "unit": "pack",
-                      "size": "200 g"
-                    },
-                    "product": "Tomatpuré, Eldorado",
-                    "frozen": false,
-                    "priceSek": 13.9,
-                    "pricePer": "pack",
-                    "text": [
-                      "Tomatpuré: buy up to 1 pack (200 g), minus what you have at home. Need 30 g, for the whole week. 13,90 kr each.",
-                      "Tomatpuré, Eldorado."
-                    ]
-                  },
-                  {
                     "ingredientId": "valnotter",
                     "name": "Valnötter",
-                    "needGrams": 37.5,
-                    "note": "for the whole week",
+                    "needGrams": 56.3,
+                    "note": "for this weekend and the whole week",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
@@ -5737,8 +6656,34 @@
                     "priceSek": 57.9,
                     "pricePer": "pack",
                     "text": [
-                      "Valnötter: buy up to 1 bag (400 g), minus what you have at home. Need 38 g, for the whole week. 57,90 kr each.",
+                      "Valnötter: buy up to 1 bag (400 g), minus what you have at home. Need 56 g, for this weekend and the whole week. 57,90 kr each.",
                       "Valnötter Naturella, Eldorado."
+                    ],
+                    "weekendGrams": 18.8
+                  }
+                ]
+              },
+              {
+                "section": "Freezer",
+                "lines": [
+                  {
+                    "ingredientId": "broccoli",
+                    "name": "Broccoli, fryst",
+                    "needGrams": 400,
+                    "note": "for the whole week",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "bag",
+                      "size": "1 kg"
+                    },
+                    "product": "Broccoli Buketter Frysta, Eldorado",
+                    "frozen": true,
+                    "priceSek": 24.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Broccoli, fryst: buy up to 1 bag (1 kg), minus what you have at home. Need 400 g, for the whole week. 24,90 kr each.",
+                      "Broccoli Buketter Frysta, Eldorado, frozen."
                     ]
                   }
                 ]
@@ -5749,8 +6694,8 @@
                   {
                     "ingredientId": "fullkornsbrod",
                     "name": "Fullkornsbröd",
-                    "needGrams": 160,
-                    "note": "for the whole week",
+                    "needGrams": 200,
+                    "note": "for this weekend and the whole week",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
@@ -5762,15 +6707,16 @@
                     "priceSek": 31.9,
                     "pricePer": "pack",
                     "text": [
-                      "Fullkornsbröd: buy up to 1 loaf (700 g), minus what you have at home. Need 160 g, for the whole week. 31,90 kr each.",
+                      "Fullkornsbröd: buy up to 1 loaf (700 g), minus what you have at home. Need 200 g, for this weekend and the whole week. 31,90 kr each.",
                       "Energi Osötat, Pågen."
-                    ]
+                    ],
+                    "weekendGrams": 40
                   },
                   {
                     "ingredientId": "knackebrod",
                     "name": "Knäckebröd, fullkorn",
-                    "needGrams": 120,
-                    "note": "for the whole week",
+                    "needGrams": 160,
+                    "note": "for this weekend and the whole week",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
@@ -5782,20 +6728,56 @@
                     "priceSek": 14.5,
                     "pricePer": "pack",
                     "text": [
-                      "Knäckebröd, fullkorn: buy up to 1 pack (520 g), minus what you have at home. Need 120 g, for the whole week. 14,50 kr each.",
+                      "Knäckebröd, fullkorn: buy up to 1 pack (520 g), minus what you have at home. Need 160 g, for this weekend and the whole week. 14,50 kr each.",
                       "Husman Knäckebröd, Wasa."
-                    ]
+                    ],
+                    "weekendGrams": 40
                   }
                 ]
               }
-            ]
+            ],
+            "stepGrams": {
+              "less": [
+                {
+                  "step": 1,
+                  "grams": {
+                    "banan": -300,
+                    "valnotter": -56.2
+                  }
+                },
+                {
+                  "step": 2,
+                  "grams": {
+                    "fullkornsbrod": -200,
+                    "gurka": 750,
+                    "knackebrod": -160,
+                    "rapsolja": -5
+                  }
+                }
+              ],
+              "more": [
+                {
+                  "step": 1,
+                  "grams": {
+                    "valnotter": 225
+                  }
+                },
+                {
+                  "step": 2,
+                  "grams": {
+                    "knackebrod": 117,
+                    "mellanmjolk": 1188
+                  }
+                }
+              ]
+            }
           },
           {
             "shop": 2,
             "when": "Wednesday of Week B, on the way home from work, before you cook.",
-            "for": "the Wednesday and Friday pots, the quick meals from Wednesday evening to Sunday, and the frozen chicken for this Sunday's pot 1 and this Sunday's pot 2.",
-            "weight": "usually about 8,5 kg, at most about 10,5 kg. Food only, without packaging.",
-            "usualKg": 8.55,
+            "for": "the 2 Wednesday pots, the quick meals from Wednesday evening to Sunday, and the frozen chicken for this Sunday's pot 1 and this Sunday's pot 2.",
+            "weight": "usually about 8,5 kg, at most about 11 kg. Food only, without packaging.",
+            "usualKg": 8.56,
             "maxKg": 10.56,
             "sections": [
               {
@@ -5818,26 +6800,6 @@
                     "text": [
                       "Banan: buy 2, one for each oats breakfast, minus what you have at home. Loose: Banan Klass 1. 21,90 kr per kg.",
                       "About 180 g each with the peel. Weigh 100 g peeled for each breakfast. Need: 200 g peeled."
-                    ]
-                  },
-                  {
-                    "ingredientId": "lok",
-                    "name": "Gul lök",
-                    "needGrams": 600,
-                    "note": "until next Wednesday",
-                    "buy": {
-                      "kind": "upTo",
-                      "count": 1,
-                      "unit": "bag",
-                      "size": "1 kg"
-                    },
-                    "product": "Lök Gul i Påse Klass 1, Garant",
-                    "frozen": false,
-                    "priceSek": 9.9,
-                    "pricePer": "pack",
-                    "text": [
-                      "Gul lök: buy up to 1 bag (1 kg), minus what you have at home. Need 600 g, until next Wednesday. 9,90 kr each.",
-                      "Lök Gul i Påse Klass 1, Garant."
                     ]
                   },
                   {
@@ -5894,6 +6856,24 @@
                     "text": [
                       "Zucchini (squash): buy about 1, minus what you have at home. Loose: Zucchini Klass 1. 13,90 kr each.",
                       "About 360 g each, sold by the piece. Put the whole zucchini in the bolognese (see the product notes). Need: 200 g."
+                    ]
+                  },
+                  {
+                    "ingredientId": "apple",
+                    "name": "Äpple",
+                    "needGrams": 1050,
+                    "note": "until next Wednesday",
+                    "buy": {
+                      "kind": "about",
+                      "count": 7
+                    },
+                    "product": "Äpple Jonagold Klass 1",
+                    "frozen": false,
+                    "priceSek": 19.9,
+                    "pricePer": "kg",
+                    "text": [
+                      "Äpple: buy about 7, minus what you have at home. Loose: Äpple Jonagold Klass 1. 19,90 kr per kg.",
+                      "About 190 g each. Need: 1,1 kg, until next Wednesday."
                     ]
                   }
                 ]
@@ -6112,35 +7092,15 @@
                       "kind": "upTo",
                       "count": 1,
                       "unit": "jar",
-                      "size": "500 g"
+                      "size": "350 g"
                     },
-                    "product": "Honung Flytande, Eldorado",
+                    "product": "Akaciahonung, Eldorado",
                     "frozen": false,
-                    "priceSek": 36.9,
+                    "priceSek": 38.9,
                     "pricePer": "pack",
                     "text": [
-                      "Honung: buy up to 1 jar (500 g), minus what you have at home. Need 50 g, until next Wednesday. 36,90 kr each.",
-                      "Honung Flytande, Eldorado."
-                    ]
-                  },
-                  {
-                    "ingredientId": "pasta",
-                    "name": "Pasta",
-                    "needGrams": 360,
-                    "note": "until next Wednesday",
-                    "buy": {
-                      "kind": "upTo",
-                      "count": 1,
-                      "unit": "pack",
-                      "size": "500 g"
-                    },
-                    "product": "Penne Rigate, Garant",
-                    "frozen": false,
-                    "priceSek": 11.9,
-                    "pricePer": "pack",
-                    "text": [
-                      "Pasta: buy up to 1 pack (500 g), minus what you have at home. Need 360 g, until next Wednesday. 11,90 kr each.",
-                      "Penne Rigate, Garant."
+                      "Honung: buy up to 1 jar (350 g), minus what you have at home. Need 50 g, until next Wednesday. 38,90 kr each.",
+                      "Akaciahonung, Eldorado."
                     ]
                   },
                   {
@@ -6181,6 +7141,26 @@
                       "Ris, långkornigt: buy up to 1 bag (2 kg), minus what you have at home. Need 560 g, until next Wednesday. 29,90 kr each.",
                       "Ris Långkornigt, Eldorado."
                     ]
+                  },
+                  {
+                    "ingredientId": "tomatpure",
+                    "name": "Tomatpuré",
+                    "needGrams": 30,
+                    "note": "until next Wednesday",
+                    "buy": {
+                      "kind": "upTo",
+                      "count": 1,
+                      "unit": "pack",
+                      "size": "200 g"
+                    },
+                    "product": "Tomatpuré, Eldorado",
+                    "frozen": false,
+                    "priceSek": 13.9,
+                    "pricePer": "pack",
+                    "text": [
+                      "Tomatpuré: buy up to 1 pack (200 g), minus what you have at home. Need 30 g, until next Wednesday. 13,90 kr each.",
+                      "Tomatpuré, Eldorado."
+                    ]
                   }
                 ]
               },
@@ -6208,23 +7188,23 @@
                     ]
                   },
                   {
-                    "ingredientId": "broccoli",
-                    "name": "Broccoli, fryst",
-                    "needGrams": 400,
+                    "ingredientId": "arter",
+                    "name": "Gröna ärtor, frysta",
+                    "needGrams": 200,
                     "note": "until next Wednesday",
                     "buy": {
                       "kind": "upTo",
                       "count": 1,
                       "unit": "bag",
-                      "size": "1 kg"
+                      "size": "600 g"
                     },
-                    "product": "Broccoli Buketter Frysta, Eldorado",
+                    "product": "Ärter Svenska Frysta, Garant",
                     "frozen": true,
-                    "priceSek": 24.9,
+                    "priceSek": 18.9,
                     "pricePer": "pack",
                     "text": [
-                      "Broccoli, fryst: buy up to 1 bag (1 kg), minus what you have at home. Need 400 g, until next Wednesday. 24,90 kr each.",
-                      "Broccoli Buketter Frysta, Eldorado, frozen."
+                      "Gröna ärtor, frysta: buy up to 1 bag (600 g), minus what you have at home. Need 200 g, until next Wednesday. 18,90 kr each.",
+                      "Ärter Svenska Frysta, Garant, frozen."
                     ]
                   },
                   {
@@ -6249,7 +7229,38 @@
                   }
                 ]
               }
-            ]
+            ],
+            "stepGrams": {
+              "less": [
+                {
+                  "step": 1,
+                  "grams": {
+                    "banan": -200,
+                    "havregryn": -125
+                  }
+                },
+                {
+                  "step": 2,
+                  "grams": {
+                    "apple": -1050,
+                    "gurka": 600,
+                    "rapsolja": -15
+                  }
+                }
+              ],
+              "more": [
+                {
+                  "step": 1,
+                  "grams": {}
+                },
+                {
+                  "step": 2,
+                  "grams": {
+                    "mellanmjolk": 1485
+                  }
+                }
+              ]
+            }
           }
         ],
         "spices": [

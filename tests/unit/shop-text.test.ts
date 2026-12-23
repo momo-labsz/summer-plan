@@ -4,7 +4,10 @@ import { planWords } from '../../src/ui/shopText';
 
 type Line = { ingredientId: string; name: string; text: string[] };
 const lines: { where: string; line: Line }[] = [
-  ...plan.shopping.firstShop.parts.flatMap((p) => p.sections.flatMap((s) => s.lines.map((line) => ({ where: `first-${p.part}`, line: line as Line })))),
+  ...(['A', 'B'] as const).flatMap((l) =>
+    plan.shopping.firstShops[l].parts.flatMap((p) => p.sections.flatMap((s) => s.lines.map((line) => ({ where: `first-${l}-${p.part}`, line: line as Line })))),
+  ),
+  ...plan.lastDays.shops.flatMap((shop) => shop.sections.flatMap((s) => s.lines.map((line) => ({ where: `last-${shop.shop}`, line: line as Line })))),
   ...(['A', 'B'] as const).flatMap((l) =>
     plan.shopping.weeks[l].shops.flatMap((shop) => shop.sections.flatMap((s) => s.lines.map((line) => ({ where: `${l}-${shop.shop}`, line: line as Line })))),
   ),
@@ -12,7 +15,7 @@ const lines: { where: string; line: Line }[] = [
 
 describe('a shop line in the plan\'s own words, with the price kept apart', () => {
   it('covers every line of every shop', () => {
-    expect(lines.length).toBeGreaterThan(100);
+    expect(lines.length).toBe(176);
   });
 
   it('no price stays in the words shown when prices are hidden, and the price is the whole price sentence', () => {

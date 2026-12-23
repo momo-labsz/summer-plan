@@ -22,8 +22,8 @@ if (!fs.existsSync(source)) {
 }
 const text = fs.readFileSync(source, 'utf8');
 const data = JSON.parse(text);
-// The app reads format 3.1: version 3 plus the decimal comma, lastDays and the weigh-in rule.
-if (data.format !== 'summer-plan/rotation-weeks' || data.version !== 3.1) {
+// The app reads format 4.1: 5 gym days, cooking on Sunday and Wednesday, and a first shop for any weekend.
+if (data.format !== 'summer-plan/rotation-weeks' || data.version !== 4.1) {
   console.error(`Unexpected plan data: format ${data.format}, version ${data.version}. Nothing copied.`);
   process.exit(1);
 }

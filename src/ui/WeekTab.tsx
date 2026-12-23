@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { addDays } from '../domain/dates';
-import { LAST_DAYS, LAST_WEEK, PLAN, planDay, quickMeal, targetsFor, weekStartOf, type DayView, type MealView, type Targets } from '../domain/plan';
+import { LAST_DAYS, LAST_WEEK, PLAN, planDay, quickMeal, targetsFor, VALID_FROM, weekStartOf, type DayView, type MealView, type Targets } from '../domain/plan';
 import type { StepLevel } from '../domain/steps';
 import type { MealSlot } from '../domain/types';
 import { CookCard } from './CookCard';
@@ -146,14 +146,17 @@ function badgeLang(badge: string): string | undefined {
   return badge === 'Midsommarafton' ? 'sv' : undefined;
 }
 
-/** The dinner of midsommarafton, in the plan's own words. */
+/**
+ * The dinner of midsommarafton, in the plan's own words: its first sentence names the dinner, the rest
+ * is the reminder to check every dish.
+ */
 function Celebration({ text }: { text: string }) {
+  const [name, ...reminder] = text.split(/(?<=\.) /);
   return (
     <article class="meal" data-testid="celebration">
       <p class="meal-slot">{SLOT_NAMES.dinner}</p>
-      <h3 class="meal-name">{readable(text)}</h3>
-      {/* The one meal the plan does not plan: the same reminder as on the shopping list. */}
-      <p class="meal-note">Check that no dish has fish or shellfish.</p>
+      <h3 class="meal-name">{readable(name!)}</h3>
+      {reminder.length > 0 && <p class="note">{readable(reminder.join(' '))}</p>}
     </article>
   );
 }
@@ -163,7 +166,7 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
   const [open, setOpen] = useState(isToday);
   const bodyId = `day-body-${day.date}`;
   const cookingNextWeek = day.day === 'sun';
-  const badges = [day.gym ? 'Gym day' : null, day.cooking.length > 0 ? 'Cook evening' : null, day.celebration ? 'Midsommarafton' : null].filter(Boolean) as string[];
+  const badges = [day.gym?.routine ? `Gym: ${day.gym.routine}` : null, day.cooking.length > 0 ? 'Cook evening' : null, day.celebration ? 'Midsommarafton' : null].filter(Boolean) as string[];
   return (
     <section class={`day${isToday ? ' is-today' : ''}`} data-testid="day" aria-labelledby={`day-${day.date}`}>
       {isToday ? (
@@ -187,7 +190,7 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
                       <span lang={badgeLang(b)}>{readable(b)}</span>
                     </>
                   ))
-                : 'Rest day'}
+                : day.gym && 'Rest day'}
             </span>
             <span class="day-toggle-icon" aria-hidden="true">
               {open ? '−' : '+'}
@@ -198,7 +201,7 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
       <div id={bodyId} class="day-body" hidden={!(isToday || open)}>
         {day.thaw.length > 0 && (
           <p class="note" data-testid="thaw">
-            Today, move to the fridge to thaw for tomorrow's cooking: {readable(day.thaw.join('; '))}.
+            Today, move to the fridge, in a bowl on the lowest shelf, to thaw for tomorrow's cooking: {readable(day.thaw.join('; '))}.
           </p>
         )}
         {day.meals.map((m) => (
@@ -222,7 +225,8 @@ function Day({ day, today, targets }: { day: DayView; today: string; targets: Ta
 export function WeekTab({ n, today, level, stepKcal }: { n: number; today: string; level: StepLevel; stepKcal: number }) {
   const weekStart = weekStartOf(n);
   const length = n === LAST_WEEK ? LAST_DAYS.days.length : 7;
-  const days = Array.from({ length }, (_, i) => planDay(addDays(weekStart, i), level)!);
+  // The days before validFrom followed an older plan: this file is not right for them.
+  const days = Array.from({ length }, (_, i) => planDay(addDays(weekStart, i), level)!).filter((d) => d.date >= VALID_FROM);
   const upcoming = days.filter((d) => d.date >= today);
   const past = days.filter((d) => d.date < today);
   const targets = targetsFor(level, stepKcal);

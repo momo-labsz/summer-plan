@@ -7,7 +7,6 @@ import * as db from '../storage/db';
 import { readable } from './format';
 import { todayIso } from './week';
 import { WeekTab } from './WeekTab';
-import { StartView } from './StartView';
 import { ShoppingTab } from './ShoppingTab';
 import { ProgressTab } from './ProgressTab';
 import { SettingsTab } from './SettingsTab';
@@ -88,7 +87,6 @@ export function App() {
   const levelFor = (n: number) => (data ? (levelOn(weekStartOf(n), data.changes) as StepLevel) : 0);
 
   let title = TABS.find((t) => t.id === tab)!.label;
-  if (tab === 'week' && week?.kind === 'before') title = 'Starts Monday 21 December';
   if (tab === 'week' && week?.kind === 'done') title = 'After midsommar';
   if (tab === 'week' && showingNext) title = 'Next week';
 
@@ -121,7 +119,6 @@ export function App() {
         {data && week && (
           <ErrorBoundary resetKey={tab}>
             {weekSwitch}
-            {tab === 'week' && week.kind === 'before' && <StartView onOpenShopping={() => setTab('shopping')} />}
             {tab === 'week' && week.kind === 'done' && (
               <div class="after" data-testid="after">
                 {LAST_DAYS.after.map((t, i) => (
@@ -130,7 +127,7 @@ export function App() {
                 <p>Your weigh-ins go on the Progress tab, as before.</p>
               </div>
             )}
-            {tab === 'week' && week.kind === 'week' && <WeekTab key={shownN} n={shownN} today={data.today} level={levelFor(shownN)} stepKcal={STEP_KCAL} />}
+            {tab === 'week' && week.kind !== 'done' && <WeekTab key={shownN} n={shownN} today={data.today} level={levelFor(shownN)} stepKcal={STEP_KCAL} />}
             {tab === 'shopping' && week.kind !== 'done' && <ShoppingTab key={`${tab}-${shownN}`} n={shownN} level={levelFor(shownN)} today={data.today} weekSwitch={weekSwitch !== null} />}
             {tab === 'shopping' && week.kind === 'done' && <p class="lead">There is no shopping list after midsommar.</p>}
             {tab === 'progress' && <ProgressTab today={data.today} changes={data.changes} onChangesSaved={reloadChanges} />}

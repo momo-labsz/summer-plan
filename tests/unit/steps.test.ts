@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import plan from '../../src/data/rotation-weeks.json';
 import { stepsForLevel, applySteps, type SwapStep, type StepLevel } from '../../src/domain/steps';
-import { planDay, shopOfMeal, targetsFor, weekShops, type DayView } from '../../src/domain/plan';
+import { planDay, PLAN_START, targetsFor, type DayView } from '../../src/domain/plan';
+import { weekShops } from '../../src/domain/shopping';
 import { macrosFor } from '../../src/domain/nutrition';
 import { addDays } from '../../src/domain/dates';
 import { ingredientMap } from './helpers';
@@ -39,7 +40,7 @@ describe('a step moves every day by the plan\'s own per-day numbers', () => {
   for (const level of LEVELS) {
     for (const letter of ['A', 'B'] as const) {
       it(`level ${level}, week ${letter}: day totals = JSON totals + JSON per-day changes, and they match the changed grams`, () => {
-        const weekStart = letter === 'A' ? '2026-12-21' : '2026-12-28';
+        const weekStart = letter === 'A' ? '2027-01-04' : '2026-12-28';
         DAYS.forEach((dayKey, i) => {
           const base = plan.weeks[letter].days[i]!;
           const v = planDay(addDays(weekStart, i), level) as DayView;
@@ -78,52 +79,72 @@ describe('a step removes an ingredient whole, never leaving a crumb', () => {
   }
 });
 
-/** All lines of plan week n's shops, at a step level. */
-const shopLines = (n: number, level: StepLevel) => weekShops(n, level).flatMap((s) => s.sections.flatMap((x) => x.lines));
-const shopGrams = (n: number, level: StepLevel, shop: 0 | 1, id: string) =>
-  weekShops(n, level)[shop]!.sections.flatMap((x) => x.lines).filter((l) => l.ingredientId === id).map((l) => l.nowGrams);
+type StepGrams = { less: { step: number; grams: Record<string, number> }[]; more: { step: number; grams: Record<string, number> }[] };
+type JsonShop = { stepGrams: StepGrams; sections: { lines: { ingredientId: string; needGrams: number }[] }[] };
 
-describe('the shop lines change as the plan\'s weekly shopping changes say', () => {
-  for (const level of LEVELS) {
-    for (const n of [3, 4]) {
-      const letter = n % 2 ? 'A' : 'B';
-      it(`level ${level}, week ${n} (${letter}): per ingredient, the lines on screen move by the weekly change (never below 0 g)`, () => {
-        const lines = shopLines(n, level);
-        const weekly: Record<string, number> = {};
-        for (const s of stepsForLevel(swaps, level)) for (const [id, g] of Object.entries(s.weeklyShoppingGrams[letter])) weekly[id] = (weekly[id] ?? 0) + g;
-        expect(Object.keys(weekly).length).toBeGreaterThan(0);
-        for (const [id, change] of Object.entries(weekly)) {
-          const mine = lines.filter((l) => l.ingredientId === id);
-          const need = mine.reduce((a, l) => a + (l.fromStep ? 0 : l.needGrams), 0);
-          const now = mine.reduce((a, l) => a + l.nowGrams, 0);
-          expect(now - need, id).toBeCloseTo(Math.max(change, -need), 6);
+/** Every shop of the plan that has step numbers: both food weeks and the last days. */
+const SHOPS: { name: string; n: number; index: 0 | 1; json: JsonShop }[] = [
+  ...(['A', 'B'] as const).flatMap((l) => ([0, 1] as const).map((index) => ({ name: `${l}-${index + 1}`, n: l === 'A' ? 11 : 12, index, json: plan.shopping.weeks[l].shops[index] as unknown as JsonShop }))),
+  ...([0, 1] as const).map((index) => ({ name: `last-${index + 1}`, n: 27, index, json: plan.lastDays.shops[index] as unknown as JsonShop })),
+];
+const linesOf = (n: number, level: StepLevel, index: 0 | 1) => weekShops(n, level, PLAN_START)[index]!.sections.flatMap((s) => s.lines);
+/** The grams a line shows now, or null when the shop does not have it. */
+const gramsOf = (n: number, level: StepLevel, index: 0 | 1, id: string) => linesOf(n, level, index).find((l) => l.ingredientId === id)?.nowGrams ?? null;
+
+describe("a step changes each shop by the plan's own numbers (stepGrams), never by the app's own split", () => {
+  for (const { name, n, index, json } of SHOPS) {
+    for (const level of LEVELS) {
+      it(`${name}, level ${level}: every amount is the plan's need plus the steps in use; a need of 0 leaves the line out`, () => {
+        const steps = level < 0 ? json.stepGrams.less : json.stepGrams.more;
+        const change: Record<string, number> = {};
+        for (const s of steps.filter((s) => s.step <= Math.abs(level))) for (const [id, g] of Object.entries(s.grams)) change[id] = (change[id] ?? 0) + g;
+        const need = Object.fromEntries(json.sections.flatMap((s) => s.lines).map((l) => [l.ingredientId, l.needGrams]));
+        const expected: Record<string, number> = {};
+        for (const id of new Set([...Object.keys(need), ...Object.keys(change)])) {
+          const now = (need[id] ?? 0) + (change[id] ?? 0);
+          // Less than half a gram is rounding (56,3 g of walnuts minus 56,2 g), not food.
+          expect(now, `${name} ${id}`).toBeGreaterThan(-0.5);
+          if (now >= 0.5) expected[id] = Math.round(now * 10) / 10;
         }
-      });
-
-      it(`level ${level}, week ${n} (${letter}): a change never adds a second line for something the week's shops already list`, () => {
-        const lines = shopLines(n, level);
-        const listed = new Set(lines.filter((l) => !l.fromStep).map((l) => l.ingredientId));
-        expect(lines.filter((l) => l.fromStep && listed.has(l.ingredientId)).map((l) => l.ingredientId)).toEqual([]);
+        const shown = linesOf(n, level, index);
+        expect(new Set(shown.map((l) => l.ingredientId)).size, 'no ingredient twice').toBe(shown.length);
+        expect(Object.fromEntries(shown.map((l) => [l.ingredientId, Math.round(l.nowGrams * 10) / 10]))).toEqual(expected);
+        // A line only a step needs is marked; it was not in the plan's list.
+        expect(shown.filter((l) => l.fromStep).map((l) => l.ingredientId).sort()).toEqual(Object.keys(expected).filter((id) => !(id in need)).sort());
       });
     }
   }
 
-  it('eat less, step 1 and 2: what the plan takes away for the whole week is gone from shop 1, and havregryn in shop 2 is 125 g less', () => {
-    // Week 11 is food week A.
-    for (const id of ['apple', 'knackebrod', 'fullkornsbrod', 'valnotter']) expect(shopGrams(11, -2, 0, id), id).toEqual([0]);
-    expect(shopGrams(11, -2, 1, 'havregryn')).toEqual([350]);
+  it('eat less, steps 1 and 2, in plain numbers (Week A)', () => {
+    for (const id of ['banan', 'valnotter', 'fullkornsbrod', 'knackebrod']) expect(gramsOf(11, -2, 0, id), id).toBeNull();
+    expect(gramsOf(11, -2, 0, 'gurka')).toBe(750);
+    for (const id of ['banan', 'apple', 'rapsolja']) expect(gramsOf(11, -2, 1, id), id).toBeNull();
+    expect(gramsOf(11, -2, 1, 'havregryn')).toBe(350);
+    expect(gramsOf(11, -2, 1, 'gurka')).toBe(600);
   });
 
-  it('eat more, step 1: the walnuts for the whole week are on shop 1\'s line, not a second bag in shop 2', () => {
-    expect(shopGrams(5, 1, 0, 'valnotter')).toEqual([37.5 + 175]);
-    expect(shopGrams(5, 1, 1, 'valnotter')).toEqual([]);
+  it('eat more, steps 1 and 2, in plain numbers (Week A)', () => {
+    expect(gramsOf(11, 1, 0, 'valnotter')).toBeCloseTo(281.3, 6);
+    expect(gramsOf(11, 1, 1, 'valnotter')).toBeNull();
+    expect(gramsOf(11, 2, 0, 'knackebrod')).toBe(357);
+    expect(gramsOf(11, 2, 0, 'mellanmjolk')).toBe(1638);
+    expect(gramsOf(11, 2, 1, 'mellanmjolk')).toBe(1785);
   });
 
-  it('eat less, step 2 adds gurka, which no shop lists: as its own lines, by the days it is eaten', () => {
-    const gurka = weekShops(11, -2).map((s) => s.sections.flatMap((x) => x.lines).filter((l) => l.ingredientId === 'gurka'));
-    expect(gurka.map((ls) => ls.map((l) => [l.fromStep, l.nowGrams]))).toEqual([[[true, 450]], [[true, 600]]]);
+  it('the last shops, in plain numbers', () => {
+    expect(gramsOf(27, -1, 1, 'havregryn')).toBe(100);
+    expect(gramsOf(27, -2, 1, 'apple')).toBeNull();
+    expect(gramsOf(27, -2, 1, 'gurka')).toBe(300);
+    expect(gramsOf(27, 2, 0, 'knackebrod')).toBe(291);
   });
-  it('targets: about 175 kcal a step, and protein never moves', () => {
+
+  it('an aisle with nothing left to buy is not shown', () => {
+    for (const { n, index } of SHOPS) for (const level of LEVELS) for (const s of weekShops(n, level, PLAN_START)[index]!.sections) expect(s.lines.length, s.section).toBeGreaterThan(0);
+  });
+});
+
+describe('the daily targets with a step', () => {
+  it('about 175 kcal a step, and protein never moves', () => {
     expect([-2, -1, 0, 1, 2].map((l) => targetsFor(l as StepLevel, 175))).toEqual([
       { kcal: 2250, protein: 170 },
       { kcal: 2425, protein: 170 },
@@ -139,53 +160,5 @@ describe('the last days (Monday 21 to Friday 25 June) with a step in use', () =>
     type M = { slot: string; recipeId: string; grams: unknown; pot?: string };
     const quick = (meals: unknown) => (meals as M[]).filter((m) => !m.pot).map((m) => [m.slot, m.recipeId, m.grams]);
     plan.lastDays.days.forEach((d, i) => expect(quick(d.meals), d.date).toEqual(quick(plan.weeks.A.days[i]!.meals)));
-  });
-
-  for (const level of LEVELS) {
-    it(`level ${level}: per ingredient, the two last shops move by their days' meal changes (never below 0 g), with no second line for a listed item`, () => {
-      const steps = stepsForLevel(swaps, level);
-      // The change of the meals each last shop buys for: shop 1 Monday to Wednesday's snack, shop 2
-      // from Wednesday evening on.
-      const change: Record<string, number> = {};
-      const fromShop2: Record<string, number> = {};
-      type Meal = Parameters<typeof applySteps>[0];
-      plan.lastDays.days.forEach((d, i) => {
-        for (const m of d.meals as unknown as Meal[]) {
-          const g = applySteps(m, i, steps).grams;
-          for (const id of new Set([...Object.keys(m.grams), ...Object.keys(g)])) {
-            const delta = (g[id] ?? 0) - (m.grams[id] ?? 0);
-            change[id] = (change[id] ?? 0) + delta;
-            if (shopOfMeal(i, m.slot) === 2) fromShop2[id] = (fromShop2[id] ?? 0) + delta;
-          }
-        }
-      });
-      const lines = shopLines(27, level);
-      const listedIn = (shop: number, id: string) => plan.lastDays.shops[shop]!.sections.some((s) => s.lines.some((l) => l.ingredientId === id));
-      for (const [id, five] of Object.entries(change).filter(([, c]) => c !== 0)) {
-        // The last shop 1 buys "until Friday 25 June" (all five days); an item only the last shop 2
-        // buys covers only its own days (Monday to Wednesday came from the shop 2 before).
-        const c = listedIn(1, id) && !listedIn(0, id) ? (fromShop2[id] ?? 0) : five;
-        const mine = lines.filter((l) => l.ingredientId === id);
-        const need = mine.reduce((a, l) => a + (l.fromStep ? 0 : l.needGrams), 0);
-        const now = mine.reduce((a, l) => a + l.nowGrams, 0);
-        expect(now - need, id).toBeCloseTo(Math.max(c, -need), 6);
-      }
-      const listed = new Set(lines.filter((l) => !l.fromStep).map((l) => l.ingredientId));
-      expect(lines.filter((l) => l.fromStep && listed.has(l.ingredientId)).map((l) => l.ingredientId)).toEqual([]);
-    });
-  }
-});
-
-describe('the last shops with a step in use, in plain numbers', () => {
-  it('the last shop 2 buys oats for Thursday and Friday only (Monday to Wednesday came from the shop 2 before): eat less leaves 2 x 50 g', () => {
-    expect(shopGrams(27, -1, 1, 'havregryn')).toEqual([100]);
-    expect(shopGrams(27, -2, 1, 'havregryn')).toEqual([100]);
-  });
-
-  it('the last shop 1 buys for all five days ("until Friday 25 June"): it takes the whole change', () => {
-    expect(shopGrams(27, -2, 0, 'apple')).toEqual([0]);
-    expect(shopGrams(27, -2, 0, 'knackebrod')).toEqual([0]);
-    expect(shopGrams(27, -2, 0, 'fullkornsbrod')).toEqual([0]);
-    expect(shopGrams(27, 2, 0, 'knackebrod')).toEqual([120 + 5 * 13]);
   });
 });

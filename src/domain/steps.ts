@@ -21,7 +21,6 @@ export type SwapStep = {
   name: string;
   parts: SwapPart[];
   perDay: { week: 'A' | 'B'; day: string; kcal: number; protein: number }[];
-  weeklyShoppingGrams: Record<'A' | 'B', Record<string, number>>;
 };
 
 const INGREDIENTS = new Map((ingredientsJson as Ingredient[]).map((i) => [i.id, i]));

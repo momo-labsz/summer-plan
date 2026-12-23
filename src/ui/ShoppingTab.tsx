@@ -1,20 +1,16 @@
 import { useEffect, useState } from 'preact/hooks';
-import { LAST_WEEK, PLAN, letterOf, weekProductNotes, weekShops, weekSpices, weekStartOf, type ShopLineView, type ShopView } from '../domain/plan';
-import { formatAmount, lineStatus } from '../domain/shopping';
+import { LAST_WEEK, PLAN, PLAN_START, letterOf, weekStartOf } from '../domain/plan';
+import { formatAmount, lineStatus, weekShops, type ShopLineView, type ShopView } from '../domain/shopping';
 import type { StepLevel } from '../domain/steps';
 import * as db from '../storage/db';
-import { INGREDIENT_MAP } from './data';
 import { formatDayLong, formatDayShort, formatKg, readable } from './format';
 import { planWords } from './shopText';
-
-const NAMES = new Map([...INGREDIENT_MAP.values()].map((i) => [i.id, i.nameSv]));
-
 
 function stepWords(line: ShopLineView): string | null {
   if (line.fromStep) return `For your change: buy ${formatAmount(line.deltaGrams)}.`;
   if (line.deltaGrams === 0) return null;
   const change = line.deltaGrams < 0 ? `${formatAmount(-line.deltaGrams)} less` : `${formatAmount(line.deltaGrams)} more`;
-  return line.nowGrams === 0 ? `Your change: ${change}, so you do not need this now.` : `Your change: ${change}. Need now: ${formatAmount(line.nowGrams)}.`;
+  return `Your change: ${change}. Need now: ${formatAmount(line.nowGrams)}.`;
 }
 
 function Line({ line, ticked, onToggle, showPrices }: { line: ShopLineView; ticked: number | undefined; onToggle: (l: ShopLineView, on: boolean) => Promise<void>; showPrices: boolean }) {
@@ -53,7 +49,7 @@ function Line({ line, ticked, onToggle, showPrices }: { line: ShopLineView; tick
 
 /** A shop's name in its heading: "Shop 1", "Part 1, Sat 19 Dec", "The last shop 2". */
 function headingName(shop: ShopView): string {
-  if (shop.date) return `Part ${shop.key.slice(-1)}, ${formatDayShort(shop.date)}`;
+  if (shop.key.startsWith('first-')) return `Trip ${shop.key.slice(-1)}, ${formatDayShort(shop.days[0]!)}`;
   // The last days' lists are titled "The last shop 1: Sat 19 Jun or Sun 20 Jun": the day is in About.
   return shop.title.split(':')[0]!;
 }
@@ -79,13 +75,12 @@ function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart
       return next;
     });
   };
-  const needed = lines.filter((l) => l.nowGrams > 0);
-  const done = ticks ? needed.filter((l) => lineStatus(l.nowGrams, ticks[l.ingredientId] !== undefined, ticks[l.ingredientId]).done).length : 0;
+  const done = ticks ? lines.filter((l) => lineStatus(l.nowGrams, ticks[l.ingredientId] !== undefined, ticks[l.ingredientId]).done).length : 0;
   const headingId = `shop-${shop.key}`;
 
   const heading = (
     <h2 id={headingId}>
-      {readable(`${headingName(shop)}: ${done} of ${needed.length} in the basket`)}
+      {readable(`${headingName(shop)}: ${done} of ${lines.length} in the basket`)}
     </h2>
   );
   // The list comes first, so its first line is on the first screen at a big font; when, for whom and
@@ -138,11 +133,9 @@ function Shop({ shop, weekStart, showPrices, past }: { shop: ShopView; weekStart
 export function ShoppingTab({ n, level, today, weekSwitch = false }: { n: number; level: StepLevel; today: string; weekSwitch?: boolean }) {
   const [showPrices, setShowPrices] = useState(false);
   const weekStart = weekStartOf(n);
-  const shops = weekShops(n, n === 1 ? 0 : level, NAMES);
-  // What is already behind moves to the end, closed: once the week has started, what was bought
-  // before it; before the start, a first-shop part whose day has passed.
-  const started = today >= weekStart;
-  const isPast = (s: ShopView) => (started && s.beforeWeek) || (s.date !== undefined && s.date < today);
+  const shops = weekShops(n, level, PLAN_START);
+  // Once the week has started, what was bought before it moves to the end, closed.
+  const isPast = (s: ShopView) => s.beforeWeek && today >= weekStart;
   const ordered = [...shops.filter((s) => !isPast(s)), ...shops.filter(isPast)];
   const letter = letterOf(n);
   const prices = PLAN.shopping.prices;
@@ -156,8 +149,8 @@ export function ShoppingTab({ n, level, today, weekSwitch = false }: { n: number
       ))}
       <section class="shop-section" aria-labelledby="sec-spices">
         <h2 id="sec-spices">Check you have at home</h2>
-        <p lang="sv">{weekSpices(letter).join(', ')}</p>
-        {weekProductNotes(letter).map((t) => (
+        <p lang="sv">{PLAN.shopping.weeks[letter].spices.join(', ')}</p>
+        {PLAN.shopping.weeks[letter].productNotes.map((t) => (
           <p class="note">{readable(t)}</p>
         ))}
       </section>

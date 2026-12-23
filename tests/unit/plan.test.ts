@@ -1,17 +1,21 @@
 import { describe, it, expect } from 'vitest';
 import plan from '../../src/data/rotation-weeks.json';
 import {
-  planWeekOf,
-  planDay,
+  changeTiming,
   cookingTonight,
-  potLabel,
-  startDay,
-  weekShops,
+  gymOn,
+  GYM_START,
+  planDay,
+  planWeekOf,
   PLAN_END,
-  shopOfMeal,
+  PLAN_START,
+  potLabel,
   quickMeal,
+  startSunday,
+  VALID_FROM,
   type DayView,
 } from '../../src/domain/plan';
+import { firstShop, weekShops, type ShopView } from '../../src/domain/shopping';
 import { addDays } from '../../src/domain/dates';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -32,7 +36,6 @@ describe('planWeekOf (week n = floor(days since 2026-12-21 / 7) + 1; odd A, even
   });
 
   it('is "before" until Sunday 20 December, and "done" after Friday 25 June', () => {
-    expect(planWeekOf('2026-12-17')).toEqual({ kind: 'before' });
     expect(planWeekOf('2026-12-20')).toEqual({ kind: 'before' });
     expect(PLAN_END).toBe('2027-06-25');
     expect(planWeekOf('2027-06-26')).toEqual({ kind: 'done' });
@@ -45,7 +48,7 @@ describe('planWeekOf (week n = floor(days since 2026-12-21 / 7) + 1; odd A, even
 
 describe('planDay: every day shows exactly the JSON meals (level 0)', () => {
   for (const letter of ['A', 'B'] as const) {
-    const weekStart = letter === 'A' ? '2026-12-21' : '2026-12-28';
+    const weekStart = letter === 'A' ? '2027-01-04' : '2026-12-28';
     DAYS.forEach((day, i) => {
       it(`week ${letter} ${day}`, () => {
         const v = planDay(addDays(weekStart, i), 0) as DayView;
@@ -56,18 +59,12 @@ describe('planDay: every day shows exactly the JSON meals (level 0)', () => {
         );
         expect(v.totals).toEqual(j.totals);
         expect(v.thaw).toEqual(j.thaw);
+        expect(v.gym).toEqual({ routine: j.gym });
       });
     });
   }
 
-  it('gym: Mon, Tue, Thu; Saturday only from week 3; never Wed, Fri, Sun', () => {
-    const gym = (date: string) => (planDay(date, 0) as DayView).gym;
-    expect(['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27'].map(gym)).toEqual([true, true, false, true, false, false, false]);
-    expect(gym('2027-01-02')).toBe(false); // week 2 Saturday
-    expect(gym('2027-01-09')).toBe(true); // week 3 Saturday
-  });
-
-  it('every meal that is not a box is a JSON quick meal with a name and steps (the recipe library is not needed on screen)', () => {
+  it('every meal that is not a box is a JSON quick meal with a name and steps', () => {
     for (const letter of ['A', 'B'] as const) {
       for (const d of plan.weeks[letter].days) {
         for (const m of d.meals.filter((m) => !(m as { pot?: string }).pot)) {
@@ -84,31 +81,62 @@ describe('planDay: every day shows exactly the JSON meals (level 0)', () => {
     expect(planDay('2027-06-25', 0)).not.toBeNull();
     expect(planDay('2027-06-26', 0)).toBeNull();
   });
+
+  it('the file is right from Saturday 26 December', () => {
+    expect(VALID_FROM).toBe('2026-12-26');
+  });
+});
+
+describe('gym: the routine of a day, from Monday 28 December', () => {
+  it('names the routine, and null is a rest day', () => {
+    expect(GYM_START).toBe('2026-12-28');
+    const week = DAYS.map((_, i) => gymOn(addDays('2026-12-28', i))?.routine);
+    expect(week).toEqual(['Upper', 'Lower', null, 'Push', 'Pull', 'Legs', null]);
+    expect(week).toEqual(DAYS.map((d) => plan.gym.week[d]));
+  });
+
+  it('before 28 December the plan says nothing about the gym: not a gym day, not a rest day', () => {
+    for (const date of ['2026-12-21', '2026-12-26', '2026-12-27']) {
+      expect(gymOn(date), date).toBeNull();
+      expect((planDay(date, 0) as DayView).gym, date).toBeNull();
+    }
+  });
+
+  it('the last days have their own gym days (no Pull on midsommarafton); nothing after the plan', () => {
+    expect(plan.lastDays.days.map((d) => gymOn(d.date)?.routine)).toEqual(plan.lastDays.days.map((d) => d.gym));
+    expect(gymOn('2027-06-25')).toEqual({ routine: null });
+    expect(gymOn('2027-06-26')).toBeNull();
+  });
 });
 
 describe('cooking tonight', () => {
   const ids = (date: string) => cookingTonight(date).map((p) => p.id);
 
-  it('Wednesday and Friday cook their week pot; Sunday cooks next week\'s two Sunday pots', () => {
-    expect(ids('2026-12-23')).toEqual(['A-wed']);
-    expect(ids('2026-12-25')).toEqual(['A-fri']);
+  it('Wednesday cooks the week\'s two Wednesday pots, Sunday next week\'s two Sunday pots, no other day cooks', () => {
+    expect(ids('2026-12-30')).toEqual(['B-wed1', 'B-wed2']);
+    expect(ids('2027-01-06')).toEqual(['A-wed1', 'A-wed2']);
     expect(ids('2026-12-27')).toEqual(['B-sun1', 'B-sun2']);
     expect(ids('2027-01-03')).toEqual(['A-sun1', 'A-sun2']);
-    expect(ids('2026-12-22')).toEqual([]);
+    for (const date of ['2026-12-28', '2026-12-29', '2026-12-31', '2027-01-01', '2027-01-02']) expect(ids(date), date).toEqual([]);
   });
 
-  it('Sunday 20 December, the day before the start, cooks Week A\'s two Sunday pots', () => {
-    expect(ids('2026-12-20')).toEqual(['A-sun1', 'A-sun2']);
-  });
-
-  it('Sunday 20 June cooks the short last week\'s pots; nothing after the plan ends', () => {
+  it('Sunday 20 June cooks the last days\' two Sunday pots; nothing after the plan ends', () => {
     expect(ids('2027-06-20')).toEqual(['A-sun1', 'A-sun2']);
     expect(ids('2027-06-27')).toEqual([]);
   });
 
   it('pot steps are the JSON steps, word for word', () => {
-    const wed = cookingTonight('2026-12-23')[0]!;
-    expect(wed.steps).toEqual(plan.weeks.A.pots.find((p) => p.id === 'A-wed')!.steps);
+    const wed = cookingTonight('2027-01-06');
+    expect(wed.map((p) => p.steps)).toEqual(['A-wed1', 'A-wed2'].map((id) => plan.weeks.A.pots.find((p) => p.id === id)!.steps));
+  });
+
+  it('on every day, a box "cooked tonight" is from a pot cooked that evening, and every other box from an earlier pot', () => {
+    for (let date = '2026-12-28'; date <= PLAN_END; date = addDays(date, 1)) {
+      const tonight = ids(date);
+      for (const m of (planDay(date, 0) as DayView).meals.filter((m) => m.potInfo)) {
+        expect(tonight.includes(m.potInfo!.id), `${date} ${m.slot} ${m.potInfo!.id}`).toBe(m.potInfo!.cookedTonight);
+      }
+    }
   });
 });
 
@@ -116,87 +144,100 @@ describe('box labels', () => {
   it.each([
     ['A-sun1', 2, 'Box 2 of 3, Sunday pot 1'],
     ['A-sun2', 3, 'Box 3 of 3, Sunday pot 2'],
-    ['A-wed', 1, 'Box 1 of 4, Wednesday pot'],
-    ['B-fri', 4, 'Box 4 of 4, Friday pot'],
+    ['A-wed1', 1, 'Box 1 of 4, Wednesday pot 1'],
+    ['B-wed2', 4, 'Box 4 of 4, Wednesday pot 2'],
   ])('%s box %s is "%s"', (id, box, label) => {
     expect(potLabel(id, box)).toBe(label);
   });
 });
 
-describe('the start (before Monday 21 December)', () => {
-  it('has the two-part first shop and Sunday 20 December\'s cooking', () => {
-    const s = startDay();
-    expect(s.firstShop.map((p) => p.date)).toEqual(['2026-12-19', '2026-12-20']);
-    expect(s.cooking.map((p) => p.id)).toEqual(['A-sun1', 'A-sun2']);
-    expect(s.dinnerTonight).toEqual({ id: 'A-sun1', box: 1 });
-  });
-});
+/** What a shop shows, next to what the JSON says. */
+const lineOf = (l: { ingredientId: string; name: string; needGrams: number; text: string[] }) => [l.ingredientId, l.name, l.needGrams, l.text];
+const linesOf = (sections: { section: string; lines: Parameters<typeof lineOf>[0][] }[]) => sections.map((s) => ({ section: s.section, lines: s.lines.map(lineOf) }));
 
-describe('shops', () => {
-  it('week 1 uses the two-part first shop instead of shop 1, then shop 2 of Week A', () => {
-    const shops = weekShops(1, 0);
-    expect(shops.map((s) => s.key)).toEqual(['first-1', 'first-2', 'A-2']);
+describe('the first shop, for an empty kitchen, before any first Monday', () => {
+  it.each([
+    ['2026-12-28', 'B'],
+    ['2027-01-04', 'A'],
+    ['2027-01-11', 'B'],
+    ['2027-01-18', 'A'],
+  ] as const)('food from %s: the list before Week %s', (monday, letter) => {
+    const f = firstShop(monday);
+    expect(f.letter).toBe(letter);
+    expect(f.intro).toEqual(plan.shopping.firstShops[letter].intro);
   });
 
-  it('later weeks use their week letter\'s shop 1 and shop 2, line for line as the JSON lists them', () => {
-    for (const n of [2, 3]) {
-      const letter = n % 2 ? 'A' : 'B';
-      const shops = weekShops(n, 0);
-      expect(shops.map((s) => s.key)).toEqual([`${letter}-1`, `${letter}-2`]);
-      shops.forEach((s, i) => {
-        const j = plan.shopping.weeks[letter].shops[i]!;
-        expect(s.when).toBe(j.when);
-        expect(s.for).toBe(j.for);
-        expect(s.usualKg).toBe(j.usualKg);
-        expect(s.sections.map((sec) => ({ section: sec.section, lines: sec.lines.map((l) => [l.ingredientId, l.name, l.needGrams, l.note]) }))).toEqual(
-          j.sections.map((sec) => ({ section: sec.section, lines: sec.lines.map((l) => [l.ingredientId, l.name, l.needGrams, l.note]) })),
-        );
+  it('has two trips, line for line as the JSON lists them, each with its day, its note, its spices and its product notes', () => {
+    for (const [monday, letter] of [['2026-12-28', 'B'], ['2027-01-04', 'A']] as const) {
+      const f = firstShop(monday);
+      const j = plan.shopping.firstShops[letter];
+      expect(f.trips.map((t) => t.days)).toEqual([[addDays(monday, -2)], [addDays(monday, -1)]]);
+      f.trips.forEach((t, i) => {
+        const p = j.parts[i]!;
+        expect([t.key, t.title, t.kg, t.note]).toEqual([`first-${p.part}`, p.title, p.kg, p.note]);
+        expect(t.spices).toEqual(j.spices);
+        expect(t.productNotes).toEqual(j.productNotes);
+        expect(linesOf(t.sections)).toEqual(linesOf(p.sections as never));
       });
     }
   });
+});
 
-  it('what the plan buys once a week ("for the whole week", "until next Wednesday") is in only one shop of that week', () => {
-    for (const letter of ['A', 'B'] as const) {
-      type Shop = { sections: { lines: { ingredientId: string; note: string }[] }[] };
-      const [s1, s2] = plan.shopping.weeks[letter].shops as unknown as [Shop, Shop];
-      const ids = (s: Shop) => new Set(s.sections.flatMap((x) => x.lines.map((l) => l.ingredientId)));
-      const once = [s1, s2].flatMap((s) => s.sections.flatMap((x) => x.lines)).filter((l) => /for the whole week|until next Wednesday/.test(l.note));
-      expect(once.length).toBeGreaterThan(0);
-      for (const l of once) expect(ids(s1).has(l.ingredientId) && ids(s2).has(l.ingredientId), `${letter} ${l.ingredientId}`).toBe(false);
+describe('the start Sunday', () => {
+  it('cooks the first food week\'s two Sunday pots; dinner is box 1 of the first, the evening meal is that Sunday\'s own, and Monday\'s oats start tonight', () => {
+    const s = startSunday('2026-12-28');
+    expect(s.cooking.map((p) => p.id)).toEqual(['B-sun1', 'B-sun2']);
+    expect(s.dinner.potInfo).toMatchObject({ id: 'B-sun1', box: 1, cookedTonight: true });
+    expect(s.evening.recipeId).toBe(plan.weeks.A.days[6]!.meals.find((m) => m.slot === 'evening')!.recipeId);
+    expect(s.breakfast.recipeId).toBe(plan.weeks.B.days[0]!.meals.find((m) => m.slot === 'breakfast')!.recipeId);
+    expect(quickMeal(s.breakfast.recipeId)!.steps[0]).toMatch(/^The evening before/);
+  });
+
+  it('works for every start weekend of the plan', () => {
+    for (let monday = '2026-12-28'; monday <= '2027-06-14'; monday = addDays(monday, 7)) {
+      const s = startSunday(monday);
+      const letter = planWeekOf(monday).kind === 'week' ? (planWeekOf(monday) as { letter: string }).letter : '?';
+      expect(s.cooking.map((p) => p.id), monday).toEqual([`${letter}-sun1`, `${letter}-sun2`]);
+      expect(s.dinner.potInfo, monday).toMatchObject({ id: `${letter}-sun1`, box: 1, cookedTonight: true });
+      expect(s.evening.slot, monday).toBe('evening');
+    }
+  });
+});
+
+describe('the shops of a week', () => {
+  const keys = (shops: ShopView[]) => shops.map((s) => s.key);
+
+  it('week 1, food from 21 December: only shop 2 (the old first list is not in this file)', () => {
+    expect(keys(weekShops(1, 0, PLAN_START))).toEqual(['A-2']);
+  });
+
+  it('the first food week of a later start: the two trips, then shop 2', () => {
+    expect(keys(weekShops(2, 0, '2026-12-28'))).toEqual(['first-1', 'first-2', 'B-2']);
+    expect(keys(weekShops(3, 0, '2027-01-04'))).toEqual(['first-1', 'first-2', 'A-2']);
+    expect(keys(weekShops(26, 0, '2027-06-14'))).toEqual(['first-1', 'first-2', 'B-2']);
+  });
+
+  it('every other week: shop 1 and shop 2 of its food week, line for line as the JSON lists them, with their days and shop 1\'s note', () => {
+    for (const [n, start] of [[2, PLAN_START], [3, PLAN_START], [3, '2026-12-28'], [4, '2027-01-04']] as const) {
+      const letter = n % 2 ? 'A' : 'B';
+      const monday = addDays(PLAN_START, (n - 1) * 7);
+      const shops = weekShops(n, 0, start);
+      expect(keys(shops)).toEqual([`${letter}-1`, `${letter}-2`]);
+      expect(shops.map((s) => s.days)).toEqual([[addDays(monday, -2), addDays(monday, -1)], [addDays(monday, 2)]]);
+      shops.forEach((s, i) => {
+        const j = plan.shopping.weeks[letter].shops[i]! as (typeof plan.shopping.weeks.A.shops)[number] & { note?: string };
+        expect([s.when, s.for, s.weight, s.note]).toEqual([j.when, j.for, j.weight, j.note]);
+        expect(linesOf(s.sections)).toEqual(linesOf(j.sections as never));
+      });
+      expect(shops[0]!.note).toContain('count everything in your fridge');
+      expect(shops[1]!.note).toBeUndefined();
     }
   });
 
-  it('marks the shops done before the week starts (shop 1, the first shop parts) apart from shop 2 on Wednesday', () => {
-    expect(weekShops(1, 0).map((s) => [s.key, s.beforeWeek])).toEqual([
-      ['first-1', true],
-      ['first-2', true],
-      ['A-2', false],
-    ]);
-    expect(weekShops(2, 0).map((s) => [s.key, s.beforeWeek])).toEqual([
-      ['B-1', true],
-      ['B-2', false],
-    ]);
-  });
-
-  it('the first shop parts are line for line the JSON first shop', () => {
-    const shops = weekShops(1, 0).slice(0, 2);
-    shops.forEach((s, i) => {
-      const j = plan.shopping.firstShop.parts[i]!;
-      expect(s.title).toBe(j.title);
-      expect(s.sections.flatMap((sec) => sec.lines.map((l) => [l.ingredientId, l.needGrams]))).toEqual(j.sections.flatMap((sec) => sec.lines.map((l) => [l.ingredientId, l.needGrams])));
-    });
-  });
-
-  it('shop 1 covers Monday to Wednesday\'s snack, shop 2 the rest (the JSON says so for both weeks)', () => {
-    for (const letter of ['A', 'B'] as const) {
-      const [s1, s2] = plan.shopping.weeks[letter].shops;
-      expect(s1!.for).toContain("the quick meals from Monday to Wednesday's snack");
-      expect(s2!.for).toContain('the quick meals from Wednesday evening to Sunday');
-    }
-    expect(shopOfMeal(0, 'breakfast')).toBe(1);
-    expect(shopOfMeal(2, 'snack')).toBe(1);
-    expect(shopOfMeal(2, 'evening')).toBe(2);
-    expect(shopOfMeal(6, 'breakfast')).toBe(2);
+  it('marks what is bought before the week starts (shop 1, the two trips) apart from shop 2 on Wednesday', () => {
+    expect(weekShops(2, 0, '2026-12-28').map((s) => s.beforeWeek)).toEqual([true, true, false]);
+    expect(weekShops(3, 0, '2026-12-28').map((s) => s.beforeWeek)).toEqual([true, false]);
+    expect(weekShops(27, 0, '2026-12-28').map((s) => s.beforeWeek)).toEqual([true, false]);
   });
 });
 
@@ -223,35 +264,30 @@ describe('the last days, Monday 21 to Friday 25 June (lastDays)', () => {
       expect(v.meals.map((m) => view(m as unknown as LastMeal))).toEqual((d.meals as LastMeal[]).map(view));
       expect(v.totals).toEqual(d.totals);
       expect(v.thaw).toEqual(d.thaw);
-      expect(v.gym).toBe(d.gym === 'yes');
+      expect(v.gym).toEqual({ routine: d.gym });
       expect(v.celebration ?? null).toBe((d as { dinner?: { text: string } }).dinner?.text ?? null);
     });
   }
 
-  it('cooking: Sunday 20 June the two Sunday pots, Wednesday 23 the Wednesday pot, Friday 25 nothing (no Friday pot)', () => {
+  it('cooking: Wednesday 23 June only Wednesday pot 1, the last pot; Friday 25 nothing', () => {
     const ids = (date: string) => cookingTonight(date).map((p) => p.id);
-    expect(ids('2027-06-20')).toEqual(['A-sun1', 'A-sun2']);
-    expect(ids('2027-06-23')).toEqual(['A-wed']);
+    expect(ids('2027-06-23')).toEqual(['A-wed1']);
     expect(ids('2027-06-25')).toEqual([]);
   });
 
-  it('the shops are the two last lists, line for line; the last shop 1 is before the days start', () => {
-    const shops = weekShops(27, 0);
-    expect(shops.map((s) => [s.key, s.beforeWeek])).toEqual([
-      ['last-1', true],
-      ['last-2', false],
+  it('the shops are the two last lists, line for line, with their days and shop 1\'s note', () => {
+    const shops = weekShops(27, 0, PLAN_START);
+    expect(shops.map((s) => [s.key, s.days])).toEqual([
+      ['last-1', ['2027-06-19', '2027-06-20']],
+      ['last-2', ['2027-06-23']],
     ]);
     shops.forEach((s, i) => {
-      const j = L.shops[i]!;
-      expect([s.title, s.when, s.for, s.weight, s.kg]).toEqual([j.title, j.when, j.for, j.weight, j.kg]);
-      expect(s.sections.map((sec) => ({ section: sec.section, lines: sec.lines.map((l) => [l.ingredientId, l.name, l.needGrams, l.note, l.text]) }))).toEqual(
-        j.sections.map((sec) => ({ section: sec.section, lines: sec.lines.map((l) => [l.ingredientId, l.name, l.needGrams, l.note, l.text]) })),
-      );
+      const j = L.shops[i]! as (typeof L.shops)[number] & { note?: string };
+      expect([s.title, s.when, s.for, s.weight, s.note]).toEqual([j.title, j.when, j.for, j.weight, j.note]);
+      expect(linesOf(s.sections)).toEqual(linesOf(j.sections as never));
     });
   });
 });
-
-import { changeTiming } from '../../src/domain/plan';
 
 describe('when a change starts (shown where Apply is)', () => {
   it('is the plan\'s own two lines: the Monday after the check, and what to do when shop 1 is already done', () => {
