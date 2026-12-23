@@ -100,6 +100,11 @@ const COMPOUNDS: [RegExp, string][] = [
   [/(midsommar)(afton)/gi, '$1­$2'],
 ];
 
+/** "About 175 g each. Need: 450 g." in its sentences, each with its full stop. */
+export function sentences(text: string): string[] {
+  return text.match(/\S.*?\.(?= |$)/g) ?? [];
+}
+
 /**
  * Adds soft hyphens at the joins of long Swedish compounds, so a big font on a narrow phone breaks
  * "Kyckling-lårfilé" there (with a hyphen) instead of in the middle of a word. Nothing is shown

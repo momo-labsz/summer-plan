@@ -11,7 +11,7 @@ import { CookCard } from './CookCard';
 import { DayFrame, dayLabels } from './DayFrame';
 import { INGREDIENT_MAP } from './data';
 import { getText } from './foodText';
-import { formatGrams, formatKcal, formatWeekRange, readable, weekdayName } from './format';
+import { formatGrams, formatKcal, formatWeekRange, readable, sentences, weekdayName } from './format';
 import { shopName } from './shopText';
 
 const SLOT_NAMES: Record<MealSlot, string> = {
@@ -157,7 +157,7 @@ function DayTotal({ day, targets }: { day: DayView; targets: Targets }) {
  * is the reminder to check every dish.
  */
 function Celebration({ text }: { text: string }) {
-  const [name, ...reminder] = text.split(/(?<=\.) /);
+  const [name, ...reminder] = sentences(text);
   return (
     <article class="meal" data-testid="celebration">
       <p class="meal-slot">{SLOT_NAMES.dinner}</p>

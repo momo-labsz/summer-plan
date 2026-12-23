@@ -1,14 +1,12 @@
 import type { ShopLineJson } from '../domain/plan';
 import { formatAmount, type ShopLineView } from '../domain/shopping';
+import { sentences } from './format';
 
 /**
  * The plan's price sentence at the end of a line's first text: "9,90 kr each.", "21,90 kr per kg.",
  * or two packs, "18,90 kr + 22,90 kr.".
  */
 const PRICE = / (\d+,\d{2} kr(?: each| per kg)?(?: \+ \d+,\d{2} kr(?: each| per kg)?)*\.)$/;
-
-/** "About 175 g each. Need: 450 g." in its sentences, each with its full stop. */
-const sentences = (text: string): string[] => text.match(/\S.*?\.(?= |$)/g) ?? [];
 
 const isNeed = (sentence: string) => /^(?:Need:? |Until the next shop: )/.test(sentence);
 
