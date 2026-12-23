@@ -27,8 +27,8 @@ export function planWords(line: Pick<ShopLineJson, 'name' | 'text'>): PlanWords 
   const first = (line.text[0] ?? '').slice(`${line.name}: buy `.length);
   const price = PRICE.exec(first);
   const [buy = '', ...rest] = sentences(price ? first.slice(0, price.index) : first);
-  // The app has no page "Notes on the products": those notes stand under the spices.
-  const texts = [rest.join(' '), ...line.text.slice(1)].map((t) => sentences(t.replace(' (see Notes on the products)', '')));
+  // "(see Notes on the products)": the app has no such page.
+  const texts = [rest.join(' '), ...line.text.slice(1)].map((t) => sentences(t.replace(/ \(see [^)]*\)/, '')));
   return {
     buy: buy.replace(/\.$/, '').replace(', minus what you have at home', ''),
     need: texts.flat().find(isNeed)?.replace(/^Need: /, 'Need ') ?? null,

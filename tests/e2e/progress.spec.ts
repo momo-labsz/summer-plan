@@ -29,7 +29,7 @@ test('typing "79,4" and saving shows 79,4 kg; "abc" shows an error and saves not
   await expect(page.getByTestId('weigh-ins')).toContainText('79,4 kg');
 });
 
-test('a weigh-in after resuming on a new day is saved on the new day', async ({ page }) => {
+test('a weigh-in in an app that stayed open overnight is saved on the new day', async ({ page }) => {
   await openAt(page, '2026-12-28T07:00:00+01:00');
   await tab(page, 'Progress').click();
   await page.getByLabel('Weight in kg').fill('79,4');
@@ -38,6 +38,7 @@ test('a weigh-in after resuming on a new day is saved on the new day', async ({ 
   await page.clock.setFixedTime(new Date('2026-12-29T07:00:00+01:00'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.locator('main[data-today="2026-12-29"]')).toBeVisible();
+  await tab(page, 'Progress').click();
   await page.getByLabel('Weight in kg').fill('79,2');
   await page.getByRole('button', { name: 'Save weight' }).click();
   await expect(page.getByTestId('weigh-ins')).toContainText('Tue 29 Dec');

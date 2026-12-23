@@ -266,7 +266,8 @@ test('start Saturday: trip 1 with the button to its list first, then its weight 
   await expect(day.getByRole('heading', { level: 2 })).toHaveText(is('Today, Saturday 2 January'));
   // The shop comes first: it is what the day is about.
   expect(await shown(day.locator('.badge'))).toEqual(['Shop: trip 1', 'Gym: Legs']);
-  expect(await shown(day.getByTestId('trip-1').locator('> *'))).toEqual(['First shop, trip 1', 'Open the shopping list', 'About 8,5 kg of food.', 'When you are home', trip1!.atHome]);
+  expect(await shown(day.getByTestId('trip-1').locator('> *'))).toEqual(['First shop, trip 1', 'Open the shopping list', 'About 8,5 kg of food. Take a trolley or a big backpack.', 'When you are home', trip1!.atHome]);
+  expect(plan.shopping.firstShops.A.intro.join(' '), 'the plan says it too').toContain('Take a trolley or a big backpack.');
   // The trip, then what to eat until the first dinner.
   expect((await shown(day.locator('.day-body > *'))).at(-1)).toBe('Your food starts on Monday 4 January. Eat normal meals until dinner on Sunday 3 January.');
   await expect(page.getByText(/You shop and cook on/)).toHaveCount(0);
@@ -288,7 +289,7 @@ test('start Sunday: trip 2, the two pots, dinner from the first one, that evenin
   expect(await shown(day.getByTestId('trip-2').locator('> *'))).toEqual([
     'First shop, trip 2',
     'Open the shopping list',
-    `About ${String(trip2.kg.toFixed(1)).replace('.', ',')} kg of food.`,
+    `About ${String(trip2.kg.toFixed(1)).replace('.', ',')} kg of food. Take a trolley or a big backpack.`,
     'No trip 1 yesterday? Do both today. The Shopping list has both.',
     trip2.note,
     'When you are home',

@@ -165,7 +165,10 @@ for (const [name, start] of STARTS) {
     await openAt(page, `${FIRST_DAY}T10:00:00Z`, start);
 
     for (let date = FIRST_DAY; date <= LAST_DAY; date = plus(date, 1)) {
+      // The app stays open all these months.
       await page.clock.setFixedTime(new Date(`${date}T10:00:00Z`));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForSelector(`main[data-today="${date}"]`);
       const seen = await page.evaluate(async (date) => {
         const until = async (what: string, ok: () => boolean) => {
           for (let i = 0; i < 400; i++) {
@@ -199,9 +202,6 @@ for (const [name, start] of STARTS) {
         const ids = (root: Element, selector: string) => [...root.querySelectorAll(selector)].map((e) => e.getAttribute('data-testid'));
         /** The text as a person reads it, without the marks for a big font. */
         const text = (e: Element | null | undefined) => e?.textContent!.replace(/\u00AD/g, '').replace(/\u00A0/g, ' ') ?? '';
-
-        document.dispatchEvent(new Event('visibilitychange'));
-        await until('the new day', () => main.dataset.today === date);
 
         await open('This week');
         // The first food week reads its ticks before it shows its days.

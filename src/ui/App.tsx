@@ -48,19 +48,10 @@ export function App() {
   const [fresh, setFresh] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
-  const todayRef = useRef<string | null>(null);
+  const shownDay = useRef<string | null>(null);
 
   const show = (loaded: Loaded) => {
-    const before = todayRef.current;
-    todayRef.current = loaded.today;
-    if (before && before !== loaded.today) {
-      // Another day has come while the app was open: what was said or asked yesterday is over.
-      setMessage('');
-      setChanging(null);
-      // A new week shows itself, not last week's "next".
-      const [was, now] = [planWeekOf(before), planWeekOf(loaded.today)];
-      if (was.kind !== now.kind || (was.kind === 'week' && now.kind === 'week' && was.n !== now.n)) setViews({ week: null, shopping: null });
-    }
+    shownDay.current = loaded.today;
     setData(loaded);
     setFailed(false);
   };
@@ -70,9 +61,12 @@ export function App() {
     void reload();
     // Ask the browser to keep the user's data even when the phone runs low on space.
     void navigator.storage?.persist?.().catch(() => undefined);
-    // A new day or week may have started while the app was in the background.
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void reload();
+      if (document.visibilityState !== 'visible') return;
+      // Another day has come while the app was in the background. That is like a new opening: today on
+      // top, nothing left of what was said or asked yesterday, and a new version when there is one.
+      if (shownDay.current && shownDay.current !== todayIso(new Date())) location.replace(import.meta.env.BASE_URL);
+      else void reload();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
@@ -145,7 +139,7 @@ export function App() {
         title: label,
         content: (
           <FoodStartCard
-            key={`${tab}-${question}-${today}`}
+            key={`${tab}-${question}`}
             today={today}
             first={question}
             stored={foodStart}

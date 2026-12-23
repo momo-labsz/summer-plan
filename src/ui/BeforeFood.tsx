@@ -23,7 +23,8 @@ function TripCard({ trip, isToday, onOpenShopping }: { trip: ShopView; isToday: 
           Open the shopping list
         </button>
       )}
-      <p>About {formatKg(trip.kg!)} of food.</p>
+      {/* What to take along is said here too: the list is opened in the store. */}
+      <p>About {formatKg(trip.kg!)} of food. Take a trolley or a big backpack.</p>
       {trip.key === 'first-2' && isToday && <p>No trip 1 yesterday? Do both today. The Shopping list has both.</p>}
       {trip.note && <p class="note">{readable(trip.note)}</p>}
       <h4>When you are home</h4>

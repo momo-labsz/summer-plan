@@ -228,8 +228,7 @@ export function ProgressTab(props: Props) {
   const { today } = props;
   const [weights, setWeights] = useState<WeightEntry[] | null>(null);
   const [input, setInput] = useState('');
-  // Only a date the user picked is kept; otherwise the field follows today (also after the app was
-  // left open overnight), and it goes back to today after each save.
+  // Only a date the user picked is kept; it goes back to today after each save.
   const [picked, setPicked] = useState<string | null>(null);
   const date = picked ?? today;
   const [error, setError] = useState('');

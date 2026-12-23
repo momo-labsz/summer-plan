@@ -336,28 +336,50 @@ for (const { shop, when, start, stays } of [
       for (const ticked of [false, true, false]) {
         await page.mouse.click(box.x + box.width / 2, box.y + 20);
         await expect(line(page, shop, list.at(-1)!).getByRole('checkbox')).toBeChecked({ checked: ticked });
+        // The box follows the thumb at once, the heading follows the saved tick. The next tap waits for
+        // that: no thumb taps three times while one tick is saved.
+        await expect(heading(page, shop)).toHaveText(has(`: ${list.length - (ticked ? 0 : 1)} of ${list.length} in the basket`));
         expect(Math.abs((await last.boundingBox())!.y - box.y)).toBeLessThanOrEqual(1);
       }
     });
   }
 }
 
-test('ticking the last line of the page at the very end does not pull the page down under the thumb', async ({ page }) => {
-  // Trip 1 is the last list on the start Sunday, and the prices under it are short.
-  await shoppingAt(page, '2027-01-03T10:00:00+01:00', '2027-01-04');
+test('ticking the last lines with the end of the page in view does not pull the page down under the thumb', async ({ page }) => {
+  // On a Saturday next week's shop 2 is the last list, and less than one screen stands under it.
+  await shoppingAt(page, '2027-01-09T10:00:00+01:00');
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const rows = page.getByTestId('shop-first-1').locator('label');
+  const rows = page.getByTestId('shop-B-2').locator('label');
+  await expect(rows.last()).toBeInViewport();
   for (let i = (await rows.count()) - 1; i >= 0; i--) {
     const row = rows.nth(i);
     await row.scrollIntoViewIfNeeded();
     const before = (await row.boundingBox())!.y;
     await row.locator('input').evaluate((e) => (e as HTMLInputElement).click());
-    await expect(row.locator('input')).toBeChecked();
+    await expect(row).toHaveClass(/is-ticked/); // Folded, so the page is shorter now.
     expect(Math.abs((await row.boundingBox())!.y - before), `row ${i} moved`).toBeLessThanOrEqual(1);
   }
   // Another tab starts at its own height again.
   await tab(page, 'Settings').click();
   expect(await page.evaluate(() => document.querySelector('main')!.style.minHeight)).toBe('');
+});
+
+test('the last tick of trip 1 takes the line at the top away, and the tapped row stays where it is', async ({ page }) => {
+  await shoppingAt(page, '2027-01-03T10:00:00+01:00', '2027-01-04'); // the start Sunday
+  // As in a browser that does not hold the place by itself when something above gets shorter.
+  await page.addStyleTag({ content: '* { overflow-anchor: none !important; }' });
+  const rows = page.getByTestId('shop-first-1').locator('label');
+  const count = await rows.count();
+  await expect(page.getByTestId('trip-1-open')).toBeVisible();
+  for (let i = 0; i < count; i++) {
+    const row = rows.nth(i);
+    await row.scrollIntoViewIfNeeded();
+    const before = (await row.boundingBox())!.y;
+    await row.locator('input').evaluate((e) => (e as HTMLInputElement).click());
+    await expect(row).toHaveClass(/is-ticked/);
+    expect(Math.abs((await row.boundingBox())!.y - before), `row ${i} moved`).toBeLessThanOrEqual(1);
+  }
+  await expect(page.getByTestId('trip-1-open')).toHaveCount(0);
 });
 
 test('ticks are per shop, survive a reload, and a line ticked for less opens again for the extra', async ({ page }) => {

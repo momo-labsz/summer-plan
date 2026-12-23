@@ -22,9 +22,20 @@ async function openAgain() {
   for (const page of await self.clients.matchAll({ type: 'window' })) {
     const url = new URL(page.url);
     if (url.searchParams.has('new')) continue; // Once for each opening, so it can never go round and round.
+    if (await inUse(page)) continue; // Nothing moves under somebody's hands: the next opening shows it.
     url.searchParams.set('new', '');
     // Not waited for: the page can only load when this worker is done here. A browser that cannot do it
     // shows the new version at the next opening.
     page.navigate(url.href).catch(() => {});
   }
+}
+
+/** Asks the page (src/main.tsx). Version 1.2 has no answer yet, so it is always opened again. */
+function inUse(page) {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => resolve(true);
+    setTimeout(() => resolve(false), 500);
+    page.postMessage('in use?', [port2]);
+  });
 }

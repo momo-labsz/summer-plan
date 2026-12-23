@@ -126,13 +126,34 @@ test('an answer after midnight, with the app still open: the screen after it is 
   await expect(today(page).getByTestId('meal-breakfast')).toBeVisible();
 });
 
-test('"Next week" is a look ahead: a new week and a new answer show this week again', async ({ page }) => {
-  await openAt(page, '2027-01-01T09:00:00+01:00', '2026-12-28'); // Friday
+test('another day starts at the top with today, wherever the app was left', async ({ page }) => {
+  // The end of trip 1 on Saturday; on Sunday trip 2 is next.
+  await openAt(page, '2026-12-26T16:00:00+01:00', '2026-12-28');
+  await tab(page, 'Shopping list').click();
+  await expect(page.getByTestId('shop-line').first()).toBeVisible();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const place = await page.evaluate(() => scrollY);
+  expect(place).toBeGreaterThan(1000);
+  await comeBack(page, '2026-12-26T19:00:00+01:00'); // the same day: the place stays
+  expect(await page.evaluate(() => scrollY)).toBe(place);
+  await comeBack(page, '2026-12-27T09:00:00+01:00');
+  await expect(h1(page)).toHaveText('This week');
+  await expect(today(page)).toHaveText(has('Today, Sunday 27 December'));
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // "Next week" on Sunday evening is this week on Monday: its button for a start that did not happen comes first.
+  await page.getByRole('button', { name: 'Next week' }).click();
+  await comeBack(page, '2026-12-28T07:00:00+01:00');
+  await expect(today(page)).toHaveText(has('Today, Monday 28 December'));
+  await expect(today(page).locator('.day-body > *').first()).toHaveText('I did not start yet');
+});
+
+test('"Next week" is a look ahead: another day and a new answer show this week again', async ({ page }) => {
+  await openAt(page, '2027-01-08T09:00:00+01:00', '2026-12-28'); // Friday
   await page.getByRole('button', { name: 'Next week' }).click();
   await expect(h1(page)).toHaveText('Next week');
-  await comeBack(page, '2027-01-02T09:00:00+01:00'); // the same week: it stays
+  await comeBack(page, '2027-01-08T21:00:00+01:00');
   await expect(h1(page)).toHaveText('Next week');
-  await comeBack(page, '2027-01-08T09:00:00+01:00'); // the next Friday
+  await comeBack(page, '2027-01-09T09:00:00+01:00');
   await expect(h1(page)).toHaveText('This week');
   await expect(page.getByText(is('Week 3 of 26, food week A'))).toBeVisible();
   await page.getByRole('button', { name: 'Next week' }).click();

@@ -12,7 +12,7 @@ import type { AddressInfo } from 'node:net';
  * second opening.
  */
 test.use({ viewport: { width: 360, height: 780 } });
-test.describe.configure({ mode: 'serial' });
+test.describe.configure({ mode: 'default' });
 test.setTimeout(120_000);
 
 const TYPES: Record<string, string> = {
@@ -30,6 +30,10 @@ const versions = { A: '', B: '' };
 /** What the server has online; with `flapping` it is the other version at each question for a new one. */
 let online: keyof typeof versions;
 let flapping: boolean;
+/** This file is not given the next time it is asked for: a gap in the connection. */
+let gapAt: string | null;
+/** The server says only then whether there is a new version. */
+let slow: Promise<void>;
 let server: http.Server;
 let base: string;
 
@@ -39,11 +43,17 @@ test.beforeAll(async ({}, testInfo) => {
     execSync(`npx vite build --outDir "${versions[label]}" --emptyOutDir`, { env: { ...process.env, APP_BUILD: `update-test-${label}` }, stdio: 'ignore' });
   }
   // A tiny static server under /summer-plan/, whose files can be switched from A to B.
-  server = http.createServer((req, res) => {
+  server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     let rel = decodeURIComponent(url.pathname).replace(/^\/summer-plan\//, '');
     if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+    if (rel === 'sw.js') await slow;
     if (rel === 'sw.js' && flapping) online = online === 'A' ? 'B' : 'A';
+    if (rel === gapAt) {
+      gapAt = null;
+      res.writeHead(503).end();
+      return;
+    }
     const root = versions[online];
     const file = path.join(root, rel);
     if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -65,6 +75,8 @@ test.afterAll(() => {
 async function phoneWithA(page: Page): Promise<string[]> {
   online = 'A';
   flapping = false;
+  gapAt = null;
+  slow = Promise.resolve();
   const loads: string[] = [];
   page.on('load', () => loads.push(page.url()));
   await page.goto(base);
@@ -109,6 +121,85 @@ test('while the server gives now the old and now the new version, the app does n
   expect(loads).toHaveLength(2);
   expect(await buildShown(page)).toMatch(/^App build update-test-[AB]$/);
 });
+
+test('a screen in use is not opened again: what is typed stays, and the next opening is the new version', async ({ page, context }) => {
+  const loads = await phoneWithA(page);
+  let answer = () => {};
+  slow = new Promise((r) => (answer = r));
+  online = 'B';
+  await page.goto(base);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }).click();
+  await page.getByLabel('Weight in kg').fill('79,4');
+  const newWorker = page.evaluate(async () => {
+    const old = navigator.serviceWorker.controller;
+    while (navigator.serviceWorker.controller === old || navigator.serviceWorker.controller?.state !== 'activated') await new Promise((r) => setTimeout(r, 50));
+  });
+  answer();
+  await newWorker;
+  await page.waitForTimeout(1000);
+  await expect(page.getByLabel('Weight in kg')).toHaveValue('79,4');
+  expect(loads).toHaveLength(1);
+  await page.close();
+  const next = await context.newPage();
+  await next.goto(base);
+  expect(await buildShown(next)).toBe('App build update-test-B');
+});
+
+/** The app was left open; the phone comes back to it at that time. */
+async function comeBack(page: Page, when: string) {
+  await page.clock.setFixedTime(new Date(when));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
+
+test('an app that was left open: on the same day nothing moves, and another day is like a new opening', async ({ page, context }) => {
+  await page.clock.setFixedTime(new Date('2027-01-16T18:00:00+01:00'));
+  const loads = await phoneWithA(page); // on Settings
+  await comeBack(page, '2027-01-16T21:00:00+01:00');
+  await page.waitForTimeout(1500);
+  expect(loads).toHaveLength(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
+  // A new version comes in the night. The next morning shows this day, and then the new version by itself.
+  online = 'B';
+  await comeBack(page, '2027-01-17T08:00:00+01:00');
+  await expect.poll(() => loads.length).toBe(2);
+  await expect(page.locator('main')).toHaveAttribute('data-today', '2027-01-17');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This week');
+  expect(await buildShown(page)).toBe('App build update-test-B');
+  // And without a connection it comes from the phone.
+  await context.setOffline(true);
+  await comeBack(page, '2027-01-18T08:00:00+01:00');
+  await expect(page.locator('main')).toHaveAttribute('data-today', '2027-01-18');
+  expect(await buildShown(page)).toBe('App build update-test-B');
+});
+
+// Each file of the new version that the phone fetches is needed: a version with one missing must not be used.
+for (const file of ['refresh-after-update.js', 'index.html']) {
+  test(`a gap in the connection at ${file}: the version on the phone stays whole, and the next opening brings the new one`, async ({ page, context }) => {
+    await phoneWithA(page);
+    /** The app is closed and opened again. Returns the version it shows after that many page loads. */
+    const nextOpening = async (loads: number) => {
+      for (const p of context.pages()) await p.close();
+      const p = await context.newPage();
+      let seen = 0;
+      p.on('load', () => seen++);
+      await p.goto(base).catch(() => undefined);
+      await expect.poll(() => seen, { timeout: 15_000 }).toBe(loads);
+      await expect(p.getByRole('navigation', { name: 'Main' }), 'the app opens').toBeVisible();
+      return buildShown(p);
+    };
+    online = 'B';
+    gapAt = file;
+    await page.goto(base);
+    await expect.poll(() => gapAt).toBeNull();
+    await page.waitForTimeout(1500);
+    await context.setOffline(true);
+    expect(await nextOpening(1)).toBe('App build update-test-A');
+    await context.setOffline(false);
+    expect(await nextOpening(2)).toBe('App build update-test-B');
+    await context.setOffline(true);
+    expect(await nextOpening(1)).toBe('App build update-test-B');
+  });
+}
 
 test('without a connection the app opens from the phone, before and after a release', async ({ page, context }) => {
   const loads = await phoneWithA(page);

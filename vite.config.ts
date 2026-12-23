@@ -37,11 +37,14 @@ export default defineConfig({
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
         // A new version takes over at once, not only after every window is closed, and then shows
-        // itself (public/refresh-after-update.js). Safe here: the app is one JS bundle, and
-        // every tick, weight and answer is saved at once.
+        // itself (public/refresh-after-update.js). Safe here: the app is one JS bundle, so an old
+        // screen that stays open needs no old file any more.
         skipWaiting: true,
         clientsClaim: true,
         importScripts: ['refresh-after-update.js'],
+        // Otherwise sw.js loads its parts in a promise: when the connection drops there, a service worker
+        // without any stored file takes over, and the app no longer opens without a connection.
+        inlineWorkboxRuntime: true,
       },
     }),
   ],

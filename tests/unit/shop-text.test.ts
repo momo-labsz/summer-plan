@@ -73,16 +73,18 @@ describe('a shop line in the plan\'s own words, with the price kept apart', () =
     for (const { where, line } of lines) {
       const w = planWords(line);
       const said = [`${line.name}: buy ${w.buy}`, w.need!, ...w.details, w.price!].flatMap(sentences).sort();
-      const plans = line.text.flatMap(sentences).map((t) => t.replace(/^Need: /, 'Need ').replace(' (see Notes on the products)', '').replace(/, minus what you have at home\.$/, '').replace(/ when yours is nearly empty\.$/, ' when yours is nearly empty')).sort();
+      const plans = line.text.flatMap(sentences).map((t) => t.replace(/^Need: /, 'Need ').replace(/ \(see [^)]*\)/, '').replace(/, minus what you have at home\.$/, '').replace(/ when yours is nearly empty\.$/, ' when yours is nearly empty')).sort();
       expect(said, `${where} ${line.ingredientId}`).toEqual(plans);
       expect(said.join(' '), where).not.toContain('minus what you have');
     }
   });
 
-  it('leaves out the pointer to "Notes on the products": the app has no such page', () => {
-    const pointing = lines.filter(({ line }) => line.text.some((t) => t.includes('Notes on the products')));
-    expect(pointing.length).toBeGreaterThan(0);
-    for (const { line } of pointing) expect(planWords(line).details.join(' ')).not.toContain('Notes on the products');
+  it('leaves out the pointers to other pages of the plan ("see Notes on the products"): the app has no such page', () => {
+    const pointing = lines.filter(({ line }) => line.text.some((t) => t.includes('(see ')));
+    expect(new Set(pointing.map(({ line }) => line.ingredientId)).size).toBeGreaterThan(1);
+    for (const { where, line } of pointing) expect(planWords(line).details.join(' '), where).not.toMatch(/\(see |notes/i);
+    const zucchini = pointing.find(({ line }) => line.ingredientId === 'zucchini')!.line;
+    expect(planWords(zucchini).details).toContain('About 360 g each, sold by the piece. Put the whole zucchini in the bolognese.');
   });
 
   it('a line bought as two packs keeps both prices together', () => {
