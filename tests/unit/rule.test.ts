@@ -16,6 +16,8 @@ import {
 import { addDays } from '../../src/domain/dates';
 
 const CHECKS = plan.checks.days as unknown as CheckDay[];
+/** Food from the first day of the plan, as the JSON's days, firstPossible and informationOnlyChecks mean it. */
+const FROM_THE_START = '2026-12-21';
 const R = plan.checks.rule;
 
 /** `count` weigh-ins (Monday on) in plan week w (1 = Mon 21 Dec 2026), all at `kg`. */
@@ -39,13 +41,14 @@ const change = (check: number, kind: AppliedChange['kind']): AppliedChange => {
   return { check, checkDate: c.date, kind, from: addDays(c.date, 1) };
 };
 const outcomes = (entries: WeightEntry[], changes: AppliedChange[], rule: Rule = PLAN_RULE) =>
-  evaluateChecks(entries, changes, CHECKS, '2027-06-30', rule).map((r) => r.outcome);
+  evaluateChecks(entries, changes, CHECKS, '2027-06-30', FROM_THE_START, rule).map((r) => r.outcome);
 
 describe("the engine reads the plan's rule (rotation-weeks.json, checks.rule)", () => {
   it("its parameters are the JSON's", () => {
     expect(PLAN_RULE).toEqual({
       minWeighInsPerWeek: R.minWeighInsPerWeek,
       informationOnlyChecks: R.informationOnlyChecks,
+      countsFromFoodWeek: R.countsFromFoodWeek,
       lowLoss: R.eatLess.underKgPerWeek,
       lowInARow: R.eatLess.checksInARow,
       resetAfterChange: R.eatLess.countStartsAgainAfterAChange,
@@ -70,14 +73,15 @@ describe("the engine reads the plan's rule (rotation-weeks.json, checks.rule)", 
     expect(R.notEnoughWeighIns.nothingChanges).toBe(true);
     expect(R.protein).toBe('unchanged');
     expect(R.changesStart).toBe('the Monday after the check');
-    for (const r of evaluateChecks(losses(0.1, 0.1, 0.1), [], CHECKS, '2027-06-30')) expect(r.from).toBe(addDays(r.check.date, 1));
+    for (const r of evaluateChecks(losses(0.1, 0.1, 0.1), [], CHECKS, '2027-06-30', FROM_THE_START)) expect(r.from).toBe(addDays(r.check.date, 1));
     // A step only changes the meals the rule names.
     const slotOf = (part: string) => (part.endsWith('-breakfast') ? 'breakfast' : part.split(':')[0]!);
     for (const s of [...plan.swaps.less, ...plan.swaps.more]) for (const p of s.parts) expect(R.changeMeals).toContain(slotOf(p.meal));
   });
 
-  it('the check days flagged "information only" are the rule\'s list', () => {
-    expect(CHECKS.filter((c) => c.informationOnly).map((c) => c.n)).toEqual(R.informationOnlyChecks);
+  it('the check days flagged "information only" are the rule\'s list, for food from 21 or 28 December (daysAreFor)', () => {
+    expect(plan.checks.daysAreFor).toContain('are for plan food from 21 or 28 December');
+    expect(plan.checks.days.filter((c) => c.informationOnly).map((c) => c.n)).toEqual(R.informationOnlyChecks);
   });
 
   it("the first checks that can change something are the plan's firstPossible", () => {
@@ -127,7 +131,7 @@ describe('the engine follows its parameters (it reads them, they are not written
 describe('the two rules the plan session asked about (the v1 adviceAt is gone since v1.1)', () => {
   it('check 1 is information only: a big loss or a small one there changes nothing, and it does not count as a low check', () => {
     for (const loss of [0.1, 1.5]) {
-      const [c1, c2] = evaluateChecks(losses(loss, 0.1), [], CHECKS, '2027-01-17');
+      const [c1, c2] = evaluateChecks(losses(loss, 0.1), [], CHECKS, '2027-01-17', FROM_THE_START);
       expect(c1!.outcome).toBe('information');
       expect(c1!.proposal).toBeNull();
       expect(c2!.outcome).toBe('low'); // the first low check, not the second
@@ -135,7 +139,7 @@ describe('the two rules the plan session asked about (the v1 adviceAt is gone si
   });
 
   it('after an applied change, the count of low checks starts again from zero', () => {
-    const r = evaluateChecks(losses(0.5, 0.1, 0.1, 0.1, 0.1), [change(3, 'add-less')], CHECKS, '2027-02-28');
+    const r = evaluateChecks(losses(0.5, 0.1, 0.1, 0.1, 0.1), [change(3, 'add-less')], CHECKS, '2027-02-28', FROM_THE_START);
     expect(r.map((x) => [x.check.n, x.outcome, x.lowInARow])).toEqual([
       [1, 'information', 0],
       [2, 'low', 1],

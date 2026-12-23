@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import planJson from '../data/rotation-weeks.json';
 import { addDays, daysBetween } from '../domain/dates';
 import { changeTiming, PLAN_START, planWeekOf, weekStartOf, LAST_WEEK } from '../domain/plan';
-import { evaluateChecks, levelOn, parseKg, PLAN_RULE, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
+import { evaluateChecks, isInformationOnly, levelOn, parseKg, PLAN_RULE, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
 import { formatDayLong, formatDayShort, formatKg, formatLoss, formatNumber, readable } from './format';
@@ -57,7 +57,7 @@ function outcomeText(r: CheckResult): string {
 
 function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: WeightEntry[] }) {
   const [message, setMessage] = useState('');
-  const results = evaluateChecks(weights, changes, CHECKS, today);
+  const results = evaluateChecks(weights, changes, CHECKS, today, PLAN_START);
   const latest = results[results.length - 1];
   const next = CHECKS.find((c) => c.date > today);
   const level = levelOn(addDays(today, 1), changes);
@@ -175,7 +175,7 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
                 <span>
                   Check {c.n}, {formatDayShort(c.date)}
                 </span>
-                <span class="amount">{r ? (r.loss === null ? 'no data' : formatLoss(r.loss)) : c.informationOnly ? 'information only' : 'coming'}</span>
+                <span class="amount">{r ? (r.loss === null ? 'no data' : formatLoss(r.loss)) : isInformationOnly(c, PLAN_START) ? 'information only' : 'coming'}</span>
               </li>
             );
           })}

@@ -1,5 +1,6 @@
 import planJson from '../data/rotation-weeks.json';
 import { addDays } from './dates';
+import { startMonday, type FoodStart } from './foodStart';
 import type { StepLevel } from './steps';
 
 export type WeightEntry = { date: string; kg: number };
@@ -10,6 +11,8 @@ export type Rule = {
   minWeighInsPerWeek: number;
   /** Checks that only inform: nothing changes and they do not count. */
   informationOnlyChecks: number[];
+  /** A check counts only when the earlier of its two weeks is at least this week of plan food. */
+  countsFromFoodWeek: number;
   /** Weekly loss under this is a low check. */
   lowLoss: number;
   /** Low checks in a row that make "eat less". */
@@ -36,6 +39,7 @@ const R = planJson.checks.rule;
 export const PLAN_RULE: Rule = {
   minWeighInsPerWeek: R.minWeighInsPerWeek,
   informationOnlyChecks: R.informationOnlyChecks,
+  countsFromFoodWeek: R.countsFromFoodWeek,
   lowLoss: R.eatLess.underKgPerWeek,
   lowInARow: R.eatLess.checksInARow,
   resetAfterChange: R.eatLess.countStartsAgainAfterAChange,
@@ -67,12 +71,25 @@ export function weekAverage(entries: WeightEntry[], weekStart: string, minWeighI
 export type CheckDay = {
   n: number;
   date: string;
-  informationOnly: boolean;
   photosAndWaist: boolean;
   firstWeek: [string, string];
   secondWeek: [string, string];
-  note: string;
 };
+
+/**
+ * Whether a check only informs: it shows its loss, nothing changes, and it does not count for "in a
+ * row". That is the plan's own list, and every check whose earlier week comes before the second week
+ * of plan food. Without a Monday to count from, that is every check.
+ */
+export function isInformationOnly(check: CheckDay, foodStart: FoodStart | null, rule: Rule = PLAN_RULE): boolean {
+  const monday = startMonday(foodStart);
+  return rule.informationOnlyChecks.includes(check.n) || monday === null || check.firstWeek[0] < addDays(monday, 7 * (rule.countsFromFoodWeek - 1));
+}
+
+/** The first check that can change something, or null when none can (no start yet, or a very late one). */
+export function firstCountingCheck(checks: CheckDay[], foodStart: FoodStart | null): CheckDay | null {
+  return checks.find((c) => !isInformationOnly(c, foodStart)) ?? null;
+}
 
 export type ChangeKind = 'add-less' | 'remove-less' | 'add-more' | 'remove-more';
 
@@ -125,13 +142,20 @@ export function lossAtCheck(check: CheckDay, entries: WeightEntry[], minWeighIns
 }
 
 /** Judges every check up to `today`, in order, with the changes the user applied, by the plan's rule. */
-export function evaluateChecks(entries: WeightEntry[], changes: AppliedChange[], checks: CheckDay[], today: string, rule: Rule = PLAN_RULE): CheckResult[] {
+export function evaluateChecks(
+  entries: WeightEntry[],
+  changes: AppliedChange[],
+  checks: CheckDay[],
+  today: string,
+  foodStart: FoodStart | null,
+  rule: Rule = PLAN_RULE,
+): CheckResult[] {
   const results: CheckResult[] = [];
   let lowInARow = 0;
   let highInARow = 0;
   for (const check of checks) {
     if (check.date > today) break;
-    const informationOnly = rule.informationOnlyChecks.includes(check.n);
+    const informationOnly = isInformationOnly(check, foodStart, rule);
     const loss = lossAtCheck(check, entries, rule.minWeighInsPerWeek);
     const levelBefore = levelOn(check.date, changes);
     let outcome: CheckOutcome;
