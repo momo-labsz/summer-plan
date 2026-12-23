@@ -223,6 +223,38 @@ test('with eat less, steps 1 and 2, what is no longer needed is gone from the li
   await expect(page.getByText(is('0 g'))).toHaveCount(0);
 });
 
+test('a step in use and a food start after it: both trips, the start Sunday and the first food week have the step\'s food', async ({ page }) => {
+  const changes = (kind: string) => [
+    { check: 3, checkDate: '2027-01-31', kind, from: '2027-02-01' },
+    { check: 5, checkDate: '2027-02-28', kind, from: '2027-03-01' },
+  ];
+  await openAt(page, '2027-03-07T10:00:00+01:00', '2027-03-08'); // the start Sunday, before a Week B
+  await idbPut(page, 'settings', changes('add-less'), 'changes');
+  await page.reload();
+  const day = page.getByTestId('day').first();
+  await expect(day.getByTestId('meal-evening')).toContainText('Eat less, step 2');
+  await expect(day.getByTestId('meal-breakfast')).toContainText('Eat less, step 1');
+  await tab(page, 'Shopping list').click();
+  await expect(page.locator('.shop-line').first()).toBeAttached();
+  const trip2 = await ingredients(page, 'first-2');
+  for (const gone of ['banan', 'apple', 'valnotter', 'fullkornsbrod', 'knackebrod']) expect(trip2, gone).not.toContain(gone);
+  expect(trip2.at(-1)).toBe('gurka');
+  expect(await lineTexts(page, 'first-2', 'gurka')).toEqual(['Gurka', '450 g', 'Need with your change.']);
+  expect(await lineTexts(page, 'first-1', 'havregryn')).toEqual(['Havregryn', '150 g', 'Need with your change. 1 bag is 750 g.', 'Havregryn, Axa.']);
+  // The first food week: the same trips, and shop 2 with the plan's step numbers.
+  await laterAt(page, '2027-03-08T10:00:00+01:00');
+  await tab(page, 'Shopping list').click();
+  await expect(page.locator('.shop-line').first()).toBeAttached();
+  expect(await ingredients(page, 'first-2')).toEqual(trip2);
+  expect(await lineTexts(page, 'B-2', 'gurka')).toEqual(['Gurka', '600 g', 'Need with your change.']);
+  // Eat more: the walnuts of the whole week, two small bags.
+  await idbPut(page, 'settings', changes('add-more'), 'changes');
+  await laterAt(page, '2027-03-07T12:00:00+01:00');
+  await tab(page, 'Shopping list').click();
+  await expect(page.locator('.shop-line').first()).toBeAttached();
+  expect((await lineTexts(page, 'first-2', 'valnotter')).slice(0, 3)).toEqual(['Valnötter', '213 g', 'Need with your change. 1 bag is 110 g.']);
+});
+
 test('with eat more, step 2, a line that needs more says only the new need and the size of one pack; a tick for less opens again', async ({ page }) => {
   await openAt(page, '2027-03-05T10:00:00+01:00');
   await idbPut(
@@ -277,6 +309,8 @@ for (const { shop, when, start, stays } of [
       test.setTimeout(90_000);
       await page.addInitScript((s) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = s)), font);
       await shoppingAt(page, when, start);
+      // These are bare mouse clicks, and the screen takes none in the first moment after another tab.
+      await expect(page.locator('main')).toHaveCSS('pointer-events', 'auto');
       // The next food week's shop 2 is long too; only this one is ticked, from the top to the last line.
       const list = await ingredients(page, shop);
       for (const [i, id] of list.entries()) {

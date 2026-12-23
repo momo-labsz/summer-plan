@@ -116,22 +116,6 @@ test('"I don\'t know yet": This week says so and offers the choice; Shopping lis
   await expect(page.getByRole('button', { name: 'Change my start weekend' })).toBeVisible();
 });
 
-test('a double tap answers one question, not two: the next answers wait a moment', async ({ page }) => {
-  await openAt(page, '2027-01-06T09:00:00+01:00', null);
-  // Both taps land on the first answer: "Yes", and then what stands there a moment later.
-  await page.evaluate(async () => {
-    const tap = () => document.querySelector<HTMLElement>('.question-answers button')!.click();
-    tap();
-    await new Promise((r) => setTimeout(r, 150));
-    tap();
-  });
-  await expect(question(page).getByRole('heading', { level: 2 })).toHaveText('When did you start?');
-  await expect(status(page)).toHaveCount(0);
-  // After that moment they work.
-  await question(page).getByRole('button', { name: is('2 and 3 January') }).click();
-  await expect(status(page)).toHaveText(is('Saved: 2 and 3 January. Your food started on Monday 4 January.'));
-});
-
 test('without a weekend, the Shopping list takes the answer too and shows the trips at once', async ({ page }) => {
   await openAt(page, '2026-12-30T09:00:00+01:00', 'later');
   await tab(page, 'Shopping list').click();

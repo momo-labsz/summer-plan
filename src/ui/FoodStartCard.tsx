@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { LATER, startedWeekends, startWeekends, type FoodStart, type StartWeekend } from '../domain/foodStart';
 import { PLAN, PLAN_START } from '../domain/plan';
 import { formatWeekend } from './format';
+import { settle } from './settle';
 
 export type Question = 'cooking' | 'weekend';
 
@@ -20,9 +21,6 @@ type Props = {
   onCancel?: () => void;
 };
 
-/** A double tap on an answer must not also answer the next question, which stands in the same place. */
-const SETTLE_MS = 400;
-
 /**
  * When does the food start? One question at a time, each alone on its screen. Both "Yes" and "Not yet"
  * ask for a weekend, because that is what a person remembers and plans: the one the first shop was on,
@@ -30,26 +28,20 @@ const SETTLE_MS = 400;
  */
 export function FoodStartCard({ today, first, stored, weekendHelp = PLAN.foodStart.weekendHelp, onAnswer, onCancel }: Props) {
   const [step, setStep] = useState<Question | 'started'>(first);
-  const [settled, setSettled] = useState(true);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
   const go = (next: Question | 'started') => {
     moved.current = true;
-    setSettled(false);
     setStep(next);
   };
   useLayoutEffect(() => {
     // A new question starts at the top of the screen, also when the last answer was further down.
     if (!moved.current) return;
+    settle();
     heading.current?.scrollIntoView({ block: 'start' });
     heading.current?.focus({ preventScroll: true });
   }, [step]);
-  useEffect(() => {
-    if (settled) return;
-    const timer = setTimeout(() => setSettled(true), SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [settled]);
 
   const texts = PLAN.foodStart;
   const started = startedWeekends(today);
@@ -57,12 +49,12 @@ export function FoodStartCard({ today, first, stored, weekendHelp = PLAN.foodSta
   const back = step === first ? onCancel : () => go(first);
 
   const answer = (label: ComponentChildren, onClick: () => void) => (
-    <button type="button" class="btn btn-primary btn-wide" disabled={!settled} onClick={onClick}>
+    <button type="button" class="btn btn-primary btn-wide" onClick={onClick}>
       {label}
     </button>
   );
   const other = (label: string, onClick: () => void) => (
-    <button type="button" class="btn btn-secondary btn-wide" disabled={!settled} onClick={onClick}>
+    <button type="button" class="btn btn-secondary btn-wide" onClick={onClick}>
       {label}
     </button>
   );

@@ -138,11 +138,11 @@ const LAST_CHECK = CHECKS[12]!.date;
 function firstCheckOn(date: string, start: string | null): string | null {
   if (date > LAST_CHECK) return null;
   if (start === null) return "No check counts yet. First say on This week if you cook the plan's food.";
-  if (start === 'later') return 'No check counts yet: your food has not started.';
+  if (start === 'later') return `No check counts${date < '2027-06-14' ? ' yet' : ''}: your food has not started.`;
   // Check 1 never counts; the others do when their first week comes after the first week of plan food.
-  const first = CHECKS.find((c) => c.n > 1 && plus(c.date, -13) > start)!;
-  const [, month, day] = first.date.split('-').map(Number);
-  return date > first.date ? null : `The first check that counts is check ${first.n}, Sunday ${day} ${['', 'January', 'February'][month!]}.`;
+  const first = CHECKS.find((c) => c.n > 1 && plus(c.date, -13) > start);
+  if (!first) return `No check counts any more. The last one, ${long(LAST_CHECK)}, still has your first week of plan food in it.`;
+  return date > first.date ? null : `The first check that counts is check ${first.n}, ${long(first.date)}.`;
 }
 
 const STARTS: [name: string, start: string | null][] = [
@@ -150,6 +150,8 @@ const STARTS: [name: string, start: string | null][] = [
   ['food from 28 December', '2026-12-28'],
   ['food from 4 January', '2027-01-04'],
   ['food from 1 February', '2027-02-01'],
+  ['food from 17 May', '2027-05-17'],
+  ['food from 14 June, the last start', '2027-06-14'],
   ['no start weekend chosen', 'later'],
   ['no answer', null],
 ];

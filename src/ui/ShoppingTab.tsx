@@ -6,6 +6,7 @@ import { firstShop, formatAmount, lineStatus, weekShops, type ShopLineView, type
 import type { StepLevel } from '../domain/steps';
 import { getText } from './foodText';
 import { formatDayLong, formatShopDays, readable } from './format';
+import { settle } from './settle';
 import { atHomeText, isForSunday, lineWords, shopName } from './shopText';
 import { useShopTicks, type Ticks, type ToggleLine } from './useShopTicks';
 
@@ -206,6 +207,7 @@ export function FirstShopTab({ monday, level, today }: { monday: string; level: 
   const things = thingsToGet(monday, today).map(getText);
   const goToTrip1 = () => {
     const heading = document.getElementById('shop-first-1')!;
+    settle();
     heading.scrollIntoView({ block: 'start' });
     heading.focus({ preventScroll: true });
   };

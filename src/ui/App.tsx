@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { weekdayIndex } from '../domain/dates';
 import { LATER, startMonday, startWeekends, type FoodStart } from '../domain/foodStart';
 import { LAST_DAYS, LAST_WEEK, planWeekOf, weekStartOf } from '../domain/plan';
@@ -10,6 +10,7 @@ import { FoodStartCard, type Question } from './FoodStartCard';
 import { savedText } from './foodText';
 import { readable } from './format';
 import { ProgressTab } from './ProgressTab';
+import { settle } from './settle';
 import { SettingsTab } from './SettingsTab';
 import { FirstShopTab, ShoppingTab } from './ShoppingTab';
 import { todayIso } from './week';
@@ -49,19 +50,21 @@ export function App() {
   const firstRender = useRef(true);
   const todayRef = useRef<string | null>(null);
 
-  const reload = () =>
-    load().then(
-      (loaded) => {
-        // A new week may have started while the app was in the background: show it, not last week's "next".
-        const before = todayRef.current ? planWeekOf(todayRef.current) : null;
-        const now = planWeekOf(loaded.today);
-        if (before && (before.kind !== now.kind || (before.kind === 'week' && now.kind === 'week' && before.n !== now.n))) setViews({ week: null, shopping: null });
-        todayRef.current = loaded.today;
-        setData(loaded);
-        setFailed(false);
-      },
-      () => setFailed(true),
-    );
+  const show = (loaded: Loaded) => {
+    const before = todayRef.current;
+    todayRef.current = loaded.today;
+    if (before && before !== loaded.today) {
+      // Another day has come while the app was open: what was said or asked yesterday is over.
+      setMessage('');
+      setChanging(null);
+      // A new week shows itself, not last week's "next".
+      const [was, now] = [planWeekOf(before), planWeekOf(loaded.today)];
+      if (was.kind !== now.kind || (was.kind === 'week' && now.kind === 'week' && was.n !== now.n)) setViews({ week: null, shopping: null });
+    }
+    setData(loaded);
+    setFailed(false);
+  };
+  const reload = () => load().then(show, () => setFailed(true));
 
   useEffect(() => {
     void reload();
@@ -75,11 +78,12 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
       return;
     }
+    settle();
     // Bring the screen's title to the top, so a big font does not leave the content below the fold.
     heading.current?.scrollIntoView({ block: 'start' });
     heading.current?.focus({ preventScroll: true });
@@ -96,18 +100,20 @@ export function App() {
     setFresh((n) => n + 1);
   };
   const answer = async (foodStart: FoodStart, beforeWeekend?: string) => {
-    const now = todayIso(new Date());
+    let loaded: Loaded;
     let bought: string[];
     try {
       await db.setFoodStart(foodStart);
       bought = await db.boughtFirstShops();
+      loaded = await load();
     } catch {
       setFailed(true);
       return;
     }
+    const now = loaded.today;
     // The first shop is still to come, and food for another start is already at home.
     const again = foodStart !== LATER && foodStart > now && bought.some((monday) => monday !== foodStart);
-    setData((d) => d && { ...d, foodStart });
+    show(loaded);
     setViews({ week: null, shopping: null });
     setChanging(null);
     setMessage(savedText(foodStart, now, beforeWeekend) + (again ? ' The shopping list is a new one. Use first what you already bought.' : ''));
@@ -139,7 +145,7 @@ export function App() {
         title: label,
         content: (
           <FoodStartCard
-            key={`${tab}-${question}`}
+            key={`${tab}-${question}-${today}`}
             today={today}
             first={question}
             stored={foodStart}
