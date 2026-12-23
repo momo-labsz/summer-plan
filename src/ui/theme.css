@@ -54,10 +54,10 @@ body {
 
 /* Headings grow with the font setting but never past what fits the screen width, and never below
    body size: at 200 % font a 64 px "Wednesday" would have to break in the middle of the word. */
-h1, h2, h3 { line-height: 1.2; margin: 0; overflow-wrap: break-word; }
+h1, h2, h3, h4 { line-height: 1.2; margin: 0; overflow-wrap: break-word; }
 h1 { font-size: max(var(--step-0), min(var(--step-2), 9vw)); font-weight: 700; }
 h2 { font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); font-weight: 700; }
-h3 { font-size: var(--step-0); font-weight: 700; }
+h3, h4 { font-size: var(--step-0); font-weight: 700; }
 p { margin: 0; }
 
 button, input, select { font: inherit; color: inherit; }
@@ -137,6 +137,7 @@ a { color: var(--accent); text-decoration-thickness: 0.125rem; text-underline-of
   border-radius: var(--radius-small);
   border: 2px solid var(--accent);
   line-height: 1.25;
+  text-wrap: balance; /* "I did not / start yet", not one word alone on the last line */
   font-weight: 700;
   cursor: pointer;
   text-align: center;
@@ -224,7 +225,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 .meal-actions .btn { flex: 1 1 8rem; padding-inline: 0.5rem; }
 
 .recipe { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-1); }
-.recipe h4 { font-size: var(--step-0); margin: var(--space-1) 0 0; }
+h4 { margin-top: var(--space-1); }
 .ingredients { list-style: none; margin: 0; padding: 0; }
 .ingredients li {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-2);
@@ -357,7 +358,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 /* Tight inside a shop, so at a big font its first line still shows on the first screen. */
 .shop { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-1); border-top: 4px solid var(--text); }
 .shop-line { border-bottom: 1px solid var(--line); padding-bottom: var(--space-1); }
-.shop-line .tick-row { border-bottom: 0; }
+.shop-line:last-child, .shop-line .tick-row { border-bottom: 0; } /* the next aisle has its own rule */
 /* Under the name, past the checkbox; less on a narrow phone, so long product words still fit. */
 .line-details { display: flex; flex-direction: column; gap: 4px; padding-left: min(40px, 6vw); }
 .shop .shop-section { gap: var(--space-1); }
