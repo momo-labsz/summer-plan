@@ -44,8 +44,8 @@ export type ShopLineJson = { ingredientId: string; name: string; needGrams: numb
 export type SectionJson = { section: string; lines: ShopLineJson[] };
 /** What each eat less / eat more step changes on one shop's list, in grams per ingredient. */
 export type StepGrams = Record<'less' | 'more', { step: number; grams: Record<string, number> }[]>;
-export type ShopJson = { shop: 1 | 2; title?: string; when: string; for: string; weight: string; note?: string; stepGrams: StepGrams; sections: SectionJson[] };
-type TripJson = { part: 1 | 2; day: 'sat' | 'sun'; title: string; kg: number; note: string; sections: SectionJson[] };
+export type ShopJson = { shop: 1 | 2; when: string; for: string; weight: string; note?: string; stepGrams: StepGrams; sections: SectionJson[] };
+type TripJson = { part: 1 | 2; day: 'sat' | 'sun'; kg: number; note: string; sections: SectionJson[] };
 type FirstShopJson = { intro: string[]; parts: TripJson[]; spices: string[]; productNotes: string[] };
 
 /** A day of the last days: as a plan day, with its date and, on midsommarafton, the celebration dinner. */

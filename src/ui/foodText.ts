@@ -14,14 +14,13 @@ export function savedText(foodStart: FoodStart, today: string): string {
   return foodStart === LATER && startWeekends(today).length > 0 ? 'Saved. Choose your weekend when you know it.' : `Saved. ${answerText(foodStart, today)}`;
 }
 
-/** The first line of This week before the food has started: what to eat until then. */
+/** Before the food has started: when it will, and what to eat until then. */
 export function leadText(foodStart: FoodStart, today: string): string {
   if (foodStart === LATER) {
     return startWeekends(today).length > 0
       ? `${answerText(foodStart, today)} Until you start, eat normal meals.`
       : `There is no start weekend left: the plan ends on ${formatDayLong(PLAN_END)}. Eat normal meals and follow the gym days.`;
   }
-  // The Sunday of the start weekend already has its dinner from the first pot.
-  const until = { 'trip-1': "Eat normal meals until Sunday's dinner.", 'trip-2': 'Eat normal meals until dinner tonight.', 'not-yet': 'Until then, eat normal meals.', food: '' }[foodPhase(today, foodStart)];
-  return `${answerText(foodStart, today)} ${until}`;
+  // On the start weekend the days say it themselves: Sunday's dinner already comes from the first pot.
+  return foodPhase(today, foodStart) === 'not-yet' ? `${answerText(foodStart, today)} Until then, eat normal meals.` : answerText(foodStart, today);
 }

@@ -174,7 +174,7 @@ describe('the first shop, for an empty kitchen, before any first Monday', () => 
       expect(f.trips.map((t) => t.days)).toEqual([[addDays(monday, -2)], [addDays(monday, -1)]]);
       f.trips.forEach((t, i) => {
         const p = j.parts[i]!;
-        expect([t.key, t.title, t.kg, t.note]).toEqual([`first-${p.part}`, p.title, p.kg, p.note]);
+        expect([t.key, t.kg, t.note]).toEqual([`first-${p.part}`, p.kg, p.note]);
         expect(t.spices).toEqual(j.spices);
         expect(t.productNotes).toEqual(j.productNotes);
         expect(linesOf(t.sections)).toEqual(linesOf(p.sections as never));
@@ -283,7 +283,7 @@ describe('the last days, Monday 21 to Friday 25 June (lastDays)', () => {
     ]);
     shops.forEach((s, i) => {
       const j = L.shops[i]! as (typeof L.shops)[number] & { note?: string };
-      expect([s.title, s.when, s.for, s.weight, s.note]).toEqual([j.title, j.when, j.for, j.weight, j.note]);
+      expect([s.when, s.for, s.weight, s.note]).toEqual([j.when, j.for, j.weight, j.note]);
       expect(linesOf(s.sections)).toEqual(linesOf(j.sections as never));
     });
   });

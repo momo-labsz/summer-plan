@@ -56,6 +56,15 @@ export async function laterAt(page: Page, when: string) {
   await expect(page.locator('main[data-today]')).toBeVisible();
 }
 
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * A pattern for a text as a person reads it: any space may be a no-break space, and # stands for any
+ * number. `is` is the whole text, `has` a part of it.
+ */
+const pattern = (text: string) => escape(text).replace(/#/g, '\\d+').replace(/ /g, '\\s');
+export const is = (text: string) => new RegExp(`^${pattern(text)}$`);
+export const has = (text: string) => new RegExp(pattern(text));
+
 const clean = (t: string) => t.replace(/\u00AD/g, '').replace(/\u00A0/g, ' ').trim();
 /** Texts as shown, without the soft hyphens and no-break spaces the app adds for a big font. */
 export async function shown(l: Locator) {

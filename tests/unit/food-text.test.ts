@@ -26,8 +26,9 @@ describe('the words about the food start', () => {
 
   it.each([
     ['2027-01-11', '2026-12-30', 'Your food starts on Monday 11 January. Until then, eat normal meals.'],
-    ['2027-01-11', '2027-01-09', "Your food starts on Monday 11 January. Eat normal meals until Sunday's dinner."],
-    ['2027-01-11', '2027-01-10', 'Your food starts on Monday 11 January. Eat normal meals until dinner tonight.'],
+    // On the start weekend the days say what to eat, and this only names the start.
+    ['2027-01-11', '2027-01-09', 'Your food starts on Monday 11 January.'],
+    ['2027-01-11', '2027-01-10', 'Your food starts on Monday 11 January.'],
     ['later', '2026-12-30', 'You have not chosen a start weekend yet. Until you start, eat normal meals.'],
     ['later', '2027-06-20', 'There is no start weekend left: the plan ends on Friday 25 June. Eat normal meals and follow the gym days.'],
   ])('before the food, start %s on %s: %s', (start, today, text) => {

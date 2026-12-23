@@ -17,7 +17,6 @@ export type ShopLineView = ShopLineJson & {
 export type ShopView = {
   /** Names this shop's ticks, together with the Monday of its week. */
   key: string;
-  title: string;
   /** The day it is done, or the two days to choose from (shop 1: Saturday or Sunday). */
   days: string[];
   /** Done before its week starts (shop 1 and the two trips); shop 2 is on its Wednesday. */
@@ -70,7 +69,6 @@ function withSteps(sections: SectionJson[], deltas: Record<string, number>): Sho
 function shopView(key: string, shop: ShopJson, monday: string, level: StepLevel): ShopView {
   return {
     key,
-    title: shop.title ?? `Shop ${shop.shop}`,
     days: shop.shop === 1 ? [addDays(monday, -2), addDays(monday, -1)] : [addDays(monday, 2)],
     beforeWeek: shop.shop === 1,
     when: shop.when,
@@ -91,7 +89,6 @@ export function firstShop(monday: string): { letter: WeekLetter; intro: string[]
     intro: json.intro,
     trips: json.parts.map((p) => ({
       key: `first-${p.part}`,
-      title: p.title,
       days: [addDays(monday, p.day === 'sat' ? -2 : -1)],
       beforeWeek: true,
       kg: p.kg,

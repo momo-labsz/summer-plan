@@ -14,7 +14,7 @@ function TripCard({ trip, isToday, onOpenShopping }: { trip: ShopView; isToday: 
   const n = trip.key.slice(-1);
   return (
     <article class="cook" data-testid={`trip-${n}`}>
-      <h3 class="meal-name">First shop, trip {n}</h3>
+      <h3 class="meal-name">{readable(`First shop, trip ${n}`)}</h3>
       <p>About {formatKg(trip.kg!)} of food.</p>
       <p class="note">{readable(trip.note!)}</p>
       {n === '2' && isToday && <p>No trip 1 yesterday? Do both today. The Shopping list has both.</p>}
@@ -79,9 +79,10 @@ export function BeforeFood({ weekStart, today, foodStart, level, next, onOpenSho
         date={date}
         today={today}
         labels={dayLabels(date, saturday ? [] : ['Cook evening'])}
-        folded={dayLabels(date, saturday ? ['First shop, trip 1'] : ['First shop, trip 2', 'Cook evening'])}
+        folded={dayLabels(date, saturday ? ['Shop: trip 1'] : ['Shop: trip 2', 'Cook evening'])}
       >
         <TripCard trip={trips[saturday ? 0 : 1]!} isToday={date === today} onOpenShopping={onOpenShopping} />
+        <p class="lead">Eat normal meals until {saturday ? "Sunday's dinner" : 'dinner tonight'}.</p>
         {!saturday && <StartSunday monday={monday!} level={level} />}
       </DayFrame>
     );
@@ -103,25 +104,37 @@ export function BeforeFood({ weekStart, today, foodStart, level, next, onOpenSho
     </button>
   );
 
-  return (
+  const lead = (
+    <p class="lead" data-testid="food-lead">
+      {leadText(foodStart, today)}
+    </p>
+  );
+  const gymStart = today < GYM_START && <p>The gym days start on {formatDayLong(GYM_START)}.</p>;
+
+  if (next) {
+    return (
+      <>
+        {lead}
+        {days}
+      </>
+    );
+  }
+  // On the start weekend what there is to do comes first; before it, what to have ready.
+  return startWeekend ? (
     <>
-      <p class="lead">{leadText(foodStart, today)}</p>
-      {next ? (
-        days
-      ) : startWeekend ? (
-        <>
-          {days}
-          {before}
-          {change}
-        </>
-      ) : (
-        <>
-          {change}
-          {before}
-          {days}
-        </>
-      )}
-      {!next && today < GYM_START && <p>The gym days start on {formatDayLong(GYM_START)}.</p>}
+      {days}
+      {before}
+      {gymStart}
+      {lead}
+      {change}
+    </>
+  ) : (
+    <>
+      {lead}
+      {change}
+      {before}
+      {days}
+      {gymStart}
     </>
   );
 }

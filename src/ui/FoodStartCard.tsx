@@ -1,7 +1,8 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { LATER, possibleMondays, startWeekends, type FoodStart } from '../domain/foodStart';
 import { PLAN, PLAN_START } from '../domain/plan';
-import { formatDayLong, formatWeekend, readable } from './format';
+import { formatDayLong, formatWeekend } from './format';
 
 export type Question = 'cooking' | 'weekend';
 
@@ -49,9 +50,9 @@ export function FoodStartCard({ today, first, onAnswer, onCancel }: Props) {
   const weekends = startWeekends(today);
   const back = step === first ? onCancel : () => go(first);
 
-  const answer = (label: string, onClick: () => void) => (
+  const answer = (label: ComponentChildren, onClick: () => void) => (
     <button type="button" class="btn btn-primary btn-wide" disabled={!settled} onClick={onClick}>
-      {readable(label)}
+      {label}
     </button>
   );
   const other = (label: string, onClick: () => void) => (
@@ -82,7 +83,15 @@ export function FoodStartCard({ today, first, onAnswer, onCancel }: Props) {
         )}
         {step === 'weekend' && (
           <>
-            {weekends.map((w) => answer(`${w.now ? 'This weekend, ' : ''}${formatWeekend(w.saturday)}`, () => onAnswer(w.monday)))}
+            {weekends.map((w) =>
+              answer(
+                <>
+                  {w.now && 'This weekend, '}
+                  <span class="keep">{formatWeekend(w.saturday)}</span>
+                </>,
+                () => onAnswer(w.monday),
+              ),
+            )}
             {other("I don't know yet", () => onAnswer(LATER))}
           </>
         )}

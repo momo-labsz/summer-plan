@@ -1,0 +1,160 @@
+import { test, expect } from '@playwright/test';
+import { openAt, plan } from './helpers';
+
+/**
+ * Every day of the plan, for every kind of start: all four tabs open without an error, and each says
+ * what is right for that day. What is right is worked out here a second time, from the calendar and the
+ * plan's file, not with the app's own code.
+ */
+test.use({ viewport: { width: 360, height: 780 } });
+
+const FIRST_DAY = '2026-12-26';
+const LAST_DAY = '2027-06-25';
+const DAY = 86_400_000;
+const plus = (date: string, days: number) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
+const weekday = (date: string) => (new Date(date).getUTCDay() + 6) % 7; // 0 = Monday
+const KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+const ROUTINES = ['Upper', 'Lower', null, 'Push', 'Pull', 'Legs', null];
+
+const mondayOf = (date: string) => plus(date, -weekday(date));
+const weekNumber = (date: string) => Math.round((Date.parse(mondayOf(date)) - Date.parse('2026-12-21')) / DAY / 7) + 1;
+const letter = (n: number) => (n % 2 === 1 ? 'A' : 'B');
+
+/** The shops the Shopping list must show for food from `start`, in order. */
+function shopsOn(date: string, start: string): string[] {
+  if (date < start) return date === plus(start, -1) ? ['first-2', 'first-1'] : ['first-1', 'first-2'];
+  const n = weekNumber(date);
+  const next = weekday(date) >= 4 && n < 27; // from Friday the list opens on next week, all open
+  const shown = next ? n + 1 : n;
+  const name = shown === 27 ? 'last' : letter(shown);
+  if (next) return [`${name}-1`, `${name}-2`];
+  if (plus('2026-12-21', (shown - 1) * 7) === start) return shown === 1 ? ['A-2'] : [`${name}-2`, 'first-1', 'first-2'];
+  return [`${name}-2`, `${name}-1`];
+}
+
+/** The gym word of a day: nothing before 28 December, no routine on midsommarafton. */
+function gymOn(date: string): string | null {
+  if (date < '2026-12-28') return null;
+  const routine = date === LAST_DAY ? null : ROUTINES[weekday(date)]!;
+  return routine ? `Gym: ${routine}` : 'rest';
+}
+
+/** What today's own block must hold on This week. */
+function dayOn(date: string, start: string | null) {
+  if (start === null) return { question: plan.foodStart.question };
+  const gym = gymOn(date);
+  const monday = start === 'later' ? '9999-12-31' : start;
+  if (date >= monday) {
+    const json = date >= '2027-06-21' ? plan.lastDays.days[weekday(date)]! : plan.weeks[letter(weekNumber(date))].days[weekday(date)]!;
+    return { gym: gym === 'rest' ? null : gym, meals: json.meals.map((m) => `meal-${m.slot}`), thaw: json.thaw.length > 0, trip: null };
+  }
+  if (date === plus(monday, -2)) return { gym, meals: [], thaw: false, trip: 'trip-1' };
+  if (date === plus(monday, -1)) return { gym: null, meals: ['meal-dinner', 'meal-evening', 'meal-breakfast'], thaw: false, trip: 'trip-2' };
+  // Only the gym; 26 and 27 December have nothing to say and are left out.
+  return gym === null ? { none: true } : { gym: gym === 'rest' ? 'Rest day' : gym, meals: [], thaw: false, trip: null };
+}
+
+const STARTS: [name: string, start: string | null][] = [
+  ['food from 21 December', '2026-12-21'],
+  ['food from 28 December', '2026-12-28'],
+  ['food from 4 January', '2027-01-04'],
+  ['food from 1 February', '2027-02-01'],
+  ['no start weekend chosen', 'later'],
+  ['no answer', null],
+];
+
+for (const [name, start] of STARTS) {
+  test(`every day from 26 December to 25 June, ${name}: all four tabs are right and without an error`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await openAt(page, `${FIRST_DAY}T10:00:00Z`, start);
+
+    for (let date = FIRST_DAY; date <= LAST_DAY; date = plus(date, 1)) {
+      await page.clock.setFixedTime(new Date(`${date}T10:00:00Z`));
+      const seen = await page.evaluate(async (date) => {
+        const until = async (what: string, ok: () => boolean) => {
+          for (let i = 0; i < 400; i++) {
+            if (ok()) return;
+            await new Promise((r) => setTimeout(r, 5));
+          }
+          throw new Error(`${date}: never saw ${what}`);
+        };
+        const main = document.querySelector('main')!;
+        const broken: string[] = [];
+        const check = (where: string) => {
+          if (main.querySelector('[role=alert]')) broken.push(`${where}: ${main.querySelector('[role=alert]')!.textContent}`);
+          if (/undefined|NaN|\bnull\b|\[object/.test(main.textContent ?? '')) broken.push(`${where}: a value is missing`);
+        };
+        const open = async (tab: string) => {
+          [...document.querySelectorAll<HTMLElement>('nav button')].find((b) => b.textContent === tab)!.click();
+          await until(tab, () => document.querySelector('nav [aria-current]')?.textContent === tab);
+        };
+        /** Opens the other week too, where there is a switch, and comes back. */
+        const otherWeek = async (where: string) => {
+          const other = main.querySelector<HTMLElement>('.week-switch-btn[aria-pressed=false]');
+          if (!other) return false;
+          const back = main.querySelector<HTMLElement>('.week-switch-btn[aria-pressed=true]')!.textContent;
+          other.click();
+          await until('the other week', () => main.querySelector('.week-switch-btn[aria-pressed=true]')?.textContent !== back);
+          check(`${where}, the other week`);
+          [...main.querySelectorAll<HTMLElement>('.week-switch-btn')].find((b) => b.textContent === back)!.click();
+          await until('this week again', () => main.querySelector('.week-switch-btn[aria-pressed=true]')?.textContent === back);
+          return true;
+        };
+        const ids = (root: Element, selector: string) => [...root.querySelectorAll(selector)].map((e) => e.getAttribute('data-testid'));
+
+        document.dispatchEvent(new Event('visibilitychange'));
+        await until('the new day', () => main.dataset.today === date);
+
+        await open('This week');
+        check('This week');
+        const weekSwitch = await otherWeek('This week');
+        const question = main.querySelector('.question h2')?.textContent;
+        const block = main.querySelector('.day.is-today');
+        const week = question
+          ? { question }
+          : block
+            ? {
+                gym: [...block.querySelectorAll('.badge')].map((b) => b.textContent!).find((t) => /^Gym: |^Rest day$/.test(t)) ?? null,
+                meals: ids(block, 'article[data-testid^=meal-]'),
+                thaw: block.querySelector('[data-testid=thaw]') !== null,
+                trip: ids(block, '[data-testid^=trip-]')[0] ?? null,
+              }
+            : { none: true };
+
+        await open('Shopping list');
+        const shopIds = () => ids(main, '[data-testid^=shop-first-], [data-testid^=shop-A-], [data-testid^=shop-B-], [data-testid^=shop-last-]');
+        if (shopIds().length > 0) await until('the lines', () => main.querySelectorAll('.shop-line').length > 10);
+        check('Shopping list');
+        const shopping = { question: main.querySelector('.question h2')?.textContent ?? null, shops: shopIds().map((s) => s!.replace('shop-', '')), empty: main.textContent!.includes('There is no shopping list') };
+        await otherWeek('Shopping list');
+
+        await open('Progress');
+        await until('the checks', () => main.querySelector('.all-checks') !== null);
+        check('Progress');
+        await open('Settings');
+        await until('the food start', () => main.querySelector('[data-testid=food-start-answer]') !== null);
+        check('Settings');
+        return { week, weekSwitch, shopping, broken };
+      }, date);
+
+      expect(seen.broken, date).toEqual([]);
+      expect(seen.week, `This week on ${date}`).toEqual(dayOn(date, start));
+      expect(seen.weekSwitch, `week switch on ${date}`).toBe(start !== null && weekday(date) >= 4 && date < '2027-06-21');
+      const wanted =
+        start === null
+          ? { question: plan.foodStart.question, shops: [], empty: false }
+          : start === 'later'
+            ? { question: date < '2027-06-14' ? plan.foodStart.chooseWeekend : null, shops: [], empty: date >= '2027-06-14' }
+            : { question: null, shops: shopsOn(date, start), empty: false };
+      expect(seen.shopping, `Shopping list on ${date}`).toEqual(wanted);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('the oracle above knows the gym week of the plan', () => {
+  expect(ROUTINES).toEqual(KEYS.map((k) => plan.gym.week[k]));
+});

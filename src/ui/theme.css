@@ -250,7 +250,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
   width: 100%;
   min-height: var(--tap);
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0 var(--space-2);
   padding: var(--space-1) 0;
@@ -261,6 +261,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
   cursor: pointer;
 }
 .day-toggle-name { grid-column: 1; }
+.keep { display: inline-block; }
 .day-toggle-sub { grid-column: 1; font-size: var(--step-0); font-weight: 400; }
 .day-toggle-icon {
   grid-column: 2; grid-row: 1 / span 2;

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { ids, laterAt, openAt, plan, shown, tab, today } from './helpers';
+import { has, ids, is, laterAt, openAt, plan, shown, tab, today } from './helpers';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -8,7 +8,7 @@ test.use({ viewport: { width: 360, height: 780 } });
 test('a day shows exactly the plan: quick meals with grams, boxes, both pots of tonight and the day total', async ({ page }) => {
   await openAt(page, '2027-01-06T08:00:00+01:00'); // Wednesday, week 3 (A)
   const day = today(page);
-  await expect(day.getByRole('heading', { level: 2 })).toHaveText(/Today, Wednesday 6\sJanuary/);
+  await expect(day.getByRole('heading', { level: 2 })).toHaveText(has('Today, Wednesday 6 January'));
   await expect(day.getByText('Cook evening')).toBeVisible();
   await expect(day.getByText('Rest day')).toHaveCount(0);
   await expect(day.getByTestId('meal-breakfast').getByTestId('meal-name')).toHaveText('Overnight oats with banana');
@@ -55,10 +55,10 @@ test('from Friday, next week can be opened on This week; it stays on this week u
   await openAt(page, '2027-01-21T10:00:00+01:00'); // Thursday, week 5
   await expect(page.getByRole('button', { name: 'Next week' })).toHaveCount(0);
   await laterAt(page, '2027-01-22T10:00:00+01:00'); // Friday
-  await expect(page.getByText(/^Week 5\sof 26, food week A$/)).toBeVisible();
+  await expect(page.getByText(is('Week 5 of 26, food week A'))).toBeVisible();
   await page.getByRole('button', { name: 'Next week' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Next week');
-  await expect(page.getByText(/^Week 6\sof 26, food week B$/)).toBeVisible();
+  await expect(page.getByText(is('Week 6 of 26, food week B'))).toBeVisible();
   // The Shopping list opens on next week by itself; This week keeps its own choice.
   await tab(page, 'Shopping list').click();
   await expect(page.getByRole('button', { name: 'Next week' })).toHaveAttribute('aria-pressed', 'true');
@@ -71,10 +71,10 @@ test('from Friday, next week can be opened on This week; it stays on this week u
 test('the last days: Friday 25 June, midsommarafton, exactly as the plan says', async ({ page }) => {
   const L = plan.lastDays;
   await openAt(page, '2027-06-25T08:00:00+02:00');
-  await expect(page.getByText(/^The last days, food week A: 21\sto 25\sJune\.$/)).toBeVisible();
+  await expect(page.getByText(is('The last days, food week A: 21 to 25 June.'))).toBeVisible();
   await expect(page.getByText(/Week 2\d\sof 26/)).toHaveCount(0);
   const day = today(page);
-  await expect(day.getByRole('heading', { level: 2 })).toHaveText(/Today, Friday 25\sJune/);
+  await expect(day.getByRole('heading', { level: 2 })).toHaveText(has('Today, Friday 25 June'));
   await expect(day.getByText('Midsommarafton', { exact: true })).toBeVisible();
   await expect(day.getByText(/^Gym:|Rest day/)).toHaveCount(0);
   await expect(day.getByTestId('meal-lunch')).toContainText('Box 4 of 4, Wednesday pot 1');
@@ -83,7 +83,7 @@ test('the last days: Friday 25 June, midsommarafton, exactly as the plan says', 
   expect(await shown(dinner.locator('h3, .note'))).toEqual(['The midsommar celebration: not planned and not counted.', 'Midsommar tables often have fish and shellfish, so check every dish first.']);
   expect(((await shown(dinner))[0]!.match(/shellfish/g) ?? []).length).toBe(1);
   await expect(day.getByTestId('meal-evening')).toContainText('Evening meal, optional');
-  await expect(day.getByTestId('day-total')).toHaveText(/^Planned meals without the dinner: 1980\skcal and 139\sg protein \(1513\skcal without the evening meal\)\.$/);
+  await expect(day.getByTestId('day-total')).toHaveText(is('Planned meals without the dinner: 1980 kcal and 139 g protein (1513 kcal without the evening meal).'));
   await expect(day.locator('[data-testid^="cook-"]')).toHaveCount(0);
   // Order through the day: the celebration dinner comes before the optional evening meal.
   expect(await ids(day.locator('article:is([data-testid^="meal-"], [data-testid=celebration])'))).toEqual(['meal-breakfast', 'meal-lunch', 'meal-snack', 'celebration', 'meal-evening']);

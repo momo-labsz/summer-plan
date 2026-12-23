@@ -54,6 +54,12 @@ describe('softHyphens: long Swedish compounds may break at their joins', () => {
     ['Fullkornspasta', 'Fullkorns­pasta'],
     ['Grönsaksblandning, fryst', 'Grönsaks­blandning, fryst'],
     ['Midsommarafton', 'Midsommar­afton'],
+    ['Rågknäckebröd, Wasa', 'Råg­knäcke­bröd, Wasa'],
+    ['Knäckebröd, fullkorn', 'Knäcke­bröd, fullkorn'],
+    ['Akaciahonung', 'Akacia­honung'],
+    ['Champinjoner', 'Champin­joner'],
+    ['Fullkornpasta', 'Fullkorn­pasta'],
+    ['paprikapulver', 'paprika­pulver'],
   ])('%s', (text, out) => {
     expect(softHyphens(text)).toBe(out);
   });
@@ -72,8 +78,19 @@ describe('readable: plan text that holds together at a big font', () => {
     ['Weigh 100 g peeled for each breakfast. Need: 300 g peeled.', `Weigh 100${NB}g peeled for each breakfast. Need: 300${NB}g peeled.`],
     ['Fry 500 g nötfärs 10 % (1 pack (500 g)), fresh or thawed', `Fry 500${NB}g nötfärs 10${NB}% (1${NB}pack (500${NB}g)), fresh or thawed`],
     ['then weigh 150 g gul lök (about 1 onion).', `then weigh 150${NB}g gul lök (about 1${NB}onion).`],
-    ['Shop 2 for Week A follows on Wednesday 23 Dec 2026.', `Shop 2${NB}for Week A follows on Wednesday 23${NB}Dec 2026.`],
+    ['Shop 2 for Week A follows on Wednesday 23 Dec 2026.', `Shop 2${NB}for Week A follows on Wednesday 23${NB}Dec${NB}2026.`],
   ])('keeps a number with the word after it: %s', (text, out) => {
+    expect(readable(text)).toBe(out);
+  });
+
+  it.each([
+    ['First shop, trip 1', `First shop, trip${NB}1`],
+    ['Loose: Paprika Röd Klass 1.', `Loose: Paprika Röd Klass${NB}1.`],
+    ['Buy 2, one for each oats breakfast', `Buy${NB}2, one for each oats breakfast`],
+    ['Shop 1: 0 of 21 in the basket', `Shop${NB}1: 0${NB}of 21${NB}in the basket`],
+    // A decimal number goes with its unit, not with the word before it.
+    ['Need 1,3 kg, for this weekend', `Need 1,3${NB}kg, for this weekend`],
+  ])('keeps a number that ends a phrase with the word before it: %s', (text, out) => {
     expect(readable(text)).toBe(out);
   });
 

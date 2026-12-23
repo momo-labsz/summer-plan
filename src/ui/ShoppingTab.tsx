@@ -48,11 +48,11 @@ function Line({ line, ticked, onToggle, showPrices }: { line: ShopLineView; tick
   );
 }
 
-/** A shop with its day: "Shop 1, Sat 2 or Sun 3 Jan", "Trip 1, Sat 2 Jan", "The last shop 2, Wed 23 Jun". */
+/** A shop with its day: "Shop 1, Sat 2 or Sun 3 Jan", "Trip 1, Sat 2 Jan", "Last shop 2, Wed 23 Jun". */
 function headingName(shop: ShopView): string {
-  const trip = /^first-(\d)$/.exec(shop.key);
-  // The last days' lists are titled "The last shop 1: Sat 19 Jun or Sun 20 Jun".
-  return `${trip ? `Trip ${trip[1]}` : shop.title.split(':')[0]!}, ${formatShopDays(shop.days)}`;
+  const [list, n] = shop.key.split('-') as [string, string];
+  const name = { first: 'Trip', last: 'Last shop' }[list] ?? 'Shop';
+  return `${name} ${n}, ${formatShopDays(shop.days)}`;
 }
 
 type ShopProps = {
@@ -220,8 +220,12 @@ export function ShoppingTab({ n, level, today, start, weekSwitch }: Props) {
   const notes = (s: ShopView) => [...(s.note ? [s.note] : []), ...(start === PLAN_START && n === 2 && s.beforeWeek ? [APPLES] : [])];
   return (
     <>
-      {/* With the week switch above (from Friday), the switch says which week: no week line. */}
-      {!weekSwitch && <p class="lead">{n === LAST_WEEK ? `The last days (${letter})` : `Week ${n} (${letter})`}</p>}
+      {/* The week switch (from Friday) and the last shops' own names already say which week it is. */}
+      {!weekSwitch && n !== LAST_WEEK && (
+        <p class="lead">
+          Week {n} ({letter})
+        </p>
+      )}
       {LABELS}
       {ordered.map((s) => (
         <Shop

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { idbPut, idbPutAll, laterAt, openAt, plan, question, shown, tab, today } from './helpers';
+import { idbPut, idbPutAll, is, laterAt, openAt, plan, question, shown, tab, today } from './helpers';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -59,7 +59,7 @@ test('food from 11 January: check 3 is the first that counts, with the plan\'s r
   await openAt(page, '2027-01-12T09:00:00+01:00', '2027-01-11');
   await tab(page, 'Progress').click();
   expect(await shown(counting(page).locator('p'))).toEqual(['The first check that counts is check 3, Sunday 31 January.', F.checks]);
-  await expect(page.getByText(/^Next check: Sunday 17\sJanuary, after the weigh-in, with photos and waist\. Information only\.$/)).toBeVisible();
+  await expect(page.getByText(is('Next check: Sunday 17 January, after the weigh-in, with photos and waist. Information only.'))).toBeVisible();
   expect((await allChecks(page)).slice(1)).toEqual(['information only', ...Array(11).fill('coming')]);
 });
 
@@ -124,7 +124,7 @@ test('a change that is already applied stays when the food start moves later, an
   await tab(page, 'Settings').click();
   await page.getByRole('button', { name: 'Change my food start' }).click();
   await question(page).getByRole('button', { name: 'Yes' }).click();
-  await question(page).getByRole('button', { name: /^Monday 11\sJanuary$/ }).click();
+  await question(page).getByRole('button', { name: is('Monday 11 January') }).click();
   await tab(page, 'Progress').click();
   await expect(latest(page)).toContainText('You lost 1,50 kg a week. Information only: nothing changes.');
   await expect(latest(page)).toContainText('The change you applied at this check stays: eat more, step 1.');

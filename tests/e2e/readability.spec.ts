@@ -1,15 +1,15 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readable } from '../../src/ui/format';
+import { FROM_THE_START, idbPut, idbPutAll, laterAt, openAt, plan, question, tab } from './helpers';
 
 /**
- * Readability gate (Review Focus 5). Every tab, at 360 and 412 px wide, at the normal font size and
- * at 2x (Android's largest font setting doubles the root font size): no sideways scrolling, no text
- * cut off, and no WCAG 2 A/AA/AAA failures. Screenshots go to test-results/screens/ for a human look.
+ * Readability gate. Every screen of the app, at 320, 360 and 412 px wide, at the normal font size, at
+ * 1.5x and at 2x (Android's largest font setting doubles the root font size): no sideways scrolling, no
+ * text cut off, no broken words, tap targets of 48 px, and no WCAG 2 A/AA/AAA failures. Each screen is
+ * checked as it opens, and again with everything on it opened. Screenshots go to test-results/screens/.
  */
 
-const NOW = new Date('2027-01-20T08:00:00+01:00'); // a Wednesday, three weeks in
-
-const TABS = ['This week', 'Shopping list', 'Progress', 'Settings'] as const;
 const WIDTHS = [320, 360, 412] as const; // 320: a small phone, or "display size: large"
 const FONTS = [
   { name: 'normal', size: '' },
@@ -17,85 +17,114 @@ const FONTS = [
   { name: 'font200', size: '200%' },
 ] as const;
 
-async function seedWeights(page: Page) {
+/** Weigh-ins on the days of plan weeks 1 to 6 up to a day, losing about `perWeek` kg a week. */
+const weights = (until: string, perWeek: number): [unknown][] =>
+  Array.from({ length: 42 }, (_, i) => ({ date: new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10), kg: Math.round((80.4 - (Math.floor(i / 7) * perWeek)) * 10) / 10 }))
+    .filter((w, i) => w.date <= until && i % 7 !== 3) // a missed morning a week
+    .map((w) => [w]);
+const EAT_LESS = [
+  { check: 3, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' },
+  { check: 5, checkDate: '2027-02-28', kind: 'add-less', from: '2027-03-01' },
+];
+
+type Screen = {
+  name: string;
+  when: string;
+  start: string | null;
+  /** Goes from This week, as it opens, to this screen. */
+  go?: (page: Page) => Promise<void>;
+};
+const shoppingTab = async (page: Page) => {
+  await tab(page, 'Shopping list').click();
+  await expect(page.getByRole('checkbox').first()).toBeVisible();
+};
+
+const SCREENS: Screen[] = [
+  // When the food starts.
+  { name: 'question', when: '2026-12-26T10:00:00+01:00', start: null },
+  { name: 'question-monday', when: '2027-02-03T10:00:00+01:00', start: null, go: (page) => question(page).getByRole('button', { name: 'Yes' }).click() },
+  { name: 'question-weekend', when: '2026-12-26T10:00:00+01:00', start: null, go: (page) => question(page).getByRole('button', { name: 'Not yet' }).click() },
+  {
+    name: 'saved',
+    when: '2027-01-02T09:00:00+01:00',
+    start: null,
+    go: async (page) => {
+      await question(page).getByRole('button', { name: 'Not yet' }).click();
+      await question(page).getByRole('button', { name: /^This weekend/ }).click();
+      await expect(page.getByTestId('trip-1')).toBeVisible();
+    },
+  },
+  { name: 'later', when: '2026-12-30T10:00:00+01:00', start: 'later' },
+  { name: 'no-weekend-left', when: '2027-06-14T10:00:00+02:00', start: 'later' },
+  { name: 'before-start', when: '2026-12-30T10:00:00+01:00', start: '2027-01-04' },
+  { name: 'before-start-next-week', when: '2027-01-01T10:00:00+01:00', start: '2027-01-18', go: (page) => page.getByRole('button', { name: 'Next week' }).click() },
+  { name: 'start-saturday', when: '2027-01-02T10:00:00+01:00', start: '2027-01-04' },
+  { name: 'start-sunday', when: '2026-12-27T10:00:00+01:00', start: '2026-12-28' },
+  { name: 'trip-1', when: '2027-01-02T10:00:00+01:00', start: '2027-01-04', go: shoppingTab },
+  { name: 'trip-2-sunday', when: '2026-12-27T10:00:00+01:00', start: '2026-12-28', go: shoppingTab },
+  { name: 'first-monday', when: '2026-12-28T07:00:00+01:00', start: '2026-12-28' },
+  { name: 'first-wednesday-shopping', when: '2026-12-30T17:00:00+01:00', start: '2026-12-28', go: shoppingTab },
+  {
+    name: 'progress-start-11-january',
+    when: '2027-01-12T10:00:00+01:00',
+    start: '2027-01-11',
+    go: async (page) => {
+      await idbPutAll(page, 'weights', weights('2027-01-12', 0.6));
+      await laterAt(page, '2027-01-12T10:05:00+01:00');
+      await tab(page, 'Progress').click();
+      await expect(page.getByTestId('first-counting')).toBeVisible();
+    },
+  },
+  { name: 'settings', when: '2026-12-30T10:00:00+01:00', start: '2026-12-28', go: (page) => tab(page, 'Settings').click() },
+
+  // A normal week.
+  { name: 'this-week', when: '2027-01-20T08:00:00+01:00', start: FROM_THE_START },
+  { name: 'shopping-saturday', when: '2027-01-23T10:00:00+01:00', start: '2026-12-28', go: shoppingTab },
+  {
+    name: 'progress-apply',
+    when: '2027-01-31T10:00:00+01:00',
+    start: FROM_THE_START,
+    go: async (page) => {
+      await idbPutAll(page, 'weights', weights('2027-01-31', 0.1));
+      await laterAt(page, '2027-01-31T10:05:00+01:00');
+      await tab(page, 'Progress').click();
+      await expect(page.getByTestId('change-timing')).toBeVisible();
+    },
+  },
+  {
+    name: 'shopping-eat-less',
+    when: '2027-03-13T10:00:00+01:00',
+    start: FROM_THE_START,
+    go: async (page) => {
+      await idbPut(page, 'settings', EAT_LESS, 'changes');
+      await laterAt(page, '2027-03-13T10:05:00+01:00');
+      await shoppingTab(page);
+    },
+  },
+
+  // The last days.
+  { name: 'next-week-last-days', when: '2027-06-18T10:00:00+02:00', start: FROM_THE_START, go: (page) => page.getByRole('button', { name: 'Next week' }).click() },
+  { name: 'last-days-monday', when: '2027-06-21T10:00:00+02:00', start: FROM_THE_START },
+  { name: 'last-days-shopping', when: '2027-06-21T10:00:00+02:00', start: FROM_THE_START, go: shoppingTab },
+  { name: 'last-days-friday', when: '2027-06-25T10:00:00+02:00', start: FROM_THE_START },
+  { name: 'after', when: '2027-06-26T10:00:00+02:00', start: FROM_THE_START },
+];
+
+/** Opens everything that can be opened on the screen: folded days, steps, boxes, details and prices. */
+async function openEverything(page: Page): Promise<boolean> {
+  const before = await page.evaluate(() => document.body.innerText.length);
   await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((res, rej) => {
-      const r = indexedDB.open('summer-plan', 2);
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    const tx = db.transaction('weights', 'readwrite');
-    let kg = 80.4;
-    for (let i = 0; i < 30; i++) {
-      if (i % 7 === 3) continue; // a missed morning now and then
-      kg -= 0.09 + (i % 3) * 0.02;
-      tx.objectStore('weights').put({ date: new Date(Date.UTC(2026, 11, 21 + i)).toISOString().slice(0, 10), kg: Math.round(kg * 10) / 10 });
+    for (let round = 0; round < 3; round++) {
+      for (const d of document.querySelectorAll('main details')) d.setAttribute('open', '');
+      for (const b of document.querySelectorAll<HTMLElement>('main button[aria-expanded=false]')) b.click();
+      await new Promise((r) => setTimeout(r, 50));
     }
-    await new Promise((r) => (tx.oncomplete = r));
-    db.close();
+    [...document.querySelectorAll<HTMLElement>('main button')].find((b) => b.textContent === 'Show prices')?.click();
+    await new Promise((r) => setTimeout(r, 50));
   });
-}
-
-/** Weigh-ins that make checks 2 and 3 low (0,1 kg a week), so check 3 offers "eat less" with Apply. */
-async function seedLowChecks(page: Page) {
-  await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((res, rej) => {
-      const r = indexedDB.open('summer-plan', 2);
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    const tx = db.transaction('weights', 'readwrite');
-    for (let d = 0; d < 42; d++) {
-      const week = Math.floor(d / 7);
-      tx.objectStore('weights').put({ date: new Date(Date.UTC(2026, 11, 21 + d)).toISOString().slice(0, 10), kg: Math.round((80 - week * 0.1) * 10) / 10 });
-    }
-    await new Promise((r) => (tx.oncomplete = r));
-    db.close();
-  });
-}
-
-/** Eat less, steps 1 and 2 in use (applied at checks 3 and 5), as a person may have them in June. */
-async function seedTwoSteps(page: Page) {
-  await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((res, rej) => {
-      const r = indexedDB.open('summer-plan', 2);
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    });
-    const tx = db.transaction('settings', 'readwrite');
-    tx.objectStore('settings').put(
-      [
-        { check: 3, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' },
-        { check: 5, checkDate: '2027-02-28', kind: 'add-less', from: '2027-03-01' },
-      ],
-      'changes',
-    );
-    await new Promise((r) => (tx.oncomplete = r));
-    db.close();
-  });
-}
-
-/** Opens a tab and puts it in a busy state: an open recipe, an open day, a ticked line. */
-async function openTab(page: Page, name: (typeof TABS)[number]) {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-  if (name === 'This week') {
-    // Wednesday 20 January is a cook evening: open the box, tonight's cooking steps and Friday.
-    await page.getByTestId('meal-lunch').first().getByRole('button', { name: /Show what is in the box/ }).click();
-    await page.getByRole('button', { name: /Show the cooking steps/ }).first().click();
-    await page.getByRole('button', { name: /Friday 22 January/ }).click();
-    // The same breakfast on two days, both open: every id on the page must still be its own.
-    await page.getByTestId('meal-breakfast').first().getByRole('button', { name: /Show the steps/ }).click();
-    await page.locator('[data-testid=day]').filter({ hasText: 'Friday 22 January' }).getByTestId('meal-breakfast').getByRole('button', { name: /Show the steps/ }).click();
-  }
-  if (name === 'Shopping list') {
-    await page.getByRole('checkbox').first().check();
-    await page.getByText('About this shop').first().click();
-    // Shop 1 was before this week: it waits closed at the end. Open it so its lines are checked too.
-    await page.getByText('Before this week. Show the list').click();
-    await page.getByRole('button', { name: 'Show prices' }).click();
-  }
-  if (name === 'Progress') await expect(page.locator('svg.chart-svg')).toBeVisible();
+  const first = page.getByRole('checkbox').first();
+  if (await first.count()) await first.check();
+  return (await page.evaluate(() => document.body.innerText.length)) !== before;
 }
 
 /** All readability checks on the page as it is now, then a full-page screenshot. */
@@ -242,89 +271,47 @@ async function checkPage(page: Page, testInfo: TestInfo, file: string) {
   testInfo.annotations.push({ type: 'screenshot', description: file });
 }
 
+/**
+ * The screens above show some days and lists. This looks at every text of the plan: no piece that
+ * cannot break (a long word, or a number with the word after it) is wider than the narrowest card, on
+ * a 320 px phone at 200 %. A new plan file brings new product names; this names the ones to split.
+ */
+test('every text of the plan fits the narrowest card at 200 %', async ({ page }) => {
+  const NOT_SHOWN = new Set(['changesInThisVersion', 'generatedBy', 'source', 'validFromNote', 'weekOfDate', 'daysAreFor', 'recipeId', 'ingredientId', 'id', 'pot', 'kind', 'meal']);
+  const texts: string[] = [];
+  const walk = (v: unknown): void => {
+    if (typeof v === 'string') texts.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => NOT_SHOWN.has(k) || walk(x));
+  };
+  walk(plan);
+  const pieces = [...new Set(texts.flatMap((t) => readable(t).split(/[ \u00AD\-/]+/)))];
+  expect(pieces.length).toBeGreaterThan(500);
+  await openAt(page, '2026-12-28T10:00:00+01:00');
+  const tooWide = await page.evaluate(async (pieces) => {
+    await document.fonts.ready;
+    const span = document.createElement('span');
+    span.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:700 40px 'Atkinson Hyperlegible Next'";
+    document.body.append(span);
+    const widths = pieces.map((p) => ((span.textContent = p), [p, Math.round(span.getBoundingClientRect().width)] as const));
+    // 320 px, less the screen's side padding, the card's own, and its 3 px edges.
+    return widths.filter(([, w]) => w > 320 - 4 * 12.8 - 6);
+  }, pieces);
+  expect(tooWide).toEqual([]);
+});
+
 for (const width of WIDTHS) {
   for (const font of FONTS) {
     test.describe(`${width} px, ${font.name}`, () => {
       test.use({ viewport: { width, height: 800 } });
-
-      test.beforeEach(async ({ page }) => {
-        await page.clock.setFixedTime(NOW);
-        await page.goto('./');
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await seedWeights(page);
-        if (font.size) await page.addInitScript((size) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = size)), font.size);
-        await page.reload();
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        if (font.size) expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(font.size === '200%' ? 32 : 24);
-      });
-
-      test('Before the start: no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
-        await page.clock.setFixedTime(new Date('2026-12-17T10:00:00+01:00'));
-        await page.reload();
-        await expect(page.getByRole('heading', { level: 1, name: 'Starts Monday 21 December' })).toBeVisible();
-        await page.getByRole('button', { name: /Show the cooking steps/ }).first().click();
-        await checkPage(page, testInfo, `before-start-${width}-${font.name}.png`);
-      });
-
-      test('The last days, Friday 25 June (midsommarafton): no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
-        await page.clock.setFixedTime(new Date('2027-06-25T10:00:00+02:00'));
-        await page.reload();
-        await expect(page.getByTestId('celebration')).toBeVisible();
-        await page.getByText('About the last days').click();
-        await page.getByTestId('meal-lunch').first().getByRole('button', { name: /Show what is in the box/ }).click();
-        await checkPage(page, testInfo, `last-days-${width}-${font.name}.png`);
-      });
-
-      test("The last days' shopping, Monday 21 June: no sideways scroll, nothing cut off, no axe failures", async ({ page }, testInfo) => {
-        await page.clock.setFixedTime(new Date('2027-06-21T10:00:00+02:00'));
-        await page.reload();
-        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Shopping list' }).click();
-        await page.getByTestId('shop-last-2').getByRole('checkbox').first().check();
-        await page.getByText('About this shop').first().click();
-        await page.getByText('Before this week. Show the list').click();
-        await page.getByRole('button', { name: 'Show prices' }).click();
-        await checkPage(page, testInfo, `last-days-shopping-${width}-${font.name}.png`);
-      });
-
-      test('Progress with a change to apply (check 3, eat less): no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
-        await page.clock.setFixedTime(new Date('2027-01-31T10:00:00+01:00'));
-        await page.reload();
-        await seedLowChecks(page);
-        await page.reload();
-        await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }).click();
-        await expect(page.getByTestId('change-timing')).toBeVisible();
-        await checkPage(page, testInfo, `progress-apply-${width}-${font.name}.png`);
-      });
-
-      test('The last days from Monday 21 June, eat less steps 1 and 2 in use, Friday folded: no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
-        await page.clock.setFixedTime(new Date('2027-06-21T10:00:00+02:00'));
-        await page.reload();
-        await seedTwoSteps(page);
-        await page.reload();
-        await expect(page.getByTestId('meal-breakfast').first()).toContainText('Eat less, step 1');
-        await page.getByTestId('meal-breakfast').first().getByRole('button', { name: /Show the steps/ }).click();
-        await checkPage(page, testInfo, `last-days-monday-${width}-${font.name}.png`);
-      });
-
-      test('Next week from Friday 18 June (the last days ahead): no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
-        await page.clock.setFixedTime(new Date('2027-06-18T10:00:00+02:00'));
-        await page.reload();
-        await page.getByRole('group', { name: 'Week to show' }).getByRole('button', { name: 'Next week' }).click();
-        await expect(page.getByRole('heading', { level: 1, name: 'Next week' })).toBeVisible();
-        await checkPage(page, testInfo, `next-week-last-days-${width}-${font.name}.png`);
-      });
-
-      test('After midsommar: no sideways scroll, nothing cut off, no axe failures', async ({ page }, testInfo) => {
-        await page.clock.setFixedTime(new Date('2027-06-26T10:00:00+02:00'));
-        await page.reload();
-        await expect(page.getByRole('heading', { level: 1, name: 'After midsommar' })).toBeVisible();
-        await checkPage(page, testInfo, `after-${width}-${font.name}.png`);
-      });
-
-      for (const name of TABS) {
-        test(`${name}: no sideways scroll, nothing cut off, no axe failures`, async ({ page }, testInfo) => {
-          await openTab(page, name);
-          await checkPage(page, testInfo, `${name.toLowerCase().replace(/ /g, '-')}-${width}-${font.name}.png`);
+      for (const s of SCREENS) {
+        test(`${s.name}: no sideways scroll, nothing cut off, no axe failures`, async ({ page }, testInfo) => {
+          if (font.size) await page.addInitScript((size) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = size)), font.size);
+          await openAt(page, s.when, s.start);
+          if (font.size) expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(font.size === '200%' ? 32 : 24);
+          await s.go?.(page);
+          await checkPage(page, testInfo, `${s.name}-${width}-${font.name}.png`);
+          if (await openEverything(page)) await checkPage(page, testInfo, `${s.name}-open-${width}-${font.name}.png`);
         });
       }
     });

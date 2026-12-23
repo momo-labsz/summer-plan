@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { answers, laterAt, openAt, plan, question, tab, today } from './helpers';
+import { answers, is, laterAt, openAt, plan, question, tab, today } from './helpers';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -48,7 +48,7 @@ test('changing it asks the first question again, alone; "Go back" changes nothin
   await expect(answer(page)).toHaveText('Your food started on Monday 28 December.');
   await page.getByRole('button', CHANGE).click();
   await question(page).getByRole('button', { name: 'Not yet' }).click();
-  await question(page).getByRole('button', { name: /^9\sand 10\sJanuary$/ }).click();
+  await question(page).getByRole('button', { name: is('9 and 10 January') }).click();
   await expect(page.getByRole('status')).toHaveText('Saved. Your food starts on Monday 11 January.');
   await expect(answer(page)).toHaveText('Your food starts on Monday 11 January.');
   await tab(page, 'This week').click();

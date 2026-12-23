@@ -1,38 +1,39 @@
 import { test, expect, type Page } from '@playwright/test';
+import { FROM_THE_START, openAt, question, tab } from './helpers';
 
 /**
- * With a big font, the main content must not be pushed off the first screen (review 2, I1): after
- * switching to a tab, its first item is on screen without scrolling. This week: today's first item,
- * the thaw note when there is one (the first thing to do that day), else the first meal. Shopping
- * list: the first list line the person can see. Checked on the days that add the most above it:
- * a thaw day, a weekend with the week switch, a check Sunday, and the two days before the start.
+ * With a big font, the main content must not be pushed off the first screen: after switching to a tab,
+ * its first item is on screen without scrolling. This week: today's first item, the thaw note when there
+ * is one (the first thing to do that day), else the first meal; before the food, what comes first then.
+ * Shopping list: the note of the first shop when it has one (the first thing to know), else its first
+ * line. Checked on the days that add the most above it.
  */
-type Day = { name: string; when: string; tabs: readonly string[]; h1?: string; first?: string };
+const WEEK = '[data-testid=day] >> nth=0 >> :is([data-testid=thaw], [data-testid=meal-breakfast]) >> nth=0';
+const LIST = ':is([data-testid=shop-note], label.tick-row) >> visible=true';
+const FIRST: Record<string, string> = { 'This week': WEEK, 'Shopping list': LIST, Progress: '#kg', Settings: '[data-testid=targets]' };
+
+type Day = { name: string; when: string; start?: string; tabs: Record<string, string> | string[]; h1?: string };
 const DAYS: readonly Day[] = [
-  { name: 'Wed 23 Dec, cook day', when: '2026-12-23T08:00:00+01:00', tabs: ['This week', 'Shopping list', 'Progress', 'Settings'] },
-  { name: 'Thu 24 Dec, gym and thaw', when: '2026-12-24T08:00:00+01:00', tabs: ['This week', 'Shopping list'] },
+  { name: 'Wed 30 Dec, cook day', when: '2026-12-30T08:00:00+01:00', tabs: ['This week', 'Shopping list', 'Progress', 'Settings'] },
+  { name: 'Tue 29 Dec, gym and thaw', when: '2026-12-29T08:00:00+01:00', tabs: ['This week'] },
   { name: 'Sat 2 Jan, week switch and two thaw items', when: '2027-01-02T08:00:00+01:00', tabs: ['This week', 'Shopping list'] },
   { name: 'Sun 3 Jan, check 1', when: '2027-01-03T08:00:00+01:00', tabs: ['This week', 'Shopping list', 'Progress'] },
-  { name: 'Sat 19 Dec, first shop part 1', when: '2026-12-19T08:00:00+01:00', tabs: ['Shopping list'] },
-  { name: 'Sun 20 Dec, first shop part 2', when: '2026-12-20T08:00:00+01:00', tabs: ['Shopping list'] },
+  { name: 'first food Wednesday', when: '2026-12-30T17:00:00+01:00', start: '2026-12-28', tabs: ['Shopping list'] },
+  { name: 'before the start weekend', when: '2026-12-30T08:00:00+01:00', start: '2027-01-04', tabs: { 'This week': '[data-testid=before-you-start] h2', 'Shopping list': LIST } },
+  { name: 'no weekend chosen', when: '2026-12-30T08:00:00+01:00', start: 'later', tabs: { 'This week': 'main .btn-primary', 'Shopping list': '.question .btn' } },
+  { name: 'start Saturday', when: '2027-01-02T08:00:00+01:00', start: '2027-01-04', tabs: { 'This week': '[data-testid=trip-1] h3', 'Shopping list': LIST } },
+  { name: 'start Sunday', when: '2026-12-27T08:00:00+01:00', start: '2026-12-28', tabs: { 'This week': '[data-testid=trip-2] h3', 'Shopping list': LIST } },
   { name: 'Sat 19 Jun, the last shop 1 (next week)', when: '2027-06-19T08:00:00+02:00', tabs: ['Shopping list'] },
   { name: 'Fri 25 Jun, midsommarafton', when: '2027-06-25T08:00:00+02:00', tabs: ['This week', 'Shopping list'] },
-  { name: 'Sat 26 Jun, after midsommar', when: '2027-06-26T08:00:00+02:00', tabs: ['This week'], h1: 'After midsommar', first: '[data-testid=after] p' },
+  { name: 'Sat 26 Jun, after midsommar', when: '2027-06-26T08:00:00+02:00', tabs: { 'This week': '[data-testid=after] p' }, h1: 'After midsommar' },
 ];
 
-const FIRST: Record<string, string> = {
-  'This week': '[data-testid=day] >> nth=0 >> :is([data-testid=thaw], [data-testid=meal-breakfast]) >> nth=0',
-  // The first list line the person can see (a shop that is behind waits closed at the end).
-  'Shopping list': 'label.tick-row >> visible=true',
-  Progress: '#kg',
-  Settings: '[data-testid=targets]',
-};
+const bigFont = (page: Page, size: string) => page.addInitScript((s) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = s)), size);
 
 async function switchTo(page: Page, name: string, h1 = name) {
   // Come from another tab, the way a person switches.
-  const other = name === 'Progress' ? 'Settings' : 'Progress';
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: other }).click();
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
+  await tab(page, name === 'Progress' ? 'Settings' : 'Progress').click();
+  await tab(page, name).click();
   await expect(page.getByRole('heading', { level: 1, name: h1 })).toBeVisible();
   // What the person sees once the app has brought the title to the top (or as high as a short page
   // can scroll it).
@@ -53,14 +54,13 @@ for (const width of [320, 360, 412]) {
       test.use({ viewport: { width, height: 780 } });
 
       for (const day of DAYS) {
-        for (const name of day.tabs) {
+        const tabs = Array.isArray(day.tabs) ? day.tabs.map((t) => [t, FIRST[t]!] as const) : Object.entries(day.tabs);
+        for (const [name, selector] of tabs) {
           test(`${day.name}, ${name}: the first item is on the first screen after a tab switch`, async ({ page }) => {
-            await page.clock.setFixedTime(new Date(day.when));
-            await page.addInitScript((s) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = s)), size);
-            await page.goto('./');
-            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            await bigFont(page, size);
+            await openAt(page, day.when, day.start ?? FROM_THE_START);
             await switchTo(page, name, day.h1);
-            const first = page.locator(day.first ?? FIRST[name]!).first();
+            const first = page.locator(selector).first();
             await expect(first).toBeVisible();
             const box = await first.boundingBox();
             const vh = page.viewportSize()!.height;
@@ -72,12 +72,32 @@ for (const width of [320, 360, 412]) {
       }
 
       test('the nav keeps two columns while the longest word fits', async ({ page }) => {
-        await page.clock.setFixedTime(new Date(DAYS[0]!.when));
-        await page.addInitScript((s) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = s)), size);
-        await page.goto('./');
+        await bigFont(page, size);
+        await openAt(page, DAYS[0]!.when);
         const cols = await page.evaluate(() => getComputedStyle(document.querySelector('.tabs')!).gridTemplateColumns.split(' ').length);
         expect(cols).toBe(size === '150%' && width >= 360 ? 2 : 1);
       });
     });
   }
+}
+
+// The question is what the app opens with, so nothing has scrolled yet: a small phone, 640 px high.
+for (const { width, size, answers } of [
+  { width: 360, size: '100%', answers: 2 },
+  { width: 360, size: '150%', answers: 1 },
+  { width: 360, size: '200%', answers: 1 },
+  { width: 412, size: '200%', answers: 1 },
+]) {
+  test.describe(`the question at ${width} px, font ${size}`, () => {
+    test.use({ viewport: { width, height: 640 } });
+    test(`opens with the question and ${answers === 2 ? 'both answers' : 'the first answer'} on the first screen`, async ({ page }) => {
+      await bigFont(page, size);
+      await openAt(page, '2026-12-26T09:00:00+01:00', null);
+      for (const l of [question(page).getByRole('heading', { level: 2 }), ...Array.from({ length: answers }, (_, i) => question(page).getByRole('button').nth(i))]) {
+        const box = (await l.boundingBox())!;
+        expect(box.y, 'starts above the screen').toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height, 'ends below the screen').toBeLessThanOrEqual(640);
+      }
+    });
+  });
 }

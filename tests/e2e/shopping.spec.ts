@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { FROM_THE_START, idbPut, ids, laterAt, openAt, plan, SHOPS, shown, tab } from './helpers';
+import { FROM_THE_START, has, idbPut, ids, is, laterAt, openAt, plan, SHOPS, shown, tab } from './helpers';
 
 test.use({ viewport: { width: 360, height: 780 } });
 
@@ -21,8 +21,8 @@ test('before the start weekend: two trips, each with its day, its note, its spic
   const F = plan.shopping.firstShops.A;
   await expect(page.getByRole('group', { name: 'Week to show' })).toHaveCount(0);
   expect(await ids(page.locator(SHOPS))).toEqual(['shop-first-1', 'shop-first-2']);
-  await expect(heading(page, 'first-1')).toHaveText(/^Trip 1, Sat 2\sJan: 0\sof 13\sin the basket$/);
-  await expect(heading(page, 'first-2')).toHaveText(/^Trip 2, Sun 3\sJan: 0\sof \d+\sin the basket$/);
+  await expect(heading(page, 'first-1')).toHaveText(is('Trip 1, Sat 2 Jan: 0 of 13 in the basket'));
+  await expect(heading(page, 'first-2')).toHaveText(is('Trip 2, Sun 3 Jan: 0 of # in the basket'));
   for (const [i, shop] of ['first-1', 'first-2'].entries()) {
     const card = page.getByTestId(`shop-${shop}`);
     expect(await shown(notes(page, shop))).toEqual([F.parts[i]!.note]);
@@ -51,13 +51,13 @@ test('on the start Sunday trip 2 comes first and trip 1 stays open, with the pla
 test('in the first food week shop 2 is the first list; the two trips wait closed at the end, with their ticks', async ({ page }) => {
   await shoppingAt(page, '2026-12-26T10:00:00+01:00', '2026-12-28');
   await page.getByTestId('shop-first-1').getByRole('checkbox').first().check();
-  await expect(heading(page, 'first-1')).toHaveText(/: 1\sof \d+\sin the basket$/);
+  await expect(heading(page, 'first-1')).toHaveText(has(': 1 of # in the basket'));
   await laterAt(page, '2026-12-30T17:00:00+01:00'); // the first Wednesday
   await tab(page, 'Shopping list').click();
   await expect(page.getByTestId('shop-B-2').getByRole('checkbox').first()).toBeVisible();
   expect(await ids(page.locator(SHOPS))).toEqual(['shop-B-2', 'shop-first-1', 'shop-first-2']);
-  await expect(heading(page, 'B-2')).toHaveText(/^Shop 2, Wed 30\sDec: 0\sof \d+\sin the basket$/);
-  await expect(heading(page, 'first-1')).toHaveText(/^Trip 1, Sat 26\sDec: 1\sof \d+\sin the basket$/);
+  await expect(heading(page, 'B-2')).toHaveText(is('Shop 2, Wed 30 Dec: 0 of # in the basket'));
+  await expect(heading(page, 'first-1')).toHaveText(is('Trip 1, Sat 26 Dec: 1 of # in the basket'));
   await expect(page.getByTestId('shop-first-1').getByRole('checkbox').first()).toBeHidden();
   await page.getByTestId('shop-first-1').getByText(OPEN).click();
   await expect(page.getByTestId('shop-first-1').getByRole('checkbox').first()).toBeChecked();
@@ -82,7 +82,7 @@ test('in the store on Wednesday, shop 2 comes first; shop 1 (before the week) wa
   expect(await ids(page.locator(SHOPS))).toEqual(['shop-A-2', 'shop-A-1']);
   const shop1 = page.getByTestId('shop-A-1');
   await expect(page.getByTestId('shop-A-2').getByRole('checkbox').first()).toBeVisible();
-  await expect(heading(page, 'A-1')).toHaveText(/^Shop 1, Sat 16\sor Sun 17\sJan: 0\sof \d+\sin the basket$/);
+  await expect(heading(page, 'A-1')).toHaveText(is('Shop 1, Sat 16 or Sun 17 Jan: 0 of # in the basket'));
   await expect(shop1.getByRole('checkbox').first()).toBeHidden();
   await shop1.getByText(OPEN).click();
   await expect(shop1.getByRole('checkbox').first()).toBeVisible();
@@ -94,8 +94,8 @@ test('from Friday the list opens on next week: shop 1 with its two days and its 
   const J = plan.shopping.weeks.B.shops[0]!;
   await expect(page.getByRole('button', { name: 'Next week' })).toHaveAttribute('aria-pressed', 'true');
   expect(await ids(page.locator(SHOPS))).toEqual(['shop-B-1', 'shop-B-2']);
-  await expect(heading(page, 'B-1')).toHaveText(/^Shop 1, Sat 23\sor Sun 24\sJan: 0\sof \d+\sin the basket$/);
-  await expect(heading(page, 'B-2')).toHaveText(/^Shop 2, Wed 27\sJan: /);
+  await expect(heading(page, 'B-1')).toHaveText(is('Shop 1, Sat 23 or Sun 24 Jan: 0 of # in the basket'));
+  await expect(heading(page, 'B-2')).toHaveText(has('Shop 2, Wed 27 Jan: '));
   expect(await shown(notes(page, 'B-1'))).toEqual([J.note]);
   const shop1 = page.getByTestId('shop-B-1');
   expect(await shop1.getByTestId('shop-note').evaluate((n) => n.closest('details') === null)).toBe(true);
@@ -132,8 +132,8 @@ test('with eat less, steps 1 and 2, what is no longer needed is gone from the li
   expect(shop1.at(-1)).toBe('gurka');
   await expect(page.getByTestId('shop-A-1').getByRole('heading', { level: 3, name: 'Bread' })).toHaveCount(0);
   await expect(page.getByTestId('shop-A-1').getByText('For your change: buy 750')).toBeVisible();
-  await expect(page.getByTestId('shop-A-2').getByText(/^Your change: 125\sg less\. Need now: 350\sg\.$/)).toBeVisible();
-  await expect(page.getByText(/^0\sg$/)).toHaveCount(0);
+  await expect(page.getByTestId('shop-A-2').getByText(is('Your change: 125 g less. Need now: 350 g.'))).toBeVisible();
+  await expect(page.getByText(is('0 g'))).toHaveCount(0);
 });
 
 test('a line says what to buy, minus what you have at home, and prices only with their dates', async ({ page }) => {
@@ -151,8 +151,8 @@ test('ticks are per shop, survive a reload, and a line ticked for less opens aga
   const line = () => page.getByTestId('shop-A-2').getByRole('checkbox').first();
   const id = await line().getAttribute('data-ingredient');
   await line().check();
-  await expect(heading(page, 'A-2')).toHaveText(/: 1\sof \d+\sin the basket$/);
-  await expect(heading(page, 'A-1')).toHaveText(/: 0\sof \d+\sin the basket$/);
+  await expect(heading(page, 'A-2')).toHaveText(has(': 1 of # in the basket'));
+  await expect(heading(page, 'A-1')).toHaveText(has(': 0 of # in the basket'));
   await page.reload();
   await tab(page, 'Shopping list').click();
   await expect(line()).toBeChecked();
@@ -169,14 +169,13 @@ test('the last days\' shops: from Friday 18 June as next week, and on Monday the
   const L = plan.lastDays;
   await shoppingAt(page, '2027-06-19T10:00:00+02:00');
   expect(await ids(page.locator(SHOPS))).toEqual(['shop-last-1', 'shop-last-2']);
-  await expect(heading(page, 'last-1')).toHaveText(/^The last shop 1, Sat 19\sor Sun 20\sJun: 0\sof \d+\sin the basket$/);
+  await expect(heading(page, 'last-1')).toHaveText(is('Last shop 1, Sat 19 or Sun 20 Jun: 0 of # in the basket'));
   expect(await shown(notes(page, 'last-1'))).toEqual([L.shops[0]!.note]);
   await laterAt(page, '2027-06-21T08:00:00+02:00');
   await tab(page, 'Shopping list').click();
-  await expect(page.getByText('The last days (A)', { exact: true })).toBeVisible();
   await expect(page.getByTestId('shop-last-2').getByRole('checkbox').first()).toBeVisible();
   expect(await ids(page.locator(SHOPS))).toEqual(['shop-last-2', 'shop-last-1']);
-  await expect(heading(page, 'last-2')).toHaveText(/^The last shop 2, Wed 23\sJun: /);
+  await expect(heading(page, 'last-2')).toHaveText(has('Last shop 2, Wed 23 Jun: '));
   expect(await ingredients(page, 'last-2')).toEqual(L.shops[1]!.sections.flatMap((s) => s.lines.map((l) => l.ingredientId)));
   await page.getByTestId('shop-last-2').getByText('About this shop').click();
   await expect(page.getByTestId('shop-last-2')).toContainText(L.shops[1]!.for);

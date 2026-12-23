@@ -82,7 +82,12 @@ const COMPOUNDS: [RegExp, string][] = [
   [/(livsmedels)(verket)/gi, '$1­$2'],
   [/(kyckling)(lår)(filé)/gi, '$1­$2­$3'],
   [/(kyckling)(filé)/gi, '$1­$2'],
-  [/(fullkorns)(pasta|bröd)/gi, '$1­$2'],
+  [/(fullkorns?)(pasta|bröd)/gi, '$1­$2'],
+  [/(råg)(knäcke)/gi, '$1­$2'],
+  [/(knäcke)(bröd)/gi, '$1­$2'],
+  [/(akacia)(honung)/gi, '$1­$2'],
+  [/(champin)(joner)/gi, '$1­$2'],
+  [/(paprika)(pulver)/gi, '$1­$2'],
   [/(grönsaks)(blandning)/gi, '$1­$2'],
   [/(isbergs)(sallad)/gi, '$1­$2'],
   [/(jordnöts)(smör)/gi, '$1­$2'],
@@ -101,9 +106,12 @@ export function softHyphens(text: string): string {
 
 /**
  * The plan's text, made to hold together at a big font: soft hyphens at long compounds, and every
- * number kept on the same line as the word after it ("100 g", "1,5 %", "about 1 onion"). Taking out
- * U+00AD and turning U+00A0 back into a space gives the plan's text exactly.
+ * number kept on the same line as the word after it ("100 g", "1,5 %", "about 1 onion"), or, when it
+ * ends a phrase, as the word before it ("trip 1", "Klass 1."). Taking out U+00AD and turning U+00A0
+ * back into a space gives the plan's text exactly.
  */
 export function readable(text: string): string {
-  return softHyphens(text).replace(/(\d) (?=\S)/g, `$1${NB}`);
+  return softHyphens(text)
+    .replace(/(\d) (?=\S)/g, `$1${NB}`)
+    .replace(/ (\d+)(?=[.,:;)]?(?:\s|$))(?!\u00A0)/g, `${NB}$1`);
 }
