@@ -16,6 +16,11 @@ function fromDayNumber(n: number): string {
   return new Date(n * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** A real calendar day as YYYY-MM-DD ("2027-02-31" is not one). */
+export function isDate(v: unknown): v is string {
+  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && fromDayNumber(toDayNumber(v)) === v;
+}
+
 export function addDays(date: string, days: number): string {
   return fromDayNumber(toDayNumber(date) + days);
 }

@@ -73,6 +73,29 @@ describe('last backup date', () => {
   });
 });
 
+describe('when the food starts', () => {
+  it('is nothing until it is answered, then the answer', async () => {
+    expect(await db.getFoodStart()).toBeNull();
+    await db.setFoodStart('2027-01-04');
+    expect(await db.getFoodStart()).toBe('2027-01-04');
+    await db.setFoodStart('later');
+    expect(await db.getFoodStart()).toBe('later');
+  });
+
+  it('never stores a day that is not an answer, and changing it keeps weights, ticks and changes', async () => {
+    await db.addWeight({ date: '2027-01-31', kg: 80 });
+    await db.setShopTick('2027-01-04', 'first-1', 'lok', true, 450);
+    await db.addChange(step1);
+    await db.setFoodStart('2026-12-28');
+    await expect(db.setFoodStart('2027-01-05')).rejects.toThrow();
+    expect(await db.getFoodStart()).toBe('2026-12-28');
+    await db.setFoodStart('2027-01-11');
+    expect(await db.listWeights()).toEqual([{ date: '2027-01-31', kg: 80 }]);
+    expect(await db.getShopTicks('2027-01-04', 'first-1')).toEqual({ lok: 450 });
+    expect(await db.getChanges()).toEqual([step1]);
+  });
+});
+
 describe('backup', () => {
   async function fill() {
     await db.addWeight({ date: '2026-12-21', kg: 80 });
@@ -90,8 +113,35 @@ describe('backup', () => {
     expect(await db.getShopTicks('2027-06-21', 'last-2')).toEqual({ notfars: 500 });
   });
 
-  it('export has version 2', async () => {
-    expect(JSON.parse(await db.exportAll()).version).toBe(2);
+  it('export has version 2, and says when the food starts only when that is answered', async () => {
+    expect(JSON.parse(await db.exportAll())).toEqual({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [] });
+    await db.setFoodStart('2027-01-04');
+    expect(JSON.parse(await db.exportAll())).toMatchObject({ version: 2, foodStart: '2027-01-04' });
+  });
+
+  it.each(['2027-01-04', 'later'])('there and back with foodStart %s', async (answer) => {
+    await fill();
+    await db.setFoodStart(answer);
+    const json = await db.exportAll();
+    globalThis.indexedDB = new IDBFactory();
+    await freshModule();
+    await db.importAll(json);
+    expect(await db.getFoodStart()).toBe(answer);
+    expect(await db.exportAll()).toBe(json);
+  });
+
+  it('a file without foodStart (from an older app) keeps the phone\'s own answer', async () => {
+    const v2 = JSON.stringify({ version: 2, app: 'summer-plan', weights: [{ date: '2026-12-22', kg: 80.2 }], shopTicks: [], changes: [] });
+    const v1 = JSON.stringify({ version: 1, app: 'summer-plan', settings: {}, weights: [{ date: '2026-12-15', kg: 80.6 }], plans: [] });
+    await db.setFoodStart('2027-01-11');
+    for (const file of [v2, v1]) {
+      await db.importAll(file);
+      expect(await db.getFoodStart()).toBe('2027-01-11');
+    }
+    globalThis.indexedDB = new IDBFactory();
+    await freshModule();
+    await db.importAll(v2);
+    expect(await db.getFoodStart()).toBeNull();
   });
 
   it('export then import into an empty database gives the same data', async () => {
@@ -134,9 +184,14 @@ describe('backup', () => {
     ['a check the plan does not have', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [{ check: 14, checkDate: '2027-07-04', kind: 'add-less', from: '2027-07-05' }] })],
     ['the same check twice', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [{ check: 3, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' }, { check: 3, checkDate: '2027-01-31', kind: 'add-less', from: '2027-02-01' }] })],
     ['a tick for a shop the plan does not have', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [{ key: '2026-12-21|C-9', grams: { ris: 100 } }], changes: [] })],
+    ['a food start on a Tuesday', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [], foodStart: '2026-12-29' })],
+    ['a food start on a Monday after 14 June', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [], foodStart: '2027-06-21' })],
+    ['a food start before the plan', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [], foodStart: '2026-12-14' })],
+    ['an empty food start', JSON.stringify({ version: 2, app: 'summer-plan', weights: [], shopTicks: [], changes: [], foodStart: null })],
     ['a first-version file from another app', JSON.stringify({ version: 1, app: 'other-app', settings: {}, weights: [], plans: [] })],
   ])('refuses %s and keeps the stored data unchanged', async (_name, json) => {
     await fill();
+    await db.setFoodStart('2026-12-28');
     const before = await db.exportAll();
     await expect(db.importAll(json)).rejects.toThrow();
     expect(await db.exportAll()).toBe(before);
@@ -183,6 +238,39 @@ describe('moving from the first version of the app (database version 1)', () => 
       };
     });
     expect(stores.sort()).toEqual(['settings', 'shopTicks', 'weights']);
+  });
+});
+
+describe('moving from app 1.2 (database version 2, no food start)', () => {
+  it('keeps weights, ticks, changes and the last backup date, and the food start is not answered yet', async () => {
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open('summer-plan', 2);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore('settings');
+        req.result.createObjectStore('weights', { keyPath: 'date' });
+        req.result.createObjectStore('shopTicks', { keyPath: 'key' });
+      };
+      req.onsuccess = () => {
+        const d = req.result;
+        const tx = d.transaction(['settings', 'weights', 'shopTicks'], 'readwrite');
+        tx.objectStore('settings').put('2026-12-22', 'lastBackup');
+        tx.objectStore('settings').put([step1], 'changes');
+        tx.objectStore('weights').put({ date: '2026-12-22', kg: 80.4 });
+        tx.objectStore('shopTicks').put({ key: '2026-12-21|A-2', grams: { ris: 280 } });
+        tx.oncomplete = () => {
+          d.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+      req.onerror = () => reject(req.error);
+    });
+    await freshModule();
+    expect(await db.getFoodStart()).toBeNull();
+    expect(await db.listWeights()).toEqual([{ date: '2026-12-22', kg: 80.4 }]);
+    expect(await db.getShopTicks('2026-12-21', 'A-2')).toEqual({ ris: 280 });
+    expect(await db.getChanges()).toEqual([step1]);
+    expect(await db.getLastBackup()).toBe('2026-12-22');
   });
 });
 

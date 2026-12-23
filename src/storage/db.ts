@@ -1,4 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { isDate } from '../domain/dates';
+import { isFoodStart, type FoodStart } from '../domain/foodStart';
 import type { AppliedChange, ChangeKind, WeightEntry } from '../domain/progress';
 
 /**
@@ -6,8 +8,9 @@ import type { AppliedChange, ChangeKind, WeightEntry } from '../domain/progress'
  * Backup is a JSON file the user saves and opens by hand (exportAll / importAll).
  *
  * Version 2 (the fixed plan): weights, ticks per shop with the ticked grams, the eat less / eat more
- * changes the user applied, and the last backup date. Moving from version 1 drops the old random
- * week plans and their ticks (they belong to lists the app no longer shows) and keeps the rest.
+ * changes the user applied, when the food starts, and the last backup date. Moving from version 1 drops
+ * the old random week plans and their ticks (they belong to lists the app no longer shows) and keeps
+ * the rest.
  */
 
 /** Ticked lines of one shop of one week, with the grams each line had when it was ticked. */
@@ -23,6 +26,7 @@ const DB_NAME = 'summer-plan';
 const DB_VERSION = 2;
 const CHANGES_KEY = 'changes';
 const LAST_BACKUP_KEY = 'lastBackup';
+const FOOD_START_KEY = 'foodStart';
 
 let dbPromise: Promise<IDBPDatabase<SummerPlanDb>> | null = null;
 
@@ -113,6 +117,17 @@ export async function removeChange(check: number): Promise<void> {
   await tx.done;
 }
 
+/** When the food starts: a Monday, or 'later'; null as long as the question is not answered. */
+export async function getFoodStart(): Promise<FoodStart | null> {
+  const v = await (await db()).get('settings', FOOD_START_KEY);
+  return isFoodStart(v) ? v : null;
+}
+
+export async function setFoodStart(v: FoodStart): Promise<void> {
+  if (!isFoodStart(v)) throw new Error(`Not a food start: ${v}`);
+  await (await db()).put('settings', v, FOOD_START_KEY);
+}
+
 /** The date of the last backup file saved on this phone, or null. */
 export async function getLastBackup(): Promise<string | null> {
   const v = await (await db()).get('settings', LAST_BACKUP_KEY);
@@ -123,22 +138,24 @@ export async function setLastBackup(date: string): Promise<void> {
   await (await db()).put('settings', date, LAST_BACKUP_KEY);
 }
 
-type Backup = { version: 2; app: 'summer-plan'; weights: WeightEntry[]; shopTicks: ShopTickRow[]; changes: AppliedChange[] };
+/** `foodStart` is only there when it was answered; files from before app 1.3 do not have it. */
+type Backup = { version: 2; app: 'summer-plan'; weights: WeightEntry[]; shopTicks: ShopTickRow[]; changes: AppliedChange[]; foodStart?: FoodStart };
 
 /** All of the user's data as JSON, for a backup file. */
 export async function exportAll(): Promise<string> {
   const d = await db();
+  const foodStart = await getFoodStart();
   const backup: Backup = {
     version: 2,
     app: 'summer-plan',
     weights: await d.getAll('weights'),
     shopTicks: await d.getAll('shopTicks'),
     changes: await getChanges(),
+    ...(foodStart === null ? {} : { foodStart }),
   };
   return JSON.stringify(backup);
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** The plan has 13 checks; a change belongs to one of them. */
 const LAST_CHECK = 13;
 /**
@@ -149,13 +166,6 @@ const TICK_KEY = /^(\d{4}-\d{2}-\d{2})\|(?:first-[12]|[AB]-[12]|last-[12])$/;
 const KINDS: ChangeKind[] = ['add-less', 'remove-less', 'add-more', 'remove-more'];
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
-/** A real calendar day as YYYY-MM-DD ("2027-02-31" is not one). */
-const isDate = (v: unknown): v is string => {
-  if (typeof v !== 'string' || !DATE.test(v)) return false;
-  const [y, m, d] = v.split('-').map(Number) as [number, number, number];
-  const t = new Date(Date.UTC(y, m - 1, d));
-  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
-};
 const validWeights = (w: unknown) => Array.isArray(w) && w.every((x) => isObj(x) && isDate(x.date) && isNum(x.kg, 30, 300));
 
 /** Reads a backup file: version 2, or an old version 1 file (only its weights are used). */
@@ -174,6 +184,7 @@ function readBackup(v: unknown): Backup | null {
   if (!Array.isArray(v.changes) || !v.changes.every(change)) return null;
   const checks = v.changes.map((c) => (c as { check: number }).check);
   if (new Set(checks).size !== checks.length) return null;
+  if (v.foodStart !== undefined && !isFoodStart(v.foodStart)) return null;
   return v as Backup;
 }
 
@@ -193,9 +204,12 @@ export async function importAll(json: string): Promise<void> {
   const d = await db();
   const tx = d.transaction(['settings', 'weights', 'shopTicks'], 'readwrite');
   // The date of the last backup saved on this phone is about this phone, not about the file: keep it.
+  // A file that does not say when the food starts keeps the phone's own answer.
   const lastBackup = await tx.objectStore('settings').get(LAST_BACKUP_KEY);
+  const foodStart = backup.foodStart ?? (await tx.objectStore('settings').get(FOOD_START_KEY));
   await Promise.all([tx.objectStore('settings').clear(), tx.objectStore('weights').clear(), tx.objectStore('shopTicks').clear()]);
   if (typeof lastBackup === 'string') await tx.objectStore('settings').put(lastBackup, LAST_BACKUP_KEY);
+  if (isFoodStart(foodStart)) await tx.objectStore('settings').put(foodStart, FOOD_START_KEY);
   await tx.objectStore('settings').put(backup.changes, CHANGES_KEY);
   for (const w of backup.weights) await tx.objectStore('weights').put(w);
   for (const t of backup.shopTicks) await tx.objectStore('shopTicks').put(t);
