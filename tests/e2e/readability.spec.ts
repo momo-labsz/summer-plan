@@ -1,7 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readable } from '../../src/ui/format';
-import { FROM_THE_START, idbPut, idbPutAll, laterAt, openAt, plan, question, tab } from './helpers';
+import { ALL_TICKED, FROM_THE_START, idbPut, idbPutAll, laterAt, openAt, plan, question, tab } from './helpers';
 
 /**
  * Readability gate. Every screen of the app, at 320, 360 and 412 px wide, at the normal font size, at
@@ -42,7 +42,7 @@ const shoppingTab = async (page: Page) => {
 const SCREENS: Screen[] = [
   // When the food starts.
   { name: 'question', when: '2026-12-26T10:00:00+01:00', start: null },
-  { name: 'question-monday', when: '2027-02-03T10:00:00+01:00', start: null, go: (page) => question(page).getByRole('button', { name: 'Yes' }).click() },
+  { name: 'question-started', when: '2027-02-03T10:00:00+01:00', start: null, go: (page) => question(page).getByRole('button', { name: 'Yes' }).click() },
   { name: 'question-weekend', when: '2026-12-26T10:00:00+01:00', start: null, go: (page) => question(page).getByRole('button', { name: 'Not yet' }).click() },
   {
     name: 'saved',
@@ -61,6 +61,17 @@ const SCREENS: Screen[] = [
   { name: 'start-saturday', when: '2027-01-02T10:00:00+01:00', start: '2027-01-04' },
   { name: 'start-sunday', when: '2026-12-27T10:00:00+01:00', start: '2026-12-28' },
   { name: 'trip-1', when: '2027-01-02T10:00:00+01:00', start: '2027-01-04', go: shoppingTab },
+  {
+    name: 'trip-1-ticked',
+    when: '2027-01-02T10:00:00+01:00',
+    start: '2027-01-04',
+    go: async (page) => {
+      await idbPut(page, 'shopTicks', { key: '2027-01-04|first-1', grams: ALL_TICKED });
+      await laterAt(page, '2027-01-02T10:05:00+01:00');
+      await shoppingTab(page);
+      await expect(page.getByTestId('shop-first-1').getByRole('checkbox', { checked: false })).toHaveCount(0);
+    },
+  },
   { name: 'trip-2-sunday', when: '2026-12-27T10:00:00+01:00', start: '2026-12-28', go: shoppingTab },
   { name: 'first-monday', when: '2026-12-28T07:00:00+01:00', start: '2026-12-28' },
   { name: 'first-wednesday-shopping', when: '2026-12-30T17:00:00+01:00', start: '2026-12-28', go: shoppingTab },

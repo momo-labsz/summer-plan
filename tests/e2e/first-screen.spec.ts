@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { FROM_THE_START, idbPut, openAt, plan, question, tab } from './helpers';
+import { ALL_TICKED, FROM_THE_START, idbPut, openAt, question, tab } from './helpers';
 
 /**
  * With a big font, the main content must not be pushed off the first screen: after switching to a tab,
@@ -30,9 +30,6 @@ const DAYS: readonly Day[] = [
   { name: 'Fri 25 Jun, midsommarafton', when: '2027-06-25T08:00:00+02:00', tabs: ['This week', 'Shopping list'] },
   { name: 'Sat 26 Jun, after midsommar', when: '2027-06-26T08:00:00+02:00', tabs: { 'This week': '[data-testid=after] p' }, h1: 'After midsommar' },
 ];
-
-/** Every food of the plan's lists, with more grams than any line needs. */
-const ALL_TICKED = Object.fromEntries([...JSON.stringify(plan.shopping).matchAll(/"ingredientId":"([^"]+)"/g)].map((m) => [m[1]!, 100_000]));
 
 const bigFont = (page: Page, size: string) => page.addInitScript((s) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = s)), size);
 

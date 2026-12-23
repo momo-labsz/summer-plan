@@ -35,6 +35,8 @@ export async function idbPutAll(page: Page, store: string, rows: [value: unknown
 
 /** Food from the first day of the plan: every week is a normal week. */
 export const FROM_THE_START = '2026-12-21';
+/** Every food of the plan's lists, with more grams than any line needs: a list whose lines are all ticked. */
+export const ALL_TICKED = Object.fromEntries([...JSON.stringify(plan.shopping).matchAll(/"ingredientId":"([^"]+)"/g)].map((m) => [m[1]!, 100_000]));
 
 /**
  * Opens the app on a fixed Stockholm time, for food from a Monday, for 'later', or for a phone that

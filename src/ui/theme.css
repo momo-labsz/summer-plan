@@ -272,6 +272,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
   border-radius: var(--radius-small);
   color: var(--accent);
   font-size: var(--step-1);
+  line-height: 1;
 }
 .past { gap: var(--space-3); }
 .past-title { font-weight: 700; font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); }
@@ -409,7 +410,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 .question { gap: var(--space-2); }
 .question h2 { font-size: max(var(--step-0), min(2.25rem, 10vw)); }
 .question-answers { display: flex; flex-direction: column; gap: 14px; }
-.question-answers .btn { min-height: 64px; font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); }
+.question-answers .btn { min-height: 64px; padding-inline: 8px; font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); }
 
 /* A day with nothing to open (only the gym): its name, and what it is. */
 .day-row { display: flex; flex-direction: column; padding-bottom: var(--space-1); }

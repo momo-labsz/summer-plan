@@ -89,6 +89,14 @@ test('"Not yet" asks which weekend: this weekend by name, 6 in all, and the plan
   await expect(status(page)).toHaveCount(0);
 });
 
+test('with a font of 200 %, a weekend with one-digit days stands on one line', async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '200%')));
+  await openAt(page, '2026-12-28T09:00:00+01:00', null);
+  await question(page).getByRole('button', { name: 'Not yet' }).click();
+  const box = await question(page).getByRole('button', { name: is('2 and 3 January') }).boundingBox();
+  expect(box!.height).toBeLessThan(70);
+});
+
 test('on a weekday the first weekend has only its dates', async ({ page }) => {
   await openAt(page, '2026-12-28T09:00:00+01:00', null);
   await question(page).getByRole('button', { name: 'Not yet' }).click();
