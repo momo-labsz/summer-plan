@@ -406,7 +406,6 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
    the full width, far enough apart that a thumb hits one. */
 .question { gap: var(--space-2); }
 .question h2 { font-size: max(var(--step-0), min(2.25rem, 10vw)); }
-.question h2:focus { outline: none; }
 .question-answers { display: flex; flex-direction: column; gap: 14px; }
 .question-answers .btn { min-height: 64px; font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); }
 

@@ -7,7 +7,7 @@ export const plan: typeof planType = JSON.parse(fs.readFileSync(new URL('../../s
 
 export const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
 
-/** Puts one value in the app's database (the app must have opened it once). */
+/** Puts one value in the app's database (the app must have opened it once); null takes it out. */
 export async function idbPut(page: Page, store: string, value: unknown, key?: string) {
   await idbPutAll(page, store, [[value, key]]);
 }
@@ -22,7 +22,8 @@ export async function idbPutAll(page: Page, store: string, rows: [value: unknown
       });
       const tx = db.transaction(store, 'readwrite');
       for (const [value, key] of rows) {
-        if (key === undefined) tx.objectStore(store).put(value);
+        if (value === null) tx.objectStore(store).delete(key!);
+        else if (key === undefined) tx.objectStore(store).put(value);
         else tx.objectStore(store).put(value, key);
       }
       await new Promise((r) => (tx.oncomplete = r));
@@ -43,7 +44,6 @@ export async function openAt(page: Page, when: string, foodStart: string | null 
   await page.clock.setFixedTime(new Date(when));
   await page.goto('./');
   await expect(page.locator('main[data-today]')).toBeVisible();
-  if (foodStart === null) return;
   await idbPut(page, 'settings', foodStart, 'foodStart');
   await page.reload();
   await expect(page.locator('main[data-today]')).toBeVisible();

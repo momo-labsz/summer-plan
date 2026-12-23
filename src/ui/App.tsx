@@ -160,8 +160,7 @@ export function App() {
     // A date before the plan (a wrong clock) shows its first week.
     const n = week.kind === 'week' ? week.n : 1;
     const eatsOn = (weekNumber: number) => monday !== null && monday <= weekStartOf(weekNumber);
-    // Before the food has started there is only one list: the first shop. So no switch there.
-    const canShowNext = n < LAST_WEEK && weekdayIndex(today) >= NEXT_WEEK_FROM_WEEKDAY && (tab === 'week' || eatsOn(n));
+    const canShowNext = n < LAST_WEEK && weekdayIndex(today) >= NEXT_WEEK_FROM_WEEKDAY;
     // This week shows this week. From Friday the Shopping list opens on next week: both of this week's
     // shops are behind, and the next one is next week's shop 1, on Saturday.
     const showingNext = canShowNext && (views[tab] ?? (tab === 'shopping' ? 'next' : 'this')) === 'next';
@@ -171,6 +170,7 @@ export function App() {
 
     if (tab === 'shopping') {
       if (monday === null) return { title: label, content: <p class="lead">There is no shopping list: no start weekend is left.</p> };
+      // Before the food has started there is only one list, the first shop, so no switch to next week.
       if (!eatsOn(n)) return { title: label, content: <FirstShopTab key={monday} monday={monday} today={today} /> };
       return {
         title: label,
