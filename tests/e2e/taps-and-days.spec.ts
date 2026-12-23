@@ -42,6 +42,7 @@ function hitsAfterTap(page: Page, selector: string, text: string): Promise<[soon
 test('the second half of a double tap presses nothing on the screen the first half opened', async ({ page }) => {
   const expectNothingAtOnce = async (text: string, selector = 'main button') => {
     await expect(page.locator(selector, { hasText: is(text) })).toBeVisible();
+    await expect(page.locator('main'), `the pause before "${text}" is over`).toHaveCSS('pointer-events', 'auto');
     const [soon, later] = await hitsAfterTap(page, selector, text);
     expect(soon, `right after "${text}"`).toBe(0);
     expect(later, `a moment after "${text}"`).toBeGreaterThan(0);

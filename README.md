@@ -19,6 +19,7 @@ an empty kitchen. A weight check counts from the second week with the plan's foo
 5. The sun icon is now on your home screen. Open the app from there.
 
 After the first visit it also works without internet, for example in the store.
+A new version comes when the app is opened with internet: the screen then opens again by itself, once.
 
 ## Your data
 

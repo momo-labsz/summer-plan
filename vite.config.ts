@@ -33,12 +33,15 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        globIgnores: ['refresh-after-update.js'],
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
-        // A fixed version reaches the phone the next time the app opens, not only after every
-        // window is closed. Safe here: the app is one JS bundle and keeps no state in memory.
+        // A new version takes over at once, not only after every window is closed, and then shows
+        // itself (public/refresh-after-update.js). Safe here: the app is one JS bundle, and
+        // every tick, weight and answer is saved at once.
         skipWaiting: true,
         clientsClaim: true,
+        importScripts: ['refresh-after-update.js'],
       },
     }),
   ],
