@@ -29,12 +29,13 @@ function countWord(n: number): string {
 
 /**
  * Which check is the first that can change something. For a start after the plan's own first days it
- * comes with the plan's reason. Nothing once that check is behind: then every new check counts.
+ * comes with the plan's reason. Nothing once that check is behind (then every new check counts), and
+ * nothing when no check is left.
  */
 function FirstCounting({ today, foodStart }: { today: string; foodStart: FoodStart | null }) {
   const first = firstCountingCheck(CHECKS, foodStart);
-  if (first && first.date < today) return null;
   const last = CHECKS[CHECKS.length - 1]!;
+  if ((first ?? last).date < today) return null;
   const text = first
     ? `The first check that counts is check ${first.n}, ${formatDayLong(first.date)}.`
     : foodStart === null

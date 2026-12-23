@@ -39,6 +39,22 @@ function gymOn(date: string): string | null {
   return routine ? `Gym: ${routine}` : 'rest';
 }
 
+/** The pots of an evening with the plan's food: Wednesday cooks for its own week, Sunday for the next one. */
+function potsOn(date: string): string[] {
+  const n = weekNumber(date);
+  if (weekday(date) === 2) return n === 27 ? ['cook-A-wed1'] : [`cook-${letter(n)}-wed1`, `cook-${letter(n)}-wed2`];
+  return weekday(date) === 6 ? [`cook-${letter(n + 1)}-sun1`, `cook-${letter(n + 1)}-sun2`] : [];
+}
+
+/** "Box 2 of 3, Sunday pot 1" for a meal out of a box; Sunday's dinner is already next week's. */
+function boxOf(m: { pot?: string; box?: number; isLeftover: boolean }, date: string): string | null {
+  if (!m.pot) return null;
+  const [l, id] = m.pot.split('-') as ['A' | 'B', string];
+  const boxes = plan.weeks[l].pots.find((p) => p.id === m.pot)!.boxes;
+  const day = id.startsWith('sun') ? (l === letter(weekNumber(date)) ? 'Sunday' : "next week's Sunday") : 'Wednesday';
+  return `${m.isLeftover ? '' : 'Cooked tonight: '}Box ${m.box} of ${boxes}, ${day} pot ${id.slice(-1)}`;
+}
+
 /** What today's own block must hold on This week. */
 function dayOn(date: string, start: string | null) {
   if (start === null) return { question: plan.foodStart.question };
@@ -46,12 +62,38 @@ function dayOn(date: string, start: string | null) {
   const monday = start === 'later' ? '9999-12-31' : start;
   if (date >= monday) {
     const json = date >= '2027-06-21' ? plan.lastDays.days[weekday(date)]! : plan.weeks[letter(weekNumber(date))].days[weekday(date)]!;
-    return { gym: gym === 'rest' ? null : gym, meals: json.meals.map((m) => `meal-${m.slot}`), thaw: json.thaw.length > 0, trip: null };
+    return {
+      gym: gym === 'rest' ? null : gym,
+      meals: json.meals.map((m) => `meal-${m.slot}`),
+      boxes: json.meals.map((m) => boxOf(m, date)).filter((b) => b !== null),
+      pots: potsOn(date),
+      thaw: json.thaw.join('; '),
+      trip: null,
+    };
   }
-  if (date === plus(monday, -2)) return { gym, meals: [], thaw: false, trip: 'trip-1' };
-  if (date === plus(monday, -1)) return { gym: null, meals: ['meal-dinner', 'meal-evening', 'meal-breakfast'], thaw: false, trip: 'trip-2' };
+  const nothing = { meals: [], boxes: [], pots: [], thaw: '', trip: null };
+  if (date === plus(monday, -2)) return { ...nothing, gym, trip: 'trip-1' };
+  if (date === plus(monday, -1)) {
+    const boxes = plan.weeks[letter(weekNumber(monday))].pots[0]!.boxes;
+    return { gym: null, meals: ['meal-dinner', 'meal-evening', 'meal-breakfast'], boxes: [`Cooked tonight: Box 1 of ${boxes}, Sunday pot 1`], pots: potsOn(date), thaw: '', trip: 'trip-2' };
+  }
   // Only the gym; 26 and 27 December have nothing to say and are left out.
-  return gym === null ? { none: true } : { gym: gym === 'rest' ? 'Rest day' : gym, meals: [], thaw: false, trip: null };
+  return gym === null ? { none: true } : { ...nothing, gym: gym === 'rest' ? 'Rest day' : gym };
+}
+
+/** The 13 checks: every second Sunday from 3 January, each with the two weeks before its evening. */
+const CHECKS = Array.from({ length: 13 }, (_, i) => ({ n: i + 1, date: plus('2027-01-03', 14 * i) }));
+const LAST_CHECK = CHECKS[12]!.date;
+
+/** The line about the first check that counts: while it, or any other check, is still to come. */
+function firstCheckOn(date: string, start: string | null): string | null {
+  if (date > LAST_CHECK) return null;
+  if (start === null) return "No check counts yet. First say on This week if you cook the plan's food.";
+  if (start === 'later') return 'No check counts yet: your food has not started.';
+  // Check 1 never counts; the others do when their first week comes after the first week of plan food.
+  const first = CHECKS.find((c) => c.n > 1 && plus(c.date, -13) > start)!;
+  const [, month, day] = first.date.split('-').map(Number);
+  return date > first.date ? null : `The first check that counts is check ${first.n}, Sunday ${day} ${['', 'January', 'February'][month!]}.`;
 }
 
 const STARTS: [name: string, start: string | null][] = [
@@ -104,6 +146,8 @@ for (const [name, start] of STARTS) {
           return true;
         };
         const ids = (root: Element, selector: string) => [...root.querySelectorAll(selector)].map((e) => e.getAttribute('data-testid'));
+        /** The text as a person reads it, without the marks for a big font. */
+        const text = (e: Element | null | undefined) => e?.textContent!.replace(/\u00AD/g, '').replace(/\u00A0/g, ' ') ?? '';
 
         document.dispatchEvent(new Event('visibilitychange'));
         await until('the new day', () => main.dataset.today === date);
@@ -117,9 +161,11 @@ for (const [name, start] of STARTS) {
           ? { question }
           : block
             ? {
-                gym: [...block.querySelectorAll('.badge')].map((b) => b.textContent!).find((t) => /^Gym: |^Rest day$/.test(t)) ?? null,
+                gym: [...block.querySelectorAll('.badge')].map(text).find((t) => /^Gym: |^Rest day$/.test(t)) ?? null,
                 meals: ids(block, 'article[data-testid^=meal-]'),
-                thaw: block.querySelector('[data-testid=thaw]') !== null,
+                boxes: [...block.querySelectorAll('[data-testid=box-label]')].map(text),
+                pots: ids(block, '[data-testid^=cook-]'),
+                thaw: text(block.querySelector('[data-testid=thaw]')).replace(/^.* cooking: (.*)\.$/, '$1'),
                 trip: ids(block, '[data-testid^=trip-]')[0] ?? null,
               }
             : { none: true };
@@ -134,14 +180,16 @@ for (const [name, start] of STARTS) {
         await open('Progress');
         await until('the checks', () => main.querySelector('.all-checks') !== null);
         check('Progress');
+        const firstCheck = text(main.querySelector('[data-testid=first-counting] .lead')) || null;
         await open('Settings');
         await until('the food start', () => main.querySelector('[data-testid=food-start-answer]') !== null);
         check('Settings');
-        return { week, weekSwitch, shopping, broken };
+        return { week, weekSwitch, shopping, firstCheck, broken };
       }, date);
 
       expect(seen.broken, date).toEqual([]);
       expect(seen.week, `This week on ${date}`).toEqual(dayOn(date, start));
+      expect(seen.firstCheck, `Progress on ${date}`).toBe(firstCheckOn(date, start));
       expect(seen.weekSwitch, `week switch on ${date}`).toBe(start !== null && weekday(date) >= 4 && date < '2027-06-21');
       const wanted =
         start === null
