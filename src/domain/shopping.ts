@@ -1,6 +1,6 @@
 import ingredientsJson from '../data/ingredients.json';
 import { addDays, weekdayIndex } from './dates';
-import { LAST_DAYS, LAST_WEEK, letterOf, PLAN, PLAN_START, planWeekOf, weekStartOf, type SectionJson, type ShopJson, type ShopLineJson, type StepGrams, type WeekLetter } from './plan';
+import { LAST_DAYS, LAST_WEEK, letterOf, PLAN, PLAN_START, planDay, planWeekOf, weekStartOf, type SectionJson, type ShopJson, type ShopLineJson, type StepGrams, type WeekLetter } from './plan';
 import type { StepLevel } from './steps';
 import type { Ingredient } from './types';
 
@@ -81,11 +81,37 @@ function shopView(key: string, shop: ShopJson, monday: string, level: StepLevel)
   };
 }
 
+/**
+ * Grams the steps in use change on the two trips of the first shop. The plan has no step numbers for
+ * them, so they are counted from the days, the way the trips themselves are: a food that shop 2 on
+ * Wednesday has too is for Sunday evening to Wednesday's snack, any other food for the whole week.
+ */
+function tripDeltas(monday: string, letter: WeekLetter, level: StepLevel): Record<string, number> {
+  const shop2 = PLAN.shopping.weeks[letter].shops[1]!;
+  const steps = [...shop2.stepGrams.less, ...shop2.stepGrams.more];
+  const againOnWednesday = new Set([...shop2.sections.flatMap((s) => s.lines.map((l) => l.ingredientId)), ...steps.flatMap((s) => Object.keys(s.grams))]);
+  const out: Record<string, number> = {};
+  for (let day = -1; day <= 6; day++) {
+    const date = addDays(monday, day);
+    planDay(date, level)!.meals.forEach((meal, i) => {
+      if (day === -1 && meal.slot !== 'evening') return;
+      const beforeShop2 = day < 2 || (day === 2 && meal.slot !== 'evening');
+      const plain = planDay(date, 0)!.meals[i]!.grams;
+      for (const id of new Set([...Object.keys(plain), ...Object.keys(meal.grams)])) {
+        if (beforeShop2 || !againOnWednesday.has(id)) out[id] = (out[id] ?? 0) + (meal.grams[id] ?? 0) - (plain[id] ?? 0);
+      }
+    });
+  }
+  return out;
+}
+
 /** The first shop, for an empty kitchen, on the weekend before the first Monday with the plan's food. */
-export function firstShop(monday: string): { letter: WeekLetter; intro: string[]; trips: ShopView[] } {
+export function firstShop(monday: string, level: StepLevel): { letter: WeekLetter; intro: string[]; trips: ShopView[] } {
   const week = planWeekOf(monday);
   if (week.kind !== 'week') throw new Error(`No food week starts on ${monday}`);
   const json = PLAN.shopping.firstShops[week.letter];
+  const deltas = Object.entries(tripDeltas(monday, week.letter, level));
+  const onTrip1 = new Set(json.parts[0]!.sections.flatMap((s) => s.lines.map((l) => l.ingredientId)));
   return {
     letter: week.letter,
     intro: json.intro,
@@ -98,8 +124,7 @@ export function firstShop(monday: string): { letter: WeekLetter; intro: string[]
       atHome: p.atHome,
       spices: json.spices,
       productNotes: json.productNotes,
-      // The plan has no step numbers for these lists.
-      sections: withSteps(p.sections, {}),
+      sections: withSteps(p.sections, Object.fromEntries(deltas.filter(([id]) => onTrip1.has(id) === (p.part === 1)))),
     })),
   };
 }
@@ -117,7 +142,7 @@ export function weekShops(n: number, level: StepLevel, start: string): ShopView[
   const [shop1, shop2] = PLAN.shopping.weeks[letter].shops.map((s) => shopView(`${letter}-${s.shop}`, s, monday, level)) as [ShopView, ShopView];
   if (monday !== start) return [shop1, shop2];
   if (start === PLAN_START) return [shop2];
-  const { trips } = firstShop(start);
+  const { trips } = firstShop(start, level);
   const missing = (all: string[], had: string[]) => all.filter((x) => !had.includes(x));
   const week = PLAN.shopping.weeks[letter];
   return [...trips, { ...shop2, spices: missing(week.spices, trips[0]!.spices!), productNotes: missing(week.productNotes, trips[0]!.productNotes!) }];

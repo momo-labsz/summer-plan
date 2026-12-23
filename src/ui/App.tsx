@@ -186,7 +186,7 @@ export function App() {
     if (tab === 'shopping') {
       if (monday === null) return { title: label, content: <p class="lead">There is no shopping list: no start weekend is left.</p> };
       // Before the food has started there is only one list, the first shop, so no switch to next week.
-      if (!eatsOn(n)) return { title: label, content: <FirstShopTab key={monday} monday={monday} today={today} /> };
+      if (!eatsOn(n)) return { title: label, content: <FirstShopTab key={monday} monday={monday} level={levelOn(monday, changes)} today={today} /> };
       return {
         title: label,
         content: (

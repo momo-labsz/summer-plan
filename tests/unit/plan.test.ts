@@ -16,6 +16,7 @@ import {
   type DayView,
 } from '../../src/domain/plan';
 import { firstShop, shopOn, weekShops, type ShopView } from '../../src/domain/shopping';
+import type { StepLevel } from '../../src/domain/steps';
 import { addDays } from '../../src/domain/dates';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -161,15 +162,19 @@ describe('the first shop, for an empty kitchen, before any first Monday', () => 
     ['2027-01-04', 'A'],
     ['2027-01-11', 'B'],
     ['2027-01-18', 'A'],
+    ['2027-05-10', 'A'],
+    ['2027-05-17', 'B'],
+    ['2027-06-07', 'A'],
+    ['2027-06-14', 'B'],
   ] as const)('food from %s: the list before Week %s', (monday, letter) => {
-    const f = firstShop(monday);
+    const f = firstShop(monday, 0);
     expect(f.letter).toBe(letter);
     expect(f.intro).toEqual(plan.shopping.firstShops[letter].intro);
   });
 
   it('has two trips, line for line as the JSON lists them, each with its day, its note, its spices and its product notes', () => {
     for (const [monday, letter] of [['2026-12-28', 'B'], ['2027-01-04', 'A']] as const) {
-      const f = firstShop(monday);
+      const f = firstShop(monday, 0);
       const j = plan.shopping.firstShops[letter];
       expect(f.trips.map((t) => t.days)).toEqual([[addDays(monday, -2)], [addDays(monday, -1)]]);
       f.trips.forEach((t, i) => {
@@ -180,6 +185,66 @@ describe('the first shop, for an empty kitchen, before any first Monday', () => 
         expect(t.productNotes).toEqual(j.productNotes);
         expect(linesOf(t.sections)).toEqual(linesOf(p.sections as never));
       });
+    }
+  });
+});
+
+describe('the first shop with an eat less or eat more step in use', () => {
+  /** Mondays of the first food week: Week B and Week A. */
+  const STARTS = [['2026-12-28', 'B'], ['2027-01-04', 'A'], ['2027-06-14', 'B'], ['2027-06-07', 'A']] as const;
+  const needs = (monday: string, level: StepLevel) =>
+    Object.fromEntries(firstShop(monday, level).trips.flatMap((t) => t.sections.flatMap((s) => s.lines.map((l) => [l.ingredientId, Math.round(l.nowGrams)]))));
+
+  it('the rule behind it gives the plan\'s own amounts: shop 2\'s foods until Wednesday\'s snack, the others for the whole week', () => {
+    const inPots = new Set(Object.values(plan.weeks).flatMap((w) => w.pots.flatMap((p) => Object.keys(p.grams))));
+    let checked = 0;
+    for (const [monday, letter] of STARTS) {
+      const onWednesday = new Set(plan.shopping.weeks[letter].shops[1]!.sections.flatMap((s) => s.lines.map((l) => l.ingredientId)));
+      const eaten: Record<string, number> = {};
+      for (let i = -1; i <= 6; i++) {
+        for (const m of (planDay(addDays(monday, i), 0) as DayView).meals.filter((m) => !m.pot && (i >= 0 || m.slot === 'evening'))) {
+          for (const [id, g] of Object.entries(m.grams)) {
+            const beforeShop2 = i < 2 || (i === 2 && m.slot !== 'evening');
+            if (beforeShop2 || !onWednesday.has(id)) eaten[id] = (eaten[id] ?? 0) + g;
+          }
+        }
+      }
+      for (const [id, g] of Object.entries(eaten).filter(([id]) => !inPots.has(id))) {
+        expect(Math.abs(needs(monday, 0)[id]! - g), `${monday} ${id}: ${g} g`).toBeLessThanOrEqual(0.6);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(40);
+  });
+
+  it.each([
+    // [level, what the trips need now; 0 = the line is gone], for the food weeks A and B
+    [-1, { banan: 0, havregryn: 150, valnotter: 0 }, { banan: 0, havregryn: 150, valnotter: 0 }],
+    [-2, { banan: 0, havregryn: 150, valnotter: 0, apple: 0, gurka: 450, knackebrod: 0, fullkornsbrod: 0 }, { banan: 0, havregryn: 150, valnotter: 0, apple: 0, gurka: 450, knackebrod: 0, fullkornsbrod: 0, rapsolja: 45 }],
+    [1, { valnotter: 213 }, { valnotter: 213 }],
+    [2, { valnotter: 213, mellanmjolk: 1341, knackebrod: 304 }, { valnotter: 213, mellanmjolk: 1341, knackebrod: 264 }],
+  ] as const)('level %s: only the food of that step changes', (level, a, b) => {
+    for (const [monday, letter] of STARTS) {
+      const [before, now] = [needs(monday, 0), needs(monday, level)];
+      const changed = Object.fromEntries([...new Set([...Object.keys(before), ...Object.keys(now)])].filter((id) => before[id] !== now[id]).map((id) => [id, now[id] ?? 0]));
+      expect(changed, monday).toEqual(letter === 'A' ? a : b);
+    }
+  });
+
+  it('a changed food stays on the trip that lists it; what only a step needs is once on trip 2', () => {
+    for (const [monday] of STARTS) {
+      const places = (level: StepLevel) => firstShop(monday, level).trips.flatMap((t) => t.sections.flatMap((s) => s.lines.map((l) => `${t.key} ${l.ingredientId}`)));
+      const plain = places(0);
+      for (const level of [-1, 1, 2] as const) expect(places(level).filter((p) => !plain.includes(p)), `${monday} ${level}`).toEqual([]);
+      expect(places(-2).filter((p) => !plain.includes(p)), monday).toEqual(['first-2 gurka']);
+    }
+  });
+
+  it('the first food week shows the same trips, and shop 2 with the plan\'s own step numbers', () => {
+    for (const level of [-2, -1, 1, 2] as const) {
+      const [trip1, trip2, shop2] = weekShops(3, level, '2027-01-04');
+      expect([trip1, trip2]).toEqual(firstShop('2027-01-04', level).trips);
+      expect(shop2!.sections).toEqual(weekShops(3, level, '2026-12-28')[1]!.sections);
     }
   });
 });

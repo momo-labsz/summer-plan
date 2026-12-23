@@ -133,9 +133,12 @@ describe('what stands in bold, on every list and with every eat less and eat mor
     }
     expect([...packs].sort()).toEqual([
       'havregryn: Need with your change. 1 bag is 1,5 kg.',
+      'havregryn: Need with your change. 1 bag is 750 g.',
+      'knackebrod: Need with your change. 1 pack is 260 g.',
       'knackebrod: Need with your change. 1 pack is 520 g.',
       'mellanmjolk: Need with your change. 1 carton is 1 litre.',
       'rapsolja: Need with your change. 1 bottle is 1 litre.',
+      'valnotter: Need with your change. 1 bag is 110 g.',
       'valnotter: Need with your change. 1 bag is 400 g.',
     ]);
   });
@@ -161,7 +164,7 @@ describe('the sentence that says where the food goes at home', () => {
 
   it('marks what is cooked that same Sunday: exactly the chicken the plan says to buy fresh when both trips are on Sunday', () => {
     for (const [monday, letter, ids] of [['2026-12-28', 'B', ['kycklinglar']], ['2027-01-04', 'A', ['kycklingfile', 'kycklinglar']]] as const) {
-      const marked = firstShop(monday).trips.map((t) => t.sections.flatMap((s) => s.lines).filter(isForSunday));
+      const marked = firstShop(monday, 0).trips.map((t) => t.sections.flatMap((s) => s.lines).filter(isForSunday));
       expect(marked.map((m) => m.map((l) => l.ingredientId)), letter).toEqual([ids, []]);
       const line = plan.shopping.firstShops[letter].intro.find((t) => t.startsWith('Only Sunday free?'))!;
       for (const l of marked[0]!) expect(line, letter).toContain(`${l.needGrams} g ${l.name.toLowerCase()}`);

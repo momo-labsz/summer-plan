@@ -70,7 +70,7 @@ export function BeforeFood({ weekStart, today, foodStart, level, next, onOpenSho
   const monday = startMonday(foodStart);
   const phase = (date: string) => foodPhase(date, foodStart);
   const startWeekend = phase(today) === 'trip-1' || phase(today) === 'trip-2';
-  const trips = monday ? firstShop(monday).trips : [];
+  const trips = monday ? firstShop(monday, level).trips : [];
 
   const lead = (
     <p class="lead" data-testid="food-lead">

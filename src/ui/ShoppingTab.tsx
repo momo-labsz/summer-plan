@@ -195,9 +195,9 @@ function Prices({ show, onToggle }: { show: boolean; onToggle: () => void }) {
 const LABELS = <p class="note">Always check labels for fish and shellfish.</p>;
 
 /** Before the food has started: the first shop of the start weekend, for an empty kitchen, in two trips. */
-export function FirstShopTab({ monday, today }: { monday: string; today: string }) {
+export function FirstShopTab({ monday, level, today }: { monday: string; level: StepLevel; today: string }) {
   const [showPrices, setShowPrices] = useState(false);
-  const { intro, trips } = firstShop(monday);
+  const { intro, trips } = firstShop(monday, level);
   const [ticks, toggle] = useShopTicks(monday, trips.map((t) => t.key));
   // On Sunday trip 2 is next; trip 1 stays open, because both trips fit in one day.
   const sunday = today === addDays(monday, -1);
