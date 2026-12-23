@@ -215,8 +215,6 @@ export function WeekTab({ n, today, level, stepKcal, onNotStarted }: Props) {
           {LAST_DAYS.text.map((t) => (
             <p>{readable(t)}</p>
           ))}
-          {/* The plan's text says the lists are "below"; in the app they are on their own tab. */}
-          <p>The two last lists are on the Shopping list tab.</p>
         </details>
       )}
       {upcoming.map((d) => (

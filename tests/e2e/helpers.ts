@@ -58,7 +58,10 @@ export async function laterAt(page: Page, when: string) {
 
 const clean = (t: string) => t.replace(/\u00AD/g, '').replace(/\u00A0/g, ' ').trim();
 /** Texts as shown, without the soft hyphens and no-break spaces the app adds for a big font. */
-export const shown = async (l: Locator) => (await l.allTextContents()).map(clean);
+export async function shown(l: Locator) {
+  await expect(l.first()).toBeAttached();
+  return (await l.allTextContents()).map(clean);
+}
 /** The data-testids of the matching elements, in the order they stand on the page. */
 export const ids = (l: Locator) => l.evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
 

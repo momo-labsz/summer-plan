@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import planJson from '../data/rotation-weeks.json';
 import { addDays, daysBetween } from '../domain/dates';
-import { changeTiming, PLAN_START, planWeekOf, weekStartOf, LAST_WEEK } from '../domain/plan';
-import { evaluateChecks, isInformationOnly, levelOn, parseKg, PLAN_RULE, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
+import { startMonday, type FoodStart } from '../domain/foodStart';
+import { changeTiming, LAST_WEEK, PLAN, PLAN_START, planWeekOf, weekStartOf } from '../domain/plan';
+import { evaluateChecks, firstCountingCheck, isInformationOnly, levelOn, parseKg, PLAN_RULE, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
 import { formatDayLong, formatDayShort, formatKg, formatLoss, formatNumber, readable } from './format';
@@ -11,7 +12,7 @@ import { WeightChart, type WeekPoint } from './WeightChart';
 const CHECKS = planJson.checks.days as unknown as CheckDay[];
 const SWAPS = planJson.swaps as unknown as { less: SwapStep[]; more: SwapStep[] };
 
-type Props = { today: string; changes: AppliedChange[]; onChangesSaved: () => Promise<void> };
+type Props = { today: string; changes: AppliedChange[]; foodStart: FoodStart | null; onChangesSaved: () => Promise<void> };
 
 /** "eat less, step 1", "take away eat more, step 2" */
 export function changeName(kind: ChangeKind, levelBefore: number): string {
@@ -26,14 +27,37 @@ function countWord(n: number): string {
   return ['None', 'One', 'Two', 'Three', 'Four'][n] ?? String(n);
 }
 
-function outcomeText(r: CheckResult): string {
+/**
+ * Which check is the first that can change something. For a start after the plan's own first days it
+ * comes with the plan's reason. Nothing once that check is behind: then every new check counts.
+ */
+function FirstCounting({ today, foodStart }: { today: string; foodStart: FoodStart | null }) {
+  const first = firstCountingCheck(CHECKS, foodStart);
+  if (first && first.date < today) return null;
+  const last = CHECKS[CHECKS.length - 1]!;
+  const text = first
+    ? `The first check that counts is check ${first.n}, ${formatDayLong(first.date)}.`
+    : foodStart === null
+      ? "No check counts yet. First say on This week if you cook the plan's food."
+      : startMonday(foodStart) === null
+        ? 'No check counts yet: your food has not started.'
+        : `No check counts any more. The last one, ${formatDayLong(last.date)}, still has your first week of plan food in it.`;
+  return (
+    <div class="check-latest" data-testid="first-counting">
+      <p class="lead">{readable(text)}</p>
+      {first?.n !== firstCountingCheck(CHECKS, PLAN_START)?.n && <p>{readable(PLAN.foodStart.checks)}</p>}
+    </div>
+  );
+}
+
+function outcomeText(r: CheckResult, informationOnly: boolean): string {
   const lost = r.loss === null ? '' : `You ${formatLoss(r.loss)}. `;
   const over = `Over ${formatNumber(PLAN_RULE.highLoss)} kg a week`;
   switch (r.outcome) {
     case 'information':
       return `${lost}Information only: nothing changes.`;
     case 'not-enough-data':
-      return `Not enough weigh-ins: each of the two weeks needs at least ${PLAN_RULE.minWeighInsPerWeek}. Nothing changes${PLAN_RULE.notEnoughResetsCount && !PLAN_RULE.informationOnlyChecks.includes(r.check.n) ? ', and the count of low checks starts again' : ''}.`;
+      return `Not enough weigh-ins: each of the two weeks needs at least ${PLAN_RULE.minWeighInsPerWeek}. Nothing changes${PLAN_RULE.notEnoughResetsCount && !informationOnly ? ', and the count of low checks starts again' : ''}.`;
     case 'keep':
       return `${lost}Keep everything the same.`;
     case 'low':
@@ -55,9 +79,10 @@ function outcomeText(r: CheckResult): string {
   }
 }
 
-function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: WeightEntry[] }) {
+function Checks({ today, changes, foodStart, weights, onChangesSaved }: Props & { weights: WeightEntry[] }) {
   const [message, setMessage] = useState('');
-  const results = evaluateChecks(weights, changes, CHECKS, today, PLAN_START);
+  const results = evaluateChecks(weights, changes, CHECKS, today, foodStart);
+  const onlyInforms = (c: CheckDay) => isInformationOnly(c, foodStart);
   const latest = results[results.length - 1];
   const next = CHECKS.find((c) => c.date > today);
   const level = levelOn(addDays(today, 1), changes);
@@ -107,7 +132,7 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
           <p class="lead">
             Check {latest.check.n}, {formatDayLong(latest.check.date)}:
           </p>
-          <p class="advice">{outcomeText(latest)}</p>
+          <p class="advice">{outcomeText(latest, onlyInforms(latest.check))}</p>
           {latest.proposal && !latest.applied && (
             <button type="button" class="btn btn-primary btn-wide" disabled={busy} onClick={() => apply(latest)}>
               Apply: {changeName(latest.proposal, latest.levelBefore)}
@@ -121,11 +146,13 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
               ))}
             </div>
           )}
-          {latest.applied && !message && <p>You applied this change.</p>}
+          {latest.applied && !message && (
+            <p>{onlyInforms(latest.check) ? `The change you applied at this check stays: ${changeName(latest.applied.kind, latest.levelBefore)}.` : 'You applied this change.'}</p>
+          )}
         </div>
       ) : (
         <p>
-          The first check is on {formatDayLong(CHECKS[0]!.date)}.{PLAN_RULE.informationOnlyChecks.includes(CHECKS[0]!.n) ? ' It is information only.' : ''} Weigh yourself every morning; each week needs at least {PLAN_RULE.minWeighInsPerWeek} weigh-ins.
+          The first check is on {formatDayLong(CHECKS[0]!.date)}.{onlyInforms(CHECKS[0]!) ? ' It is information only.' : ''} Weigh yourself every morning; each week needs at least {PLAN_RULE.minWeighInsPerWeek} weigh-ins.
         </p>
       )}
       <p role="status" class={message ? 'message message-ok' : undefined}>
@@ -133,9 +160,10 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
       </p>
       {next && (
         <p>
-          Next check: {formatDayLong(next.date)}, after the weigh-in{next.photosAndWaist ? ', with photos and waist' : ''}.
+          Next check: {formatDayLong(next.date)}, after the weigh-in{next.photosAndWaist ? ', with photos and waist' : ''}.{onlyInforms(next) ? ' Information only.' : ''}
         </p>
       )}
+      <FirstCounting today={today} foodStart={foodStart} />
       {inUse.length > 0 && (
         <div class="message" data-testid="steps-in-use">
           <p class="lead">In use now:</p>
@@ -165,7 +193,7 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
           </button>
         </div>
       )}
-      <details class="all-checks">
+      <details class="all-checks" data-testid="all-checks">
         <summary>All 13 checks</summary>
         <ul class="plain-list">
           {CHECKS.map((c) => {
@@ -175,7 +203,7 @@ function Checks({ today, changes, weights, onChangesSaved }: Props & { weights: 
                 <span>
                   Check {c.n}, {formatDayShort(c.date)}
                 </span>
-                <span class="amount">{r ? (r.loss === null ? 'no data' : formatLoss(r.loss)) : isInformationOnly(c, PLAN_START) ? 'information only' : 'coming'}</span>
+                <span class="amount">{!r ? (onlyInforms(c) ? 'information only' : 'coming') : r.loss === null ? 'no data' : `${formatLoss(r.loss)}${onlyInforms(c) ? ', information only' : ''}`}</span>
               </li>
             );
           })}

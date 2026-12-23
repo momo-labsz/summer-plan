@@ -1,10 +1,14 @@
 # Summer plan
 
 A small phone web app for one fixed, seafood-free meal plan of 26 weeks, from Monday 21 December 2026
-to Friday 25 June 2027. Two food weeks, A and B, take turns. For each day it shows the meals, the lunch
-boxes and what to cook that evening; for each week the two shops; and on 13 Sundays the weight check
-that says whether to keep going, eat a little less or eat a little more.
+to Friday 25 June 2027. Two food weeks, A and B, take turns. For each day it shows the gym routine, the
+meals, the lunch boxes and what to cook that evening; for each week the two shops; and on 13 Sundays
+the weight check that says whether to keep going, eat a little less or eat a little more.
 It installs on the home screen and works offline. Everything personal stays on the phone.
+
+The food can start on any weekend. The app asks once whether it has started, and if not, on which
+weekend it will. Until then it shows only the gym days, what to have at home, and the first shop for
+an empty kitchen. A weight check counts from the second week with the plan's food.
 
 ## Put it on your Android home screen
 
@@ -18,8 +22,8 @@ After the first visit it also works without internet, for example in the store.
 
 ## Your data
 
-- Your weights, shopping ticks and the plan changes you apply are saved **only on this phone**. Nothing is sent anywhere.
-  There are no accounts and no tracking.
+- Your weights, shopping ticks, the plan changes you apply and the week your food starts are saved
+  **only on this phone**. Nothing is sent anywhere. There are no accounts and no tracking.
 - To keep a copy, open **Settings** and tap **Save backup file**. To bring it back, tap **Open backup file**.
 - If you clear Chrome's site data or uninstall the app, the data on the phone is gone, so save a
   backup now and then.
@@ -27,7 +31,7 @@ After the first visit it also works without internet, for example in the store.
 ## Food safety
 
 No fish, shellfish or seaweed in any meal. The shopping list names the products the plan was made
-with; their prices (from one date) can be shown or hidden. Always check labels for fish and shellfish.
+with; their prices (with their dates) can be shown or hidden. Always check labels for fish and shellfish.
 
 ## Nutrition data
 

@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import planJson from '../data/rotation-weeks.json';
 import { addDays } from '../domain/dates';
+import type { FoodStart } from '../domain/foodStart';
 import { targetsFor } from '../domain/plan';
 import { levelOn, STEP_KCAL, type AppliedChange } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
 import * as db from '../storage/db';
+import { answerText } from './foodText';
 import { formatDayLong, readable } from './format';
 import { changeName } from './ProgressTab';
 
 const SWAPS = planJson.swaps as unknown as { less: SwapStep[]; more: SwapStep[] };
 
-type Props = { today: string; changes: AppliedChange[]; onImported: () => Promise<void> };
+type Props = {
+  today: string;
+  changes: AppliedChange[];
+  foodStart: FoodStart | null;
+  onChangeFoodStart: () => void;
+  onImported: () => Promise<void>;
+  /** Shows one line at the top of the tab. */
+  onStatus: (text: string) => void;
+};
 
-export function SettingsTab({ today, changes, onImported }: Props) {
-  const [status, setStatus] = useState('');
+export function SettingsTab({ today, changes, foodStart, onChangeFoodStart, onImported, onStatus }: Props) {
   const [pending, setPending] = useState<string | null>(null);
   const [lastBackup, setLastBackup] = useState<string | null | undefined>(undefined);
   const file = useRef<HTMLInputElement>(null);
@@ -40,7 +49,7 @@ export function SettingsTab({ today, changes, onImported }: Props) {
     await db.setLastBackup(today);
     setLastBackup(today);
     // The app cannot see whether the phone finished saving, so it says what it asked for.
-    setStatus(`Your phone is saving the backup as ${name}. Look for it in Downloads.`);
+    onStatus(`Your phone is saving the backup as ${name}. Look for it in Downloads.`);
   };
 
   const pickFile = async (e: Event) => {
@@ -57,23 +66,19 @@ export function SettingsTab({ today, changes, onImported }: Props) {
     try {
       await db.importAll(json);
     } catch {
-      setStatus('This file is not a Summer plan backup. Nothing was changed.');
+      onStatus('This file is not a Summer plan backup. Nothing was changed.');
       return;
     }
     try {
       await onImported();
-      setStatus('Backup opened. Your data is back.');
+      onStatus('Backup opened. Your data is back.');
     } catch {
-      setStatus('The backup was opened, but the app could not show it. Close the app and open it again.');
+      onStatus('The backup was opened, but the app could not show it. Close the app and open it again.');
     }
   };
 
   return (
     <>
-      <p role="status" class={status ? 'message message-ok' : undefined}>
-        {status}
-      </p>
-
       <section aria-labelledby="h-targets">
         <h2 id="h-targets">Daily targets</h2>
         <p class="lead" data-testid="targets">
@@ -101,9 +106,19 @@ export function SettingsTab({ today, changes, onImported }: Props) {
         )}
       </section>
 
+      <section aria-labelledby="h-food-start">
+        <h2 id="h-food-start">Food start</h2>
+        <p class="lead" data-testid="food-start-answer">
+          {answerText(foodStart, today)}
+        </p>
+        <button type="button" class="btn btn-secondary btn-wide" onClick={onChangeFoodStart}>
+          {foodStart === null ? 'Answer now' : 'Change my food start'}
+        </button>
+      </section>
+
       <section aria-labelledby="h-backup">
         <h2 id="h-backup">Backup</h2>
-        <p>Your weights, ticks and changes are only on this phone. Save a backup file now and then, and keep it somewhere safe.</p>
+        <p>Your weights, ticks, changes and food start are only on this phone. Save a backup file now and then, and keep it somewhere safe.</p>
         {lastBackup !== undefined && <p class="lead">{lastBackup ? `Last backup: ${formatDayLong(lastBackup)}` : 'No backup saved on this phone yet.'}</p>}
         <div class="stack">
           <button type="button" class="btn btn-secondary btn-wide" onClick={saveBackup}>

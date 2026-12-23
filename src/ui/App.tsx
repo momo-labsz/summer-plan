@@ -118,7 +118,7 @@ export function App() {
 
   /** What the open tab shows today, for this food start: its title and its content. */
   function screenFor({ today, changes, foodStart }: Loaded) {
-    if (tab === 'progress') return { title: label, content: <ProgressTab today={today} changes={changes} onChangesSaved={reloadChanges} /> };
+    if (tab === 'progress') return { title: label, content: <ProgressTab today={today} changes={changes} foodStart={foodStart} onChangesSaved={reloadChanges} /> };
 
     const week = planWeekOf(today);
     const done = week.kind === 'done';
@@ -135,7 +135,12 @@ export function App() {
         content: <FoodStartCard key={`${tab}-${question}`} today={today} first={question} onAnswer={(v) => void answer(v)} onCancel={changing ? () => openQuestion(null) : undefined} />,
       };
     }
-    if (tab === 'settings') return { title: label, content: <SettingsTab today={today} changes={changes} onImported={reload} /> };
+    if (tab === 'settings') {
+      return {
+        title: label,
+        content: <SettingsTab today={today} changes={changes} foodStart={foodStart} onChangeFoodStart={() => openQuestion('cooking')} onImported={reload} onStatus={setMessage} />,
+      };
+    }
 
     if (done) {
       if (tab === 'shopping') return { title: label, content: <p class="lead">There is no shopping list after midsommar.</p> };
@@ -222,7 +227,8 @@ export function App() {
             The app could not open its storage on this phone. Close the app and open it again.
           </p>
         )}
-        {(tab === 'week' || tab === 'shopping') && (
+        {/* Progress has its own lines, next to what they are about. */}
+        {tab !== 'progress' && (
           <p role="status" class={message ? 'message message-ok' : undefined}>
             {message}
           </p>
