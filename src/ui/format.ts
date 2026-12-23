@@ -20,6 +20,11 @@ export function formatDayLong(date: string): string {
   return LONG.format(utc(date)).replace(',', '').replace(/(\d) /, `$1${NB}`);
 }
 
+/** "Monday" */
+export function weekdayName(date: string): string {
+  return formatDayLong(date).split(' ')[0]!;
+}
+
 /** "Mon 21 Dec" (the day number stays with its month) */
 export function formatDayShort(date: string): string {
   return SHORT.format(utc(date)).replace(',', '').replace(/(\d) /, `$1${NB}`);

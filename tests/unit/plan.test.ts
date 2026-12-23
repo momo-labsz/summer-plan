@@ -15,7 +15,7 @@ import {
   VALID_FROM,
   type DayView,
 } from '../../src/domain/plan';
-import { firstShop, weekShops, type ShopView } from '../../src/domain/shopping';
+import { firstShop, shopOn, weekShops, type ShopView } from '../../src/domain/shopping';
 import { addDays } from '../../src/domain/dates';
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -174,7 +174,8 @@ describe('the first shop, for an empty kitchen, before any first Monday', () => 
       expect(f.trips.map((t) => t.days)).toEqual([[addDays(monday, -2)], [addDays(monday, -1)]]);
       f.trips.forEach((t, i) => {
         const p = j.parts[i]!;
-        expect([t.key, t.kg, t.note]).toEqual([`first-${p.part}`, p.kg, p.note]);
+        expect([t.key, t.kg, t.note, t.atHome]).toEqual([`first-${p.part}`, p.kg, p.note, p.atHome]);
+        expect(t.atHome, t.key).toMatch(/\S/);
         expect(t.spices).toEqual(j.spices);
         expect(t.productNotes).toEqual(j.productNotes);
         expect(linesOf(t.sections)).toEqual(linesOf(p.sections as never));
@@ -229,15 +230,56 @@ describe('the shops of a week', () => {
         expect([s.when, s.for, s.weight, s.note]).toEqual([j.when, j.for, j.weight, j.note]);
         expect(linesOf(s.sections)).toEqual(linesOf(j.sections as never));
       });
-      expect(shops[0]!.note).toContain('count everything in your fridge');
+      expect(shops[0]!.note).toMatch(/^Do this at home first: count everything in your fridge/);
       expect(shops[1]!.note).toBeUndefined();
     }
+  });
+
+  it('shop 2 of the first food week names the spices the first shop did not have, all of them for that Wednesday\'s pots', () => {
+    for (const [n, monday, spices] of [[2, '2026-12-28', ['currypulver', 'oregano']], [3, '2027-01-04', ['chilipulver', 'spiskummin']]] as const) {
+      const letter = n % 2 ? 'A' : 'B';
+      const [first, , shop2] = weekShops(n, 0, monday);
+      expect(shop2!.spices, letter).toEqual(spices);
+      const wednesday = plan.weeks[letter].pots.filter((p) => p.id.includes('-wed')).flatMap((p) => p.spices);
+      for (const s of spices) expect(wednesday, s).toContain(s);
+      // Together with the first shop, nothing of the week is missing, and no note about them is lost.
+      expect([...first!.spices!, ...shop2!.spices!].sort()).toEqual([...plan.shopping.weeks[letter].spices].sort());
+      expect([...first!.productNotes!, ...shop2!.productNotes!], letter).toEqual(plan.shopping.weeks[letter].productNotes);
+    }
+    for (const s of [...weekShops(3, 0, '2026-12-28'), ...weekShops(1, 0, PLAN_START)]) expect(s.spices, s.key).toBeUndefined();
   });
 
   it('marks what is bought before the week starts (shop 1, the two trips) apart from shop 2 on Wednesday', () => {
     expect(weekShops(2, 0, '2026-12-28').map((s) => s.beforeWeek)).toEqual([true, true, false]);
     expect(weekShops(3, 0, '2026-12-28').map((s) => s.beforeWeek)).toEqual([true, false]);
     expect(weekShops(27, 0, '2026-12-28').map((s) => s.beforeWeek)).toEqual([true, false]);
+  });
+});
+
+describe('the shop days: shop 2 on Wednesday, the next week\'s shop 1 on Saturday', () => {
+  it.each([
+    ['2026-12-26', 'B-1'], // Saturday of week 1
+    ['2026-12-30', 'B-2'],
+    ['2027-01-02', 'A-1'],
+    ['2027-01-06', 'A-2'],
+    ['2027-06-19', 'last-1'],
+    ['2027-06-23', 'last-2'],
+    ['2026-12-27', null],
+    ['2026-12-28', null],
+    ['2027-01-01', null],
+    ['2027-06-25', null],
+    ['2027-06-26', null], // the plan is over
+    ['2020-01-01', null],
+  ])('%s: %s', (date, key) => {
+    expect(shopOn(date)).toBe(key);
+  });
+
+  it('agrees with the days of the lists, every week of the plan', () => {
+    for (let n = 2; n <= 27; n++) {
+      const [shop1, shop2] = weekShops(n, 0, PLAN_START);
+      expect(shopOn(shop1!.days[0]!), `shop 1 of week ${n}`).toBe(shop1!.key);
+      expect(shopOn(shop2!.days[0]!), `shop 2 of week ${n}`).toBe(shop2!.key);
+    }
   });
 });
 

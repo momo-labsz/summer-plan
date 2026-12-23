@@ -76,6 +76,13 @@ export async function getShopTicks(weekStart: string, shop: string): Promise<Rec
   return { ...((await (await db()).get('shopTicks', tickKey(weekStart, shop)))?.grams ?? {}) };
 }
 
+/** The first food Mondays whose first shop has a ticked line: there the shopping happened. */
+export async function boughtFirstShops(): Promise<string[]> {
+  const rows = await (await db()).getAll('shopTicks');
+  const bought = rows.filter((r) => /\|first-[12]$/.test(r.key) && Object.keys(r.grams).length > 0);
+  return [...new Set(bought.map((r) => r.key.slice(0, 10)))];
+}
+
 /** Ticks or unticks a line of a shop; `grams` is the amount the line shows now. */
 export async function setShopTick(weekStart: string, shop: string, ingredientId: string, ticked: boolean, grams = 0): Promise<void> {
   const d = await db();

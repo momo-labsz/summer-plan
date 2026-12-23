@@ -1,5 +1,5 @@
 import { addDays, isDate, weekdayIndex } from './dates';
-import { PLAN_START, PLAN_WEEKS, weekStartOf } from './plan';
+import { PLAN, PLAN_START, PLAN_WEEKS, weekStartOf } from './plan';
 
 /**
  * When somebody starts with the plan's food. The weeks follow the calendar, so the food starts on the
@@ -32,14 +32,6 @@ const mondayOf = (today: string) => {
 /** The most answers on one screen. */
 const MOST = 6;
 
-/** The Mondays the food can have started on, newest first; `earlier` when there are more than fit. */
-export function possibleMondays(today: string): { mondays: string[]; earlier: boolean } {
-  const newest = mondayOf(today) > LAST_START ? LAST_START : mondayOf(today);
-  const all: string[] = [];
-  for (let m = newest; m >= PLAN_START; m = addDays(m, -7)) all.push(m);
-  return { mondays: all.slice(0, MOST), earlier: all.length > MOST };
-}
-
 export type StartWeekend = {
   saturday: string;
   sunday: string;
@@ -49,15 +41,44 @@ export type StartWeekend = {
   now: boolean;
 };
 
+/** The weekend before a Monday. */
+const weekendBefore = (monday: string, today: string): StartWeekend => {
+  const [saturday, sunday] = [addDays(monday, -2), addDays(monday, -1)];
+  return { saturday, sunday, monday, now: today === saturday || today === sunday };
+};
+
 /**
  * The next weekends to start on. The current one counts until Sunday evening: both trips fit in one
  * day. There is none after 12 and 13 June.
  */
 export function startWeekends(today: string): StartWeekend[] {
-  const first = addDays(mondayOf(today), 5);
-  return Array.from({ length: MOST }, (_, i) => addDays(first, 7 * i))
-    .map((saturday) => ({ saturday, sunday: addDays(saturday, 1), monday: addDays(saturday, 2), now: today >= saturday && today <= addDays(saturday, 1) }))
-    .filter((w) => w.monday <= LAST_START);
+  const first = addDays(mondayOf(today), 7);
+  return Array.from({ length: MOST }, (_, i) => weekendBefore(addDays(first, 7 * i), today)).filter((w) => w.monday <= LAST_START);
+}
+
+/**
+ * The weekends the first shop can have been on, newest first; the current one from its Saturday on.
+ * `earlier`: there are more than fit.
+ */
+export function startedWeekends(today: string): { weekends: StartWeekend[]; earlier: boolean } {
+  const next = mondayOf(addDays(today, 2));
+  const all: StartWeekend[] = [];
+  for (let m = next > LAST_START ? LAST_START : next; m >= PLAN_START; m = addDays(m, -7)) all.push(weekendBefore(m, today));
+  return { weekends: all.slice(0, MOST), earlier: all.length > MOST };
+}
+
+/** The first Sunday, Monday and Wednesday with the plan's food, counted from its first Monday. */
+const FIRST_DAYS = { sun: { day: 'Sunday', offset: -1 }, mon: { day: 'Monday', offset: 0 }, wed: { day: 'Wednesday', offset: 2 } } as const;
+
+/** `date` is null as long as no weekend is chosen. */
+export type ThingsToGet = { day: string; date: string | null; things: string };
+
+/** What to have at home before the first days with the plan's food; a line goes when its day is over. */
+export function thingsToGet(foodStart: FoodStart, today: string): ThingsToGet[] {
+  const monday = startMonday(foodStart);
+  return PLAN.foodStart.getBefore
+    .map(({ day, things }) => ({ day: FIRST_DAYS[day].day, date: monday && addDays(monday, FIRST_DAYS[day].offset), things }))
+    .filter((t) => t.date === null || t.date >= today);
 }
 
 /** What a day is for somebody whose food starts on that Monday. */

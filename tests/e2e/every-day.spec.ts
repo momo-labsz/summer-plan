@@ -32,11 +32,25 @@ function shopsOn(date: string, start: string): string[] {
   return [`${name}-2`, `${name}-1`];
 }
 
-/** The gym word of a day: nothing before 28 December, no routine on midsommarafton. */
-function gymOn(date: string): string | null {
-  if (date < '2026-12-28') return null;
-  const routine = date === LAST_DAY ? null : ROUTINES[weekday(date)]!;
-  return routine ? `Gym: ${routine}` : 'rest';
+/** The gym routine of a day: nothing before 28 December, no routine on midsommarafton. */
+function gymOn(date: string): string[] {
+  const routine = date < '2026-12-28' || date === LAST_DAY ? null : ROUTINES[weekday(date)]!;
+  return routine ? [`Gym: ${routine}`] : [];
+}
+
+const REST = (date: string) => (date < '2026-12-28' ? [] : ['Rest day']);
+
+/** "Sunday 3 January" */
+function long(date: string): string {
+  const [, month, day] = date.split('-').map(Number);
+  const months = ['', 'January', 'February', 'March', 'April', 'May', 'June', '', '', '', '', '', 'December'];
+  return `${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][weekday(date)]} ${day} ${months[month!]}`;
+}
+
+/** What to have ready before the next of the first days with the plan's food, while that day is not over. */
+function getOn(date: string, monday: string): string[] {
+  const days = { sun: plus(monday, -1), mon: monday, wed: plus(monday, 2) } as const;
+  return plan.foodStart.getBefore.filter((g) => days[g.day as keyof typeof days] >= date).map((g) => `Before ${long(days[g.day as keyof typeof days])}, get ${g.things}.`).slice(0, 1);
 }
 
 /** The pots of an evening with the plan's food: Wednesday cooks for its own week, Sunday for the next one. */
@@ -52,33 +66,68 @@ function boxOf(m: { pot?: string; box?: number; isLeftover: boolean }, date: str
   const [l, id] = m.pot.split('-') as ['A' | 'B', string];
   const boxes = plan.weeks[l].pots.find((p) => p.id === m.pot)!.boxes;
   const day = id.startsWith('sun') ? (l === letter(weekNumber(date)) ? 'Sunday' : "next week's Sunday") : 'Wednesday';
-  return `${m.isLeftover ? '' : 'Cooked tonight: '}Box ${m.box} of ${boxes}, ${day} pot ${id.slice(-1)}`;
+  return `${m.isLeftover ? '' : 'Cook it tonight. '}Box ${m.box} of ${boxes}, ${day} pot ${id.slice(-1)}`;
 }
 
-/** What today's own block must hold on This week. */
+/** What today's own block must hold on This week, and the sentence about the start next to it. */
 function dayOn(date: string, start: string | null) {
   if (start === null) return { question: plan.foodStart.question };
   const gym = gymOn(date);
   const monday = start === 'later' ? '9999-12-31' : start;
   if (date >= monday) {
-    const json = date >= '2027-06-21' ? plan.lastDays.days[weekday(date)]! : plan.weeks[letter(weekNumber(date))].days[weekday(date)]!;
+    const n = weekNumber(date);
+    const json = date >= '2027-06-21' ? plan.lastDays.days[weekday(date)]! : plan.weeks[letter(n)].days[weekday(date)]!;
+    const pots = potsOn(date);
+    // Shop 2 on Wednesday, shop 1 on Saturday, and on Sunday for who did not go; the last days have their own.
+    const shop2 = n === 27 ? 'Last shop 2' : 'Shop 2';
+    const shop1 = n === 26 ? 'Last shop 1' : 'Shop 1';
+    const labels = [
+      ...(weekday(date) === 2 ? [shop2] : weekday(date) === 5 ? [shop1] : []),
+      ...gym,
+      ...(pots.length > 0 ? ['Cook evening'] : []),
+      ...(date === LAST_DAY ? ['Midsommarafton'] : []),
+    ];
     return {
-      gym: gym === 'rest' ? null : gym,
+      lead: null,
+      labels: labels.length > 0 ? labels : REST(date),
+      shopDay:
+        weekday(date) === 2
+          ? 'Before work, take a photo of your fridge and cupboard: in the store you see what is missing.'
+          : weekday(date) === 6
+            ? `${shop1}, if you did not go yesterday. Shop before you cook.`
+            : null,
+      get: mondayOf(date) === start && start > '2026-12-21' ? getOn(date, start) : [],
+      firstWeek: mondayOf(date) === start,
+      // First, until a line of its trips is ticked (nothing is, here); for 21 December the shop is long done.
+      notStarted: mondayOf(date) !== start ? null : start > '2026-12-21' ? 'first' : 'last',
       meals: json.meals.map((m) => `meal-${m.slot}`),
       boxes: json.meals.map((m) => boxOf(m, date)).filter((b) => b !== null),
-      pots: potsOn(date),
-      thaw: json.thaw.join('; '),
+      pots,
+      thaw: json.thaw.length > 0 ? `Today, move to the fridge: ${json.thaw.join('; ')}. In a bowl on the lowest shelf, to thaw for tomorrow's cooking.` : '',
       trip: null,
     };
   }
-  const nothing = { meals: [], boxes: [], pots: [], thaw: '', trip: null };
-  if (date === plus(monday, -2)) return { ...nothing, gym, trip: 'trip-1' };
+  const lead =
+    start !== 'later'
+      ? `Your food starts on ${long(monday)}. Eat normal meals until dinner on ${long(plus(monday, -1))}.`
+      : date < '2027-06-14'
+        ? 'You have not chosen a start weekend yet. Until you start, eat normal meals.'
+        : 'There is no start weekend left: the plan ends on Friday 25 June. Eat normal meals and follow the gym days.';
+  const nothing = { lead, shopDay: null, get: [], firstWeek: false, notStarted: null, meals: [], boxes: [], pots: [], thaw: '', trip: null };
+  if (date === plus(monday, -2)) return { ...nothing, labels: ['Shop: trip 1', ...gym], trip: 'trip-1' };
   if (date === plus(monday, -1)) {
     const boxes = plan.weeks[letter(weekNumber(monday))].pots[0]!.boxes;
-    return { gym: null, meals: ['meal-dinner', 'meal-evening', 'meal-breakfast'], boxes: [`Cooked tonight: Box 1 of ${boxes}, Sunday pot 1`], pots: potsOn(date), thaw: '', trip: 'trip-2' };
+    return {
+      ...nothing,
+      labels: ['Shop: trip 2', 'Cook evening'],
+      meals: ['meal-dinner', 'meal-evening', 'meal-breakfast'],
+      boxes: [`Cook it tonight. Box 1 of ${boxes}, Sunday pot 1`],
+      pots: potsOn(date),
+      trip: 'trip-2',
+    };
   }
-  // Only the gym; 26 and 27 December have nothing to say and are left out.
-  return gym === null ? { none: true } : { ...nothing, gym: gym === 'rest' ? 'Rest day' : gym };
+  // Only the gym; 26 and 27 December have no day to show.
+  return { ...nothing, labels: gym.length > 0 ? gym : REST(date) };
 }
 
 /** The 13 checks: every second Sunday from 3 January, each with the two weeks before its evening. */
@@ -153,22 +202,31 @@ for (const [name, start] of STARTS) {
         await until('the new day', () => main.dataset.today === date);
 
         await open('This week');
+        // The first food week reads its ticks before it shows its days.
+        const itsDays = () => until('the days', () => main.querySelector('.day, .question, [data-testid=food-lead]') !== null);
+        await itsDays();
         check('This week');
         const weekSwitch = await otherWeek('This week');
+        await itsDays();
         const question = main.querySelector('.question h2')?.textContent;
         const block = main.querySelector('.day.is-today');
+        const notStarted = [...main.querySelectorAll('button')].find((b) => b.textContent === 'I did not start yet');
+        const all = (selector: string) => [...(block?.querySelectorAll(selector) ?? [])];
         const week = question
           ? { question }
-          : block
-            ? {
-                gym: [...block.querySelectorAll('.badge')].map(text).find((t) => /^Gym: |^Rest day$/.test(t)) ?? null,
-                meals: ids(block, 'article[data-testid^=meal-]'),
-                boxes: [...block.querySelectorAll('[data-testid=box-label]')].map(text),
-                pots: ids(block, '[data-testid^=cook-]'),
-                thaw: text(block.querySelector('[data-testid=thaw]')).replace(/^.* cooking: (.*)\.$/, '$1'),
-                trip: ids(block, '[data-testid^=trip-]')[0] ?? null,
-              }
-            : { none: true };
+          : {
+              lead: text(main.querySelector('[data-testid=food-lead]')) || null,
+              labels: all('.badge').map(text),
+              shopDay: text(all('[data-testid=shop-day]')[0]) || null,
+              get: all('[data-testid=things-to-get]').map(text),
+              firstWeek: main.textContent!.includes("This is your first week with the plan's food."),
+              notStarted: !notStarted ? null : notStarted === block?.querySelector('.day-body')?.firstElementChild ? 'first' : notStarted === main.lastElementChild ? 'last' : 'elsewhere',
+              meals: block ? ids(block, 'article[data-testid^=meal-]') : [],
+              boxes: all('[data-testid=box-label]').map(text),
+              pots: block ? ids(block, '[data-testid^=cook-]') : [],
+              thaw: text(all('[data-testid=thaw]')[0]),
+              trip: (block && ids(block, '[data-testid^=trip-]')[0]) ?? null,
+            };
 
         await open('Shopping list');
         const shopIds = () => ids(main, '[data-testid^=shop-first-], [data-testid^=shop-A-], [data-testid^=shop-B-], [data-testid^=shop-last-]');

@@ -15,9 +15,9 @@
     "lastDays: gym as a routine name or null, only Wednesday pot 1 is cooked, no thawing on Tuesday; texts without \"below\"; a fish and shellfish reminder on the celebration dinner.",
     "validFrom: this file is right from Saturday 26 December 2026. Until Friday the 25th the previous version is right (see validFromNote).",
     "New in version 4.1: shopping.firstShop (19 and 20 December) is gone. In its place: shopping.firstShops.A and .B, for an empty kitchen on any start weekend. Take the one of the food week that starts on the Monday after that weekend.",
-    "New in version 4.1: firstShops has the shape of the old firstShop (intro, parts), but each part has day (\"sat\" or \"sun\") in place of date, because the list is for any weekend. New next to parts: spices (buy only what is missing) and productNotes.",
+    "New in version 4.1: firstShops has the shape of the old firstShop (intro, parts), but each part has day (\"sat\" or \"sun\") in place of date, because the list is for any weekend. New next to parts: spices (buy only what is missing) and productNotes. New in each part: atHome, what to do with the food after the shop. Only the Sunday trip has a note: what to know before it.",
     "New in version 4.1: from the first Wednesday on, the normal lists follow, minus what is at home: shop 2 of that week first. Many packs in firstShops are smaller than in the normal lists; shopping.prices.smallPacksDate is the day their prices were read.",
-    "New in version 4.1: foodStart has the texts for somebody who has not started with the food yet. They are right for every weekend.",
+    "New in version 4.1: foodStart has the texts for somebody who has not started with the food yet. They are right for every weekend. getBefore: the things to get before the first Sunday (sun), Monday (mon) and Wednesday (wed) with plan food.",
     "New in version 4.1: checks.rule.countsFromFoodWeek (2): a check counts only if its firstWeek is at least the second week of plan food. Every check before that is information only. informationOnlyChecks, firstPossible and days are for food from 21 or 28 December, see checks.daysAreFor.",
     "New in version 4.1: new lines in checks.text and checks.short for a later start.",
     "New in version 4.1: the note of shop 1 also says not to count the chicken that is thawing for Sunday."
@@ -2060,6 +2060,7 @@
     "text": [
       "Check 1 (Sunday 3 Jan) is information only. It shows your weekly loss, and nothing changes. It does not count for \"two in a row\".",
       "Started the food later? Then more checks are information only. A check counts only if the earlier of its two weeks is at least your second week of plan food.",
+      "In short: a check in your first 2 weeks of plan food is information only.",
       "Why: in the first days of eating less, the body also loses water. So the loss in the first week is not only fat.",
       "Plan food from 21 or 28 December: only check 1. From 4 or 11 January: checks 1 and 2. From 18 or 25 January: checks 1 to 3. From 1 or 8 February: checks 1 to 4.",
       "Weekly loss 0,3 to 1,2 kg: keep everything the same.",
@@ -2560,7 +2561,7 @@
         "when": "Saturday 19 Jun 2027, or Sunday before you cook.",
         "for": "the 2 Sunday pots (their frozen chicken is from shop 2 on Wed 16 Jun), and the quick meals from Monday to Wednesday's snack. Food that keeps: only until Friday 25 June.",
         "weight": "about 9,5 kg. Food only, without packaging.",
-        "note": "\"Need\" also has the food you still eat this weekend, so count everything in your fridge, but not the chicken that is thawing for Sunday.",
+        "note": "Do this at home first: count everything in your fridge, also the food for this weekend, and buy that much less. Don't count the chicken that is thawing: it is for Sunday.",
         "kg": 9.36,
         "sections": [
           {
@@ -3364,18 +3365,23 @@
       "started": "Yes",
       "notStarted": "Not yet"
     },
-    "notStarted": [
-      "Eat normal meals until you start.",
-      "Before the first Sunday, get a kitchen scale, a fridge thermometer, boxes with lids, 2 jars for the oats, pots, a big pan, baking trays, a big knife and 2 cutting boards.",
-      "Before the first Monday, get a bathroom scale and a tape measure.",
-      "Before the first Wednesday, get a food thermometer (for the mince).",
-      "Start on a weekend when you can shop and cook, with the first shop for an empty kitchen.",
-      "The gym does not wait for the food: follow the gym days of the plan.",
-      "The weeks follow the calendar: your first food week starts on the Monday after your weekend."
+    "getBefore": [
+      {
+        "day": "sun",
+        "things": "a kitchen scale, a fridge thermometer, boxes with lids, 2 jars for the oats, pots, a big pan, baking trays, a big knife and 2 cutting boards"
+      },
+      {
+        "day": "mon",
+        "things": "a bathroom scale and a tape measure"
+      },
+      {
+        "day": "wed",
+        "things": "a food thermometer (for the mince)"
+      }
     ],
     "chooseWeekend": "Which weekend do you start?",
-    "midWeek": "In the middle of a week? Eat normal meals until the weekend.",
-    "checks": "A check counts only if the earlier of its two weeks is at least your second week of plan food. Every check before that is information only: in the first days of eating less, the body also loses water. So the loss in the first week is not only fat.",
+    "weekendHelp": "Pick a weekend when you can shop on both days and cook on Sunday evening. Eat normal meals until then.",
+    "checks": "A check before your food starts, or in its first 2 weeks, only shows your weight: nothing changes. In the first days you also lose water, not only fat.",
     "heavyShop": "After a later start, a normal list can weigh more than its \"at most\", because several packs run out in the same week. Then take small packs of potatoes, onions and eggs that day: no shop is over about 13 kg then."
   },
   "swaps": {
@@ -3917,7 +3923,7 @@
       "A": {
         "intro": [
           "This fills an empty kitchen before Week A: all the food from Sunday's dinner to Wednesday's snack, about 17 kg in two trips.",
-          "Each trip is about 8,5 kg. Take a trolley or a big backpack. The other way is pick-up in the store (from 59 kr): look at the free times first, and you still carry it home.",
+          "Each trip is about 8,5 kg. Take a trolley or a big backpack. The other way is pick-up in the store (from 59 kr). Look first which times are open. You still carry it home.",
           "Only Sunday free? Do both trips that day, and buy the chicken for Sunday fresh, not frozen: 600 g kycklingfilé and 700 g kycklinglårfilé. Or thaw the frozen chicken in cold water, in a closed bag.",
           "The packs are small ones, to keep the trips light.",
           "From the first Wednesday on, use the normal lists, minus what you have at home. Shop 2 for Week A comes first."
@@ -3928,7 +3934,7 @@
             "day": "sat",
             "title": "First shop, trip 1: Saturday",
             "kg": 8.45,
-            "note": "The frozen chicken for Sunday goes straight into the fridge, in a bowl on the lowest shelf: it needs about a day to thaw. The list says how much. Frozen vegetables go into the freezer.",
+            "atHome": "Put the frozen chicken for Sunday straight into the fridge, in a bowl on the lowest shelf: it needs about a day to thaw. The list says how much. Frozen vegetables go into the freezer.",
             "sections": [
               {
                 "section": "Fruit and vegetables",
@@ -4213,7 +4219,8 @@
             "day": "sun",
             "title": "First shop, trip 2: Sunday, before you cook",
             "kg": 8.63,
-            "note": "Don't count the chicken that is thawing: it is for tonight's pots. The frozen chicken from this trip goes into the freezer until Tuesday evening. Then cook the 2 Sunday pots.",
+            "note": "The chicken that is thawing in your fridge is for Sunday evening. Buy the chicken on this list too: it is for Wednesday.",
+            "atHome": "Put the frozen chicken from this trip straight into the freezer. Then cook the 2 Sunday pots.",
             "sections": [
               {
                 "section": "Fruit and vegetables",
@@ -4557,7 +4564,7 @@
       "B": {
         "intro": [
           "This fills an empty kitchen before Week B: all the food from Sunday's dinner to Wednesday's snack, about 17 kg in two trips.",
-          "Each trip is about 8,5 kg. Take a trolley or a big backpack. The other way is pick-up in the store (from 59 kr): look at the free times first, and you still carry it home.",
+          "Each trip is about 8,5 kg. Take a trolley or a big backpack. The other way is pick-up in the store (from 59 kr). Look first which times are open. You still carry it home.",
           "Only Sunday free? Do both trips that day, and buy the chicken for Sunday fresh, not frozen: 700 g kycklinglårfilé. Or thaw the frozen chicken in cold water, in a closed bag.",
           "The packs are small ones, to keep the trips light.",
           "From the first Wednesday on, use the normal lists, minus what you have at home. Shop 2 for Week B comes first."
@@ -4568,7 +4575,7 @@
             "day": "sat",
             "title": "First shop, trip 1: Saturday",
             "kg": 8.49,
-            "note": "The frozen chicken for Sunday goes straight into the fridge, in a bowl on the lowest shelf: it needs about a day to thaw. The list says how much. Frozen vegetables go into the freezer.",
+            "atHome": "Put the frozen chicken for Sunday straight into the fridge, in a bowl on the lowest shelf: it needs about a day to thaw. The list says how much. Frozen vegetables go into the freezer.",
             "sections": [
               {
                 "section": "Fruit and vegetables",
@@ -4857,7 +4864,8 @@
             "day": "sun",
             "title": "First shop, trip 2: Sunday, before you cook",
             "kg": 8.44,
-            "note": "Don't count the chicken that is thawing: it is for tonight's pots. The frozen chicken from this trip goes into the freezer until Tuesday evening. Then cook the 2 Sunday pots.",
+            "note": "The chicken that is thawing in your fridge is for Sunday evening. Buy the chicken on this list too: it is for Wednesday.",
+            "atHome": "Put the frozen chicken from this trip straight into the freezer. Then cook the 2 Sunday pots.",
             "sections": [
               {
                 "section": "Fruit and vegetables",
@@ -5249,7 +5257,7 @@
             "when": "the Saturday before Week A, or Sunday before you cook.",
             "for": "the 2 Sunday pots (their frozen chicken is from Wednesday's shop 2), the quick meals from Monday to Wednesday's snack, and the frozen chicken for Wednesday pot 2.",
             "weight": "usually about 9 kg, at most about 11,5 kg. Food only, without packaging.",
-            "note": "\"Need\" also has the food you still eat this weekend, so count everything in your fridge, but not the chicken that is thawing for Sunday.",
+            "note": "Do this at home first: count everything in your fridge, also the food for this weekend, and buy that much less. Don't count the chicken that is thawing: it is for Sunday.",
             "usualKg": 9.13,
             "maxKg": 11.25,
             "sections": [
@@ -6215,7 +6223,7 @@
             "when": "the Saturday before Week B, or Sunday before you cook.",
             "for": "the 2 Sunday pots (their frozen chicken is from Wednesday's shop 2), the quick meals from Monday to Wednesday's snack, and the frozen chicken for Wednesday pot 1.",
             "weight": "usually about 9 kg, at most about 11 kg. Food only, without packaging.",
-            "note": "\"Need\" also has the food you still eat this weekend, so count everything in your fridge, but not the chicken that is thawing for Sunday.",
+            "note": "Do this at home first: count everything in your fridge, also the food for this weekend, and buy that much less. Don't count the chicken that is thawing: it is for Sunday.",
             "usualKg": 8.92,
             "maxKg": 11,
             "sections": [

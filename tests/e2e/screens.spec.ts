@@ -9,12 +9,11 @@ test('a day shows exactly the plan: quick meals with grams, boxes, both pots of 
   await openAt(page, '2027-01-06T08:00:00+01:00'); // Wednesday, week 3 (A)
   const day = today(page);
   await expect(day.getByRole('heading', { level: 2 })).toHaveText(has('Today, Wednesday 6 January'));
-  await expect(day.getByText('Cook evening')).toBeVisible();
-  await expect(day.getByText('Rest day')).toHaveCount(0);
+  expect(await shown(day.locator('.badge'))).toEqual(['Shop 2', 'Cook evening']);
   await expect(day.getByTestId('meal-breakfast').getByTestId('meal-name')).toHaveText('Overnight oats with banana');
   await expect(day.getByTestId('meal-breakfast')).toContainText('70 g');
   await expect(day.getByTestId('meal-lunch').getByTestId('box-label')).toHaveText('Box 3 of 3, Sunday pot 2');
-  await expect(day.getByTestId('meal-dinner').getByTestId('box-label')).toHaveText('Cooked tonight: Box 1 of 4, Wednesday pot 1');
+  await expect(day.getByTestId('meal-dinner').getByTestId('box-label')).toHaveText('Cook it tonight. Box 1 of 4, Wednesday pot 1');
   expect(await ids(day.locator('[data-testid^="cook-"]'))).toEqual(['cook-A-wed1', 'cook-A-wed2']);
   for (const id of ['A-wed1', 'A-wed2']) {
     const cook = day.getByTestId(`cook-${id}`);
@@ -27,19 +26,59 @@ test('a day shows exactly the plan: quick meals with grams, boxes, both pots of 
 test('the gym routine of the day, today and in the folded rows', async ({ page }) => {
   await openAt(page, '2026-12-28T08:00:00+01:00');
   await expect(today(page).getByText('Gym: Upper')).toBeVisible();
-  expect(await shown(page.locator('.day-toggle-sub'))).toEqual(['Gym: Lower', 'Cook evening', 'Gym: Push', 'Gym: Pull', 'Gym: Legs', 'Cook evening']);
+  expect(await shown(page.locator('.day-toggle-sub'))).toEqual(['Gym: Lower', 'Shop 2, Cook evening', 'Gym: Push', 'Gym: Pull', 'Shop 1, Gym: Legs', 'Cook evening']);
+});
+
+test('shop days: Wednesday says what to do before work, Sunday says shop 1 too, for who did not go on Saturday', async ({ page }) => {
+  const shopDay = (day = today(page)) => day.getByTestId('shop-day');
+  const badges = async () => shown(today(page).locator('.badge'));
+  await openAt(page, '2027-01-20T07:00:00+01:00'); // Wednesday
+  expect(await badges()).toEqual(['Shop 2', 'Cook evening']);
+  await expect(shopDay()).toHaveText('Before work, take a photo of your fridge and cupboard: in the store you see what is missing.');
+  // Before the first meal: it is done before work.
+  expect((await shopDay().boundingBox())!.y).toBeLessThan((await today(page).getByTestId('meal-breakfast').boundingBox())!.y);
+  await laterAt(page, '2027-01-23T07:00:00+01:00'); // Saturday
+  expect(await badges()).toEqual(['Shop 1', 'Gym: Legs']);
+  await expect(shopDay()).toHaveCount(0);
+  // The Sunday, opened on Saturday.
+  await page.getByRole('button', { name: has('Sunday 24 January') }).click();
+  await expect(shopDay(page.getByTestId('day').nth(1))).toHaveText('Shop 1, if you did not go on Saturday. Shop before you cook.');
+  await laterAt(page, '2027-01-24T07:00:00+01:00'); // Sunday
+  expect(await badges()).toEqual(['Cook evening']);
+  await expect(shopDay()).toHaveText('Shop 1, if you did not go yesterday. Shop before you cook.');
+  await laterAt(page, '2027-01-25T07:00:00+01:00'); // Monday: no shop
+  await expect(today(page).getByTestId('meal-breakfast')).toBeVisible();
+  await expect(shopDay(page.getByTestId('day').first())).toHaveCount(0);
+  // The last days have their own shops, by their own names.
+  await laterAt(page, '2027-06-20T07:00:00+02:00');
+  await expect(shopDay()).toHaveText('Last shop 1, if you did not go yesterday. Shop before you cook.');
+  await laterAt(page, '2027-06-23T07:00:00+02:00');
+  expect(await badges()).toEqual(['Last shop 2', 'Cook evening']);
+});
+
+test('a day that is not today names its days: no "today", "tonight", "tomorrow" or "yesterday"', async ({ page }) => {
+  await openAt(page, '2026-12-28T08:00:00+01:00'); // Monday, week 2 (B)
+  for (const row of await page.locator('.day-toggle').all()) await row.click();
+  const day = (i: number) => page.getByTestId('day').nth(i);
+  expect(await shown(day(1).getByTestId('thaw'))).toEqual([`On Tuesday, move to the fridge: ${plan.weeks.B.days[1]!.thaw[0]}. In a bowl on the lowest shelf, to thaw for Wednesday's cooking.`]);
+  await expect(day(2).getByTestId('meal-dinner').getByTestId('box-label')).toHaveText('Cook it that evening. Box 1 of 4, Wednesday pot 1');
+  await expect(day(2).getByTestId('cook-B-wed1')).toContainText(/^Cook on Wednesday evening: Wednesday pot 1/);
+  await expect(day(2).getByTestId('cook-B-wed1')).toContainText('4 boxes: your dinner that evening, Thursday lunch, Thursday dinner and Friday lunch.');
+  await expect(day(6).getByTestId('cook-A-sun1')).toContainText(/^Cook on Sunday evening: next week's Sunday pot 1/);
+  await expect(page.getByText(/\b(tonight|tomorrow|yesterday)\b/i)).toHaveCount(0);
+  await expect(page.getByText(/\btoday\b/i)).toHaveCount(1); // "Today, Monday 28 December"
 });
 
 test('thawing on Tuesday and Saturday, in a bowl on the lowest shelf; Sunday cooks for next week', async ({ page }) => {
   await openAt(page, '2026-12-29T08:00:00+01:00'); // Tuesday, week 2 (B)
-  expect(await shown(today(page).getByTestId('thaw'))).toEqual([`Today, move to the fridge, in a bowl on the lowest shelf, to thaw for tomorrow's cooking: ${plan.weeks.B.days[1]!.thaw[0]}.`]);
+  expect(await shown(today(page).getByTestId('thaw'))).toEqual([`Today, move to the fridge: ${plan.weeks.B.days[1]!.thaw[0]}. In a bowl on the lowest shelf, to thaw for tomorrow's cooking.`]);
   await laterAt(page, '2027-01-02T08:00:00+01:00'); // Saturday
   expect((await shown(today(page).getByTestId('thaw')))[0]).toContain(plan.weeks.B.days[5]!.thaw.join('; '));
   await laterAt(page, '2026-12-31T08:00:00+01:00'); // Thursday: nothing to thaw any more
   await expect(today(page).getByTestId('meal-breakfast')).toBeVisible();
   await expect(today(page).getByTestId('thaw')).toHaveCount(0);
   await laterAt(page, '2027-01-03T10:00:00+01:00'); // Sunday
-  await expect(today(page).getByTestId('meal-dinner').getByTestId('box-label')).toHaveText("Cooked tonight: Box 1 of 3, next week's Sunday pot 1");
+  await expect(today(page).getByTestId('meal-dinner').getByTestId('box-label')).toHaveText("Cook it tonight. Box 1 of 3, next week's Sunday pot 1");
   await expect(today(page).getByTestId('cook-A-sun1')).toContainText("Cook tonight: next week's Sunday pot 1");
   await expect(today(page).getByTestId('cook-A-sun2')).toBeVisible();
 });

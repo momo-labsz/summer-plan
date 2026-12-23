@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import planJson from '../data/rotation-weeks.json';
 import { addDays, daysBetween } from '../domain/dates';
-import { startMonday, type FoodStart } from '../domain/foodStart';
+import { startMonday, startWeekends, type FoodStart } from '../domain/foodStart';
 import { changeTiming, LAST_WEEK, PLAN, PLAN_START, planWeekOf, weekStartOf } from '../domain/plan';
 import { evaluateChecks, firstCountingCheck, isInformationOnly, levelOn, parseKg, PLAN_RULE, weekAverage, type AppliedChange, type CheckDay, type CheckResult, type ChangeKind, type WeightEntry } from '../domain/progress';
 import { stepsForLevel, type StepLevel, type SwapStep } from '../domain/steps';
@@ -41,7 +41,7 @@ function FirstCounting({ today, foodStart }: { today: string; foodStart: FoodSta
     : foodStart === null
       ? "No check counts yet. First say on This week if you cook the plan's food."
       : startMonday(foodStart) === null
-        ? 'No check counts yet: your food has not started.'
+        ? `No check counts${startWeekends(today).length > 0 ? ' yet' : ''}: your food has not started.`
         : `No check counts any more. The last one, ${formatDayLong(last.date)}, still has your first week of plan food in it.`;
   return (
     <div class="check-latest" data-testid="first-counting">
@@ -58,7 +58,9 @@ function outcomeText(r: CheckResult, informationOnly: boolean): string {
     case 'information':
       return `${lost}Information only: nothing changes.`;
     case 'not-enough-data':
-      return `Not enough weigh-ins: each of the two weeks needs at least ${PLAN_RULE.minWeighInsPerWeek}. Nothing changes${PLAN_RULE.notEnoughResetsCount && !informationOnly ? ', and the count of low checks starts again' : ''}.`;
+      return informationOnly
+        ? 'No result: too few weigh-ins. It was information only, so nothing changes.'
+        : `Not enough weigh-ins: each of the two weeks needs at least ${PLAN_RULE.minWeighInsPerWeek}. Nothing changes${PLAN_RULE.notEnoughResetsCount ? ', and the count of low checks starts again' : ''}.`;
     case 'keep':
       return `${lost}Keep everything the same.`;
     case 'low':
@@ -147,8 +149,9 @@ function Checks({ today, changes, foodStart, weights, onChangesSaved }: Props & 
               ))}
             </div>
           )}
+          {/* A new food start or a corrected weight can make the rule say something else now. */}
           {latest.applied && !message && (
-            <p>{onlyInforms(latest.check) ? `The change you applied at this check stays: ${changeName(latest.applied.kind, latest.levelBefore)}.` : 'You applied this change.'}</p>
+            <p>{latest.applied.kind === latest.proposal ? 'You applied this change.' : `The change you applied at this check stays: ${changeName(latest.applied.kind, latest.levelBefore)}.`}</p>
           )}
         </div>
       ) : (

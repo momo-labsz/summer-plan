@@ -1,12 +1,18 @@
-import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { addDays } from '../domain/dates';
-import { LAST_DAYS, LAST_WEEK, PLAN, planDay, quickMeal, targetsFor, VALID_FROM, weekStartOf, type DayView, type MealView, type Targets } from '../domain/plan';
+import { thingsToGet } from '../domain/foodStart';
+import { LAST_DAYS, LAST_WEEK, PLAN, PLAN_START, planDay, quickMeal, targetsFor, VALID_FROM, weekStartOf, type DayView, type MealView, type Targets } from '../domain/plan';
+import { shopOn } from '../domain/shopping';
 import type { StepLevel } from '../domain/steps';
 import type { MealSlot } from '../domain/types';
+import * as db from '../storage/db';
 import { CookCard } from './CookCard';
 import { DayFrame, dayLabels } from './DayFrame';
 import { INGREDIENT_MAP } from './data';
-import { formatGrams, formatKcal, formatWeekRange, readable } from './format';
+import { getText } from './foodText';
+import { formatGrams, formatKcal, formatWeekRange, readable, weekdayName } from './format';
+import { shopName } from './shopText';
 
 const SLOT_NAMES: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -39,8 +45,11 @@ function GramsList({ grams }: { grams: Record<string, number> }) {
   );
 }
 
-/** A quick meal of one day. Its ids carry the date: the same breakfast can be open on two days. */
-export function QuickMealCard({ meal, date }: { meal: MealView; date: string }) {
+/**
+ * A quick meal of one day. Its ids carry the date: the same breakfast can be open on two days.
+ * `title` stands in for the meal's name in the day, when it has to say more.
+ */
+export function QuickMealCard({ meal, date, title }: { meal: MealView; date: string; title?: string }) {
   const [open, setOpen] = useState(false);
   const q = quickMeal(meal.recipeId);
   const name = q?.name ?? meal.recipeId;
@@ -48,7 +57,7 @@ export function QuickMealCard({ meal, date }: { meal: MealView; date: string }) 
   return (
     <article class="meal" data-testid={`meal-${meal.slot}`}>
       <p class="meal-slot">
-        {SLOT_NAMES[meal.slot]}
+        {title ?? SLOT_NAMES[meal.slot]}
         {meal.optional ? ', optional' : ''}
       </p>
       <h3 class="meal-name" data-testid="meal-name">
@@ -80,7 +89,7 @@ export function QuickMealCard({ meal, date }: { meal: MealView; date: string }) 
 }
 
 /** A box of one day: from which pot, and how to get it on the table. */
-export function BoxCard({ meal, weekLetter, date }: { meal: MealView; weekLetter: string; date: string }) {
+export function BoxCard({ meal, weekLetter, date, today }: { meal: MealView; weekLetter: string; date: string; today: string }) {
   const [open, setOpen] = useState(false);
   const info = meal.potInfo!;
   const nextWeeks = !info.id.startsWith(`${weekLetter}-`);
@@ -92,7 +101,7 @@ export function BoxCard({ meal, weekLetter, date }: { meal: MealView; weekLetter
         {info.name}
       </h3>
       <p class="meal-box" data-testid="box-label">
-        {info.cookedTonight ? 'Cooked tonight: ' : ''}
+        {info.cookedTonight ? `Cook it ${date === today ? 'tonight' : 'that evening'}. ` : ''}
         {nextWeeks ? info.label.replace('Sunday pot', "next week's Sunday pot") : info.label}
       </p>
       <p class="meal-numbers">
@@ -158,24 +167,52 @@ function Celebration({ text }: { text: string }) {
   );
 }
 
-function Day({ day, today, targets }: { day: DayView; today: string; targets: Targets }) {
-  const labels = dayLabels(day.date, [...(day.cooking.length > 0 ? ['Cook evening'] : []), ...(day.celebration ? ['Midsommarafton'] : [])]);
+/** What the day has to do with a shop, besides its label: shop 2 on Wednesday, shop 1 on Saturday or Sunday. */
+function ShopDay({ day, isToday }: { day: DayView; isToday: boolean }) {
+  const shop = day.day === 'wed' ? shopOn(day.date) : day.day === 'sun' ? shopOn(addDays(day.date, -1)) : null;
+  if (!shop) return null;
+  return (
+    <p class="meal-note" data-testid="shop-day">
+      {readable(
+        day.day === 'wed'
+          ? 'Before work, take a photo of your fridge and cupboard: in the store you see what is missing.'
+          : `${shopName(shop)}, if you did not go ${isToday ? 'yesterday' : 'on Saturday'}. Shop before you cook.`,
+      )}
+    </p>
+  );
+}
+
+type DayProps = {
+  day: DayView;
+  today: string;
+  targets: Targets;
+  /** What else stands under today's name, before the food. */
+  children?: ComponentChildren;
+};
+
+function Day({ day, today, targets, children }: DayProps) {
+  const isToday = day.date === today;
+  const shop = shopOn(day.date);
+  const labels = dayLabels(day.date, shop && shopName(shop), [...(day.cooking.length > 0 ? ['Cook evening'] : []), ...(day.celebration ? ['Midsommarafton'] : [])]);
   return (
     <DayFrame date={day.date} today={today} labels={labels}>
+      {children}
       {day.thaw.length > 0 && (
         <p class="note" data-testid="thaw">
-          Today, move to the fridge, in a bowl on the lowest shelf, to thaw for tomorrow's cooking: {readable(day.thaw.join('; '))}.
+          {isToday ? 'Today' : `On ${weekdayName(day.date)}`}, move to the fridge: {readable(day.thaw.join('; '))}. In a bowl on the lowest shelf, to thaw for{' '}
+          {isToday ? "tomorrow's" : `${weekdayName(addDays(day.date, 1))}'s`} cooking.
         </p>
       )}
+      <ShopDay day={day} isToday={isToday} />
       {day.meals.map((m) => (
         <>
           {/* Midsommarafton's dinner sits where dinner is in the day: before the evening meal. */}
           {m.slot === 'evening' && day.celebration && <Celebration text={day.celebration} />}
-          {m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} date={day.date} /> : <QuickMealCard meal={m} date={day.date} />}
+          {m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} date={day.date} today={today} /> : <QuickMealCard meal={m} date={day.date} />}
         </>
       ))}
       {day.cooking.map((pot) => (
-        <CookCard pot={pot} forNextWeek={day.day === 'sun'} />
+        <CookCard pot={pot} date={day.date} today={today} forNextWeek={day.day === 'sun'} />
       ))}
       <DayTotal day={day} targets={targets} />
     </DayFrame>
@@ -187,19 +224,33 @@ type Props = {
   today: string;
   level: StepLevel;
   stepKcal: number;
+  /** The first week with the plan's food. */
+  first: boolean;
   /** In the first food week: the planned start did not happen. */
   onNotStarted?: () => void;
 };
 
 /** One plan week with the plan's food, today first; days before today are under "Earlier this week". */
-export function WeekTab({ n, today, level, stepKcal, onNotStarted }: Props) {
+export function WeekTab({ n, today, level, stepKcal, first, onNotStarted }: Props) {
   const weekStart = weekStartOf(n);
+  // "I did not start yet" stands first in the first food week, until a line of its two trips is ticked:
+  // then the shopping happened, and the button waits at the end. So it did for food from 21 December,
+  // bought with an older list. The days wait for this answer (null): nothing moves under a thumb.
+  const [bought, setBought] = useState<boolean | null>(onNotStarted && weekStart > PLAN_START ? null : true);
+  useEffect(() => {
+    if (bought === null) db.boughtFirstShops().then((mondays) => setBought(mondays.includes(weekStart)), () => setBought(false));
+  }, []);
   const length = n === LAST_WEEK ? LAST_DAYS.days.length : 7;
   // The days before validFrom followed an older plan: this file is not right for them.
   const days = Array.from({ length }, (_, i) => planDay(addDays(weekStart, i), level)!).filter((d) => d.date >= VALID_FROM);
   const upcoming = days.filter((d) => d.date >= today);
   const past = days.filter((d) => d.date < today);
   const targets = targetsFor(level, stepKcal);
+  const notStarted = onNotStarted && (
+    <button type="button" class="btn btn-secondary btn-wide" onClick={onNotStarted}>
+      I did not start yet
+    </button>
+  );
   return (
     <>
       <p class="lead">
@@ -209,6 +260,7 @@ export function WeekTab({ n, today, level, stepKcal, onNotStarted }: Props) {
             : `Week ${n} of 26, food week ${days[0]!.weekLetter}`,
         )}
       </p>
+      {first && <p>This is your first week with the plan's food.</p>}
       {n === LAST_WEEK && (
         <details class="shop-about" data-testid="last-days-about">
           <summary>About the last days</summary>
@@ -217,10 +269,22 @@ export function WeekTab({ n, today, level, stepKcal, onNotStarted }: Props) {
           ))}
         </details>
       )}
-      {upcoming.map((d) => (
-        <Day key={d.date} day={d} today={today} targets={targets} />
-      ))}
-      {past.length > 0 && (
+      {bought !== null &&
+        upcoming.map((d) => (
+          <Day key={d.date} day={d} today={today} targets={targets}>
+            {d.date === today && !bought && notStarted}
+            {d.date === today &&
+              first &&
+              thingsToGet(weekStart, today)
+                .slice(0, 1) // the next one: the meals of the day must not wait screens further down
+                .map((t) => (
+                  <p class="note" data-testid="things-to-get">
+                    {readable(getText(t))}
+                  </p>
+                ))}
+          </Day>
+        ))}
+      {bought !== null && past.length > 0 && (
         <section class="past" aria-labelledby="past-title">
           <p class="past-title" id="past-title">
             Earlier this week
@@ -230,11 +294,7 @@ export function WeekTab({ n, today, level, stepKcal, onNotStarted }: Props) {
           ))}
         </section>
       )}
-      {onNotStarted && (
-        <button type="button" class="btn btn-secondary btn-wide" onClick={onNotStarted}>
-          I did not start yet
-        </button>
-      )}
+      {bought && notStarted}
     </>
   );
 }

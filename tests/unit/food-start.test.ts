@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { foodPhase, isFoodStart, LAST_START, LATER, possibleMondays, startMonday, startWeekends } from '../../src/domain/foodStart';
+import plan from '../../src/data/rotation-weeks.json';
+import { foodPhase, isFoodStart, LAST_START, LATER, startedWeekends, startMonday, startWeekends, thingsToGet } from '../../src/domain/foodStart';
 import { addDays, weekdayIndex } from '../../src/domain/dates';
 
 describe('the stored answer: a Monday from 21 December to 14 June, or "later"', () => {
@@ -33,28 +34,43 @@ describe('the stored answer: a Monday from 21 December to 14 June, or "later"', 
   });
 });
 
-describe('"Yes": the Mondays the food can have started on, newest first', () => {
-  it('until 27 December there is only one, 21 December', () => {
-    expect(possibleMondays('2026-12-26')).toEqual({ mondays: ['2026-12-21'], earlier: false });
-    expect(possibleMondays('2026-12-27')).toEqual({ mondays: ['2026-12-21'], earlier: false });
+describe('"Yes": the weekends of the first shop, newest first', () => {
+  const mondays = (today: string) => startedWeekends(today).weekends.map((w) => w.monday);
+
+  it('on Sat 26 and Sun 27 Dec: this weekend, and the one before', () => {
+    for (const today of ['2026-12-26', '2026-12-27']) {
+      expect(startedWeekends(today), today).toEqual({
+        weekends: [
+          { saturday: '2026-12-26', sunday: '2026-12-27', monday: '2026-12-28', now: true },
+          { saturday: '2026-12-19', sunday: '2026-12-20', monday: '2026-12-21', now: false },
+        ],
+        earlier: false,
+      });
+    }
   });
 
-  it('from 28 December the list grows by one a week, up to 6', () => {
-    expect(possibleMondays('2026-12-28')).toEqual({ mondays: ['2026-12-28', '2026-12-21'], earlier: false });
-    expect(possibleMondays('2027-01-06')).toEqual({ mondays: ['2027-01-04', '2026-12-28', '2026-12-21'], earlier: false });
-    expect(possibleMondays('2027-01-31')).toEqual({ mondays: ['2027-01-25', '2027-01-18', '2027-01-11', '2027-01-04', '2026-12-28', '2026-12-21'], earlier: false });
+  it('on a weekday only weekends that are over, one more every week, up to 6', () => {
+    expect(startedWeekends('2026-12-23')).toEqual({ weekends: [{ saturday: '2026-12-19', sunday: '2026-12-20', monday: '2026-12-21', now: false }], earlier: false });
+    expect(mondays('2026-12-28')).toEqual(['2026-12-28', '2026-12-21']);
+    expect(mondays('2027-01-08')).toEqual(['2027-01-04', '2026-12-28', '2026-12-21']);
+    expect(mondays('2027-01-29')).toEqual(['2027-01-25', '2027-01-18', '2027-01-11', '2027-01-04', '2026-12-28', '2026-12-21']);
+    expect(startedWeekends('2027-01-29').earlier).toBe(false);
   });
 
   it('with more than 6, the rest is "Before that"', () => {
-    expect(possibleMondays('2027-02-01')).toEqual({ mondays: ['2027-02-01', '2027-01-25', '2027-01-18', '2027-01-11', '2027-01-04', '2026-12-28'], earlier: true });
+    expect(mondays('2027-01-30')).toEqual(['2027-02-01', '2027-01-25', '2027-01-18', '2027-01-11', '2027-01-04', '2026-12-28']);
+    expect(startedWeekends('2027-01-30').earlier).toBe(true);
+    expect(startedWeekends('2027-02-03')).toMatchObject({ earlier: true });
   });
 
-  it('in the last days it stops at 14 June: no food week starts on 21 June', () => {
-    expect(possibleMondays('2027-06-25').mondays).toEqual(['2027-06-14', '2027-06-07', '2027-05-31', '2027-05-24', '2027-05-17', '2027-05-10']);
+  it('the newest is never after 12 and 13 June', () => {
+    expect(mondays('2027-06-13')[0]).toBe('2027-06-14');
+    expect(mondays('2027-06-19')).toEqual(['2027-06-14', '2027-06-07', '2027-05-31', '2027-05-24', '2027-05-17', '2027-05-10']);
+    expect(mondays('2027-06-25')).toEqual(mondays('2027-06-19'));
   });
 
   it('is never empty, also with a wrong clock', () => {
-    expect(possibleMondays('2020-01-01').mondays).toEqual(['2026-12-21']);
+    expect(mondays('2020-01-01')).toEqual(['2026-12-21']);
   });
 });
 
@@ -93,8 +109,44 @@ describe('"Not yet": the weekends to start on', () => {
         expect([weekdayIndex(w.saturday), weekdayIndex(w.sunday), weekdayIndex(w.monday)]).toEqual([5, 6, 0]);
         expect(w.sunday >= today, today).toBe(true);
       }
-      for (const m of possibleMondays(today).mondays) expect(isFoodStart(m) && m <= today, `${today} ${m}`).toBe(true);
+      for (const w of startedWeekends(today).weekends) {
+        expect(isFoodStart(w.monday), `${today} ${w.monday}`).toBe(true);
+        expect([weekdayIndex(w.saturday), weekdayIndex(w.sunday), weekdayIndex(w.monday)]).toEqual([5, 6, 0]);
+        // Its shopping has begun: today is that Saturday or later.
+        expect(w.saturday <= today, `${today} ${w.saturday}`).toBe(true);
+      }
     }
+  });
+});
+
+describe('what to get before the first Sunday, Monday and Wednesday with the plan\'s food', () => {
+  const G = plan.foodStart.getBefore;
+  const things = (day: string) => G.find((g) => g.day === day)!.things;
+
+  it('has the plan\'s things, each with its date', () => {
+    expect(G.map((g) => g.day)).toEqual(['sun', 'mon', 'wed']);
+    expect(thingsToGet('2027-01-04', '2026-12-30')).toEqual([
+      { day: 'Sunday', date: '2027-01-03', things: things('sun') },
+      { day: 'Monday', date: '2027-01-04', things: things('mon') },
+      { day: 'Wednesday', date: '2027-01-06', things: things('wed') },
+    ]);
+  });
+
+  it('a line goes when its day is over: the last one stays until the first Wednesday', () => {
+    const left = (today: string) => thingsToGet('2027-01-04', today).map((g) => g.day);
+    expect(left('2027-01-03')).toEqual(['Sunday', 'Monday', 'Wednesday']);
+    expect(left('2027-01-04')).toEqual(['Monday', 'Wednesday']);
+    expect(left('2027-01-05')).toEqual(['Wednesday']);
+    expect(left('2027-01-06')).toEqual(['Wednesday']);
+    expect(left('2027-01-07')).toEqual([]);
+  });
+
+  it('without a weekend there is no date, and every line stays', () => {
+    expect(thingsToGet(LATER, '2027-05-01')).toEqual([
+      { day: 'Sunday', date: null, things: things('sun') },
+      { day: 'Monday', date: null, things: things('mon') },
+      { day: 'Wednesday', date: null, things: things('wed') },
+    ]);
   });
 });
 

@@ -43,6 +43,17 @@ describe('ticks, per shop, with the amount that was ticked', () => {
     expect(await db.getShopTicks('2026-12-28', 'B-2')).toEqual({ ris: 280 });
     expect(await db.getShopTicks('2027-01-04', 'A-1')).toEqual({});
   });
+
+  it('knows for which start a line of the first shop is ticked: there the shopping happened', async () => {
+    expect(await db.boughtFirstShops()).toEqual([]);
+    await db.setShopTick('2026-12-28', 'B-2', 'ris', true, 280); // a normal shop says nothing about a start
+    await db.setShopTick('2027-01-04', 'first-2', 'agg', true, 600);
+    await db.setShopTick('2027-01-11', 'first-1', 'lok', true, 450);
+    await db.setShopTick('2027-01-11', 'first-2', 'agg', true, 600);
+    expect(await db.boughtFirstShops()).toEqual(['2027-01-04', '2027-01-11']);
+    await db.setShopTick('2027-01-04', 'first-2', 'agg', false);
+    expect(await db.boughtFirstShops()).toEqual(['2027-01-11']);
+  });
 });
 
 describe('applied changes (eat less / eat more)', () => {

@@ -95,17 +95,22 @@ export function App() {
     setMessage('');
     setFresh((n) => n + 1);
   };
-  const answer = async (foodStart: FoodStart) => {
+  const answer = async (foodStart: FoodStart, beforeWeekend?: string) => {
+    const now = todayIso(new Date());
+    let bought: string[];
     try {
       await db.setFoodStart(foodStart);
+      bought = await db.boughtFirstShops();
     } catch {
       setFailed(true);
       return;
     }
+    // The first shop is still to come, and food for another start is already at home.
+    const again = foodStart !== LATER && foodStart > now && bought.some((monday) => monday !== foodStart);
     setData((d) => d && { ...d, foodStart });
     setViews({ week: null, shopping: null });
     setChanging(null);
-    setMessage(savedText(foodStart, todayIso(new Date())));
+    setMessage(savedText(foodStart, now, beforeWeekend) + (again ? ' The shopping list is a new one. Use first what you already bought.' : ''));
     setFresh((n) => n + 1);
   };
   const reloadChanges = async () => {
@@ -132,7 +137,17 @@ export function App() {
     if (question) {
       return {
         title: label,
-        content: <FoodStartCard key={`${tab}-${question}`} today={today} first={question} onAnswer={(v) => void answer(v)} onCancel={changing ? () => openQuestion(null) : undefined} />,
+        content: (
+          <FoodStartCard
+            key={`${tab}-${question}`}
+            today={today}
+            first={question}
+            stored={foodStart}
+            weekendHelp={tab === 'shopping' && foodStart === LATER ? 'There is no list yet. It comes when you choose your start weekend.' : undefined}
+            onAnswer={(v, beforeWeekend) => void answer(v, beforeWeekend)}
+            onCancel={changing ? () => openQuestion(null) : undefined}
+          />
+        ),
       };
     }
     if (tab === 'settings') {
@@ -177,7 +192,7 @@ export function App() {
         content: (
           <>
             {weekSwitch}
-            <ShoppingTab key={shownN} n={shownN} level={level} today={today} start={monday} weekSwitch={canShowNext} />
+            <ShoppingTab key={shownN} n={shownN} level={level} today={today} start={monday} />
           </>
         ),
       };
@@ -185,13 +200,14 @@ export function App() {
 
     // The start did not happen: ask for another weekend, or, when none is left, that is the answer.
     const notStarted = () => (weekendsLeft ? openQuestion('weekend') : void answer(LATER));
+    const first = monday === weekStartOf(shownN);
     return {
       title: showingNext ? 'Next week' : label,
       content: (
         <>
           {weekSwitch}
           {eatsOn(shownN) ? (
-            <WeekTab key={shownN} n={shownN} today={today} level={level} stepKcal={STEP_KCAL} onNotStarted={!showingNext && monday === weekStartOf(shownN) ? notStarted : undefined} />
+            <WeekTab key={shownN} n={shownN} today={today} level={level} stepKcal={STEP_KCAL} first={first} onNotStarted={first && !showingNext ? notStarted : undefined} />
           ) : (
             <BeforeFood
               key={shownN}

@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { LATER, possibleMondays, startWeekends, type FoodStart } from '../domain/foodStart';
+import { LATER, startedWeekends, startWeekends, type FoodStart, type StartWeekend } from '../domain/foodStart';
 import { PLAN, PLAN_START } from '../domain/plan';
-import { formatDayLong, formatWeekend } from './format';
+import { formatWeekend } from './format';
 
 export type Question = 'cooking' | 'weekend';
 
@@ -10,7 +10,12 @@ type Props = {
   today: string;
   /** The question to begin with: whether the food has started, or which weekend it will. */
   first: Question;
-  onAnswer: (v: FoodStart) => void;
+  /** The answer so far: "I don't know yet" is not offered again to who said it already. */
+  stored: FoodStart | null;
+  /** The line under "which weekend", when the screen has to say something of its own there. */
+  weekendHelp?: string;
+  /** `beforeWeekend`: the answer was "Before that", so an unknown weekend before this one (its Saturday). */
+  onAnswer: (v: FoodStart, beforeWeekend?: string) => void;
   /** Set when a stored answer is being changed: then there is a way back without a change. */
   onCancel?: () => void;
 };
@@ -19,16 +24,17 @@ type Props = {
 const SETTLE_MS = 400;
 
 /**
- * When does the food start? One question at a time, each alone on its screen. "Yes" asks for the
- * Monday (or takes it, when only one is possible), "Not yet" for the weekend.
+ * When does the food start? One question at a time, each alone on its screen. Both "Yes" and "Not yet"
+ * ask for a weekend, because that is what a person remembers and plans: the one the first shop was on,
+ * or the one it will be on.
  */
-export function FoodStartCard({ today, first, onAnswer, onCancel }: Props) {
-  const [step, setStep] = useState<Question | 'monday'>(first);
+export function FoodStartCard({ today, first, stored, weekendHelp = PLAN.foodStart.weekendHelp, onAnswer, onCancel }: Props) {
+  const [step, setStep] = useState<Question | 'started'>(first);
   const [settled, setSettled] = useState(true);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
-  const go = (next: Question | 'monday') => {
+  const go = (next: Question | 'started') => {
     moved.current = true;
     setSettled(false);
     setStep(next);
@@ -46,8 +52,8 @@ export function FoodStartCard({ today, first, onAnswer, onCancel }: Props) {
   }, [settled]);
 
   const texts = PLAN.foodStart;
-  const { mondays, earlier } = possibleMondays(today);
-  const weekends = startWeekends(today);
+  const started = startedWeekends(today);
+  const coming = startWeekends(today);
   const back = step === first ? onCancel : () => go(first);
 
   const answer = (label: ComponentChildren, onClick: () => void) => (
@@ -60,39 +66,39 @@ export function FoodStartCard({ today, first, onAnswer, onCancel }: Props) {
       {label}
     </button>
   );
+  const weekend = (w: StartWeekend) =>
+    answer(
+      <>
+        {w.now && 'This weekend, '}
+        <span class="keep">{formatWeekend(w.saturday)}</span>
+      </>,
+      () => onAnswer(w.monday),
+    );
 
   return (
     <section class="question" data-testid="food-question" aria-labelledby="food-question">
       <h2 id="food-question" ref={heading} tabIndex={-1}>
-        {step === 'cooking' ? texts.question : step === 'monday' ? 'When did you start?' : texts.chooseWeekend}
+        {step === 'cooking' ? texts.question : step === 'started' ? 'When did you start?' : texts.chooseWeekend}
       </h2>
-      {step === 'monday' && <p>Pick your first Monday with the plan's food.</p>}
-      {step === 'weekend' && <p>{texts.midWeek}</p>}
+      {step === 'started' && <p>Pick the weekend you shopped and cooked for the first time.</p>}
+      {step === 'weekend' && <p>{weekendHelp}</p>}
       <div class="question-answers">
         {step === 'cooking' && (
           <>
-            {answer(texts.choices.started, () => (mondays.length > 1 ? go('monday') : onAnswer(mondays[0]!)))}
-            {answer(texts.choices.notStarted, () => (weekends.length > 0 ? go('weekend') : onAnswer(LATER)))}
+            {answer(texts.choices.started, () => go('started'))}
+            {answer(texts.choices.notStarted, () => (coming.length > 0 ? go('weekend') : onAnswer(LATER)))}
           </>
         )}
-        {step === 'monday' && (
+        {step === 'started' && (
           <>
-            {mondays.map((m) => answer(formatDayLong(m), () => onAnswer(m)))}
-            {earlier && answer('Before that', () => onAnswer(PLAN_START))}
+            {started.weekends.map(weekend)}
+            {started.earlier && answer('Before that', () => onAnswer(PLAN_START, started.weekends.at(-1)!.saturday))}
           </>
         )}
         {step === 'weekend' && (
           <>
-            {weekends.map((w) =>
-              answer(
-                <>
-                  {w.now && 'This weekend, '}
-                  <span class="keep">{formatWeekend(w.saturday)}</span>
-                </>,
-                () => onAnswer(w.monday),
-              ),
-            )}
-            {other("I don't know yet", () => onAnswer(LATER))}
+            {coming.map(weekend)}
+            {stored !== LATER && other("I don't know yet", () => onAnswer(LATER))}
           </>
         )}
         {back && other('Go back', back)}

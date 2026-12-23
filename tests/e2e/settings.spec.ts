@@ -20,7 +20,7 @@ test('targets are read-only, from the plan', async ({ page }) => {
 
 test('Food start says the current answer, for every answer', async ({ page }) => {
   for (const [start, text] of [
-    [null, 'You have not answered yet.'],
+    [null, "The app does not know yet if you cook the plan's food."],
     ['later', 'You have not chosen a start weekend yet.'],
     ['2027-01-04', 'Your food starts on Monday 4 January.'],
     ['2026-12-28', 'Your food started on Monday 28 December.'],
@@ -49,7 +49,7 @@ test('changing it asks the first question again, alone; "Go back" changes nothin
   await page.getByRole('button', CHANGE).click();
   await question(page).getByRole('button', { name: 'Not yet' }).click();
   await question(page).getByRole('button', { name: is('9 and 10 January') }).click();
-  await expect(page.getByRole('status')).toHaveText('Saved. Your food starts on Monday 11 January.');
+  await expect(page.getByRole('status')).toHaveText('Saved: 9 and 10 January. Your food starts on Monday 11 January.');
   await expect(answer(page)).toHaveText('Your food starts on Monday 11 January.');
   await tab(page, 'This week').click();
   await expect(page.getByTestId('before-you-start')).toBeVisible();

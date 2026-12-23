@@ -39,13 +39,18 @@ export type Pot = {
   steps: string[];
 };
 
-/** A line of a shop: `text` is the plan's own words, `needGrams` the amount the plan needs. */
-export type ShopLineJson = { ingredientId: string; name: string; needGrams: number; text: string[] };
+/**
+ * A line of a shop: `text` is the plan's own words, `needGrams` the amount the plan needs. `buy` is what
+ * to buy for exactly that amount (`unit` and `size` name one pack), `hint` what else to know about it.
+ */
+/** A line of a shopping list; `product` is its Swedish name in the store, as it stands in `text`. */
+export type ShopLineJson = { ingredientId: string; name: string; needGrams: number; text: string[]; buy?: { unit?: string; size?: string }; product?: string; hint?: string };
 export type SectionJson = { section: string; lines: ShopLineJson[] };
 /** What each eat less / eat more step changes on one shop's list, in grams per ingredient. */
 export type StepGrams = Record<'less' | 'more', { step: number; grams: Record<string, number> }[]>;
 export type ShopJson = { shop: 1 | 2; when: string; for: string; weight: string; note?: string; stepGrams: StepGrams; sections: SectionJson[] };
-type TripJson = { part: 1 | 2; day: 'sat' | 'sun'; kg: number; note: string; sections: SectionJson[] };
+/** A trip of the first shop: `note` is for before the shop, `atHome` for after it. */
+type TripJson = { part: 1 | 2; day: 'sat' | 'sun'; kg: number; note?: string; atHome: string; sections: SectionJson[] };
 type FirstShopJson = { intro: string[]; parts: TripJson[]; spices: string[]; productNotes: string[] };
 
 /** A day of the last days: as a plan day, with its date and, on midsommarafton, the celebration dinner. */
@@ -71,8 +76,16 @@ type PlanJson = {
   };
   lastDays: LastDaysJson;
   checks: { text: string[] };
-  /** The texts for somebody who has not started with the food yet. */
-  foodStart: { question: string; choices: { started: string; notStarted: string }; notStarted: string[]; chooseWeekend: string; midWeek: string; checks: string; heavyShop: string };
+  /** The texts for a start with the food; `getBefore` is what to have at home before each first day. */
+  foodStart: {
+    question: string;
+    choices: { started: string; notStarted: string };
+    getBefore: { day: 'sun' | 'mon' | 'wed'; things: string }[];
+    chooseWeekend: string;
+    weekendHelp: string;
+    checks: string;
+    heavyShop: string;
+  };
 };
 
 export const PLAN = planJson as unknown as PlanJson;

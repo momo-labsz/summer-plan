@@ -1,5 +1,5 @@
 import ingredientsJson from '../data/ingredients.json';
-import { addDays } from './dates';
+import { addDays, weekdayIndex } from './dates';
 import { LAST_DAYS, LAST_WEEK, letterOf, PLAN, PLAN_START, planWeekOf, weekStartOf, type SectionJson, type ShopJson, type ShopLineJson, type StepGrams, type WeekLetter } from './plan';
 import type { StepLevel } from './steps';
 import type { Ingredient } from './types';
@@ -26,7 +26,9 @@ export type ShopView = {
   /** The plan's sentence about the weight; a trip has only its kg. */
   weight?: string;
   kg?: number;
+  /** What to know before the shop, and what to do with the food after it. */
   note?: string;
+  atHome?: string;
   /** A trip has its own spices and product notes; the other shops share their week's. */
   spices?: string[];
   productNotes?: string[];
@@ -93,6 +95,7 @@ export function firstShop(monday: string): { letter: WeekLetter; intro: string[]
       beforeWeek: true,
       kg: p.kg,
       note: p.note,
+      atHome: p.atHome,
       spices: json.spices,
       productNotes: json.productNotes,
       // The plan has no step numbers for these lists.
@@ -103,8 +106,9 @@ export function firstShop(monday: string): { letter: WeekLetter; intro: string[]
 
 /**
  * The shops of plan week n, as the JSON lists them, for food from the Monday `start`. In the first
- * food week the two trips of the first shop stand in for shop 1. Food from 21 December was bought with
- * an older list, so that week has only shop 2. The last days have their own two lists.
+ * food week the two trips of the first shop stand in for shop 1, and shop 2 names the spices they did
+ * not have. Food from 21 December was bought with an older list, so that week has only shop 2. The
+ * last days have their own two lists.
  */
 export function weekShops(n: number, level: StepLevel, start: string): ShopView[] {
   const monday = weekStartOf(n);
@@ -112,7 +116,19 @@ export function weekShops(n: number, level: StepLevel, start: string): ShopView[
   const letter = letterOf(n);
   const [shop1, shop2] = PLAN.shopping.weeks[letter].shops.map((s) => shopView(`${letter}-${s.shop}`, s, monday, level)) as [ShopView, ShopView];
   if (monday !== start) return [shop1, shop2];
-  return start === PLAN_START ? [shop2] : [...firstShop(start).trips, shop2];
+  if (start === PLAN_START) return [shop2];
+  const { trips } = firstShop(start);
+  const missing = (all: string[], had: string[]) => all.filter((x) => !had.includes(x));
+  const week = PLAN.shopping.weeks[letter];
+  return [...trips, { ...shop2, spices: missing(week.spices, trips[0]!.spices!), productNotes: missing(week.productNotes, trips[0]!.productNotes!) }];
+}
+
+/** The shop that falls on a date: shop 2 on Wednesday, the next week's shop 1 on Saturday. Its key, or null. */
+export function shopOn(date: string): string | null {
+  const day = weekdayIndex(date);
+  if (day !== 2 && day !== 5) return null;
+  const week = planWeekOf(day === 5 ? addDays(date, 2) : date);
+  return week.kind === 'week' ? `${week.n === LAST_WEEK ? 'last' : week.letter}-${day === 5 ? 1 : 2}` : null;
 }
 
 /** "600 g" under 1 kg, "1,2 kg" from 1 kg up (Swedish decimal comma). */

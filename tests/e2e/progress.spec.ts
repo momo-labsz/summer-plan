@@ -78,6 +78,10 @@ test('without a start no check counts, and Progress says what is missing', async
   await openAt(page, '2026-12-30T09:00:00+01:00', 'later');
   await tab(page, 'Progress').click();
   expect(await shown(counting(page).locator('p'))).toEqual(['No check counts yet: your food has not started.', F.checks]);
+  // With no start weekend left nothing is still to come, so no "yet".
+  await openAt(page, '2027-06-14T09:00:00+02:00', 'later');
+  await tab(page, 'Progress').click();
+  expect(await shown(counting(page).locator('p'))).toEqual(['No check counts: your food has not started.', F.checks]);
 });
 
 test('food from 7 or 14 June: no check is left that counts', async ({ page }) => {
@@ -102,16 +106,16 @@ test('a big loss in the first food week is information only: no "eat more"; the 
 });
 
 test('a check without enough weigh-ins: nothing changes; only a counting check starts its count again', async ({ page }) => {
+  const INFORMATION_ONLY = 'No result: too few weigh-ins. It was information only, so nothing changes.';
   await openAt(page, '2027-01-03T10:00:00+01:00'); // check 1, information only
   await tab(page, 'Progress').click();
-  await expect(latest(page)).toContainText('Not enough weigh-ins: each of the two weeks needs at least 4. Nothing changes.');
+  await expect(latest(page)).toContainText(INFORMATION_ONLY);
   await laterAt(page, '2027-01-17T10:00:00+01:00'); // check 2 counts for food from 21 December
   await tab(page, 'Progress').click();
-  await expect(latest(page)).toContainText('Nothing changes, and the count of low checks starts again.');
+  await expect(latest(page)).toContainText('Not enough weigh-ins: each of the two weeks needs at least 4. Nothing changes, and the count of low checks starts again.');
   await openAt(page, '2027-01-17T10:00:00+01:00', '2027-01-11'); // but not for food from 11 January
   await tab(page, 'Progress').click();
-  await expect(latest(page)).toContainText('Not enough weigh-ins: each of the two weeks needs at least 4. Nothing changes.');
-  await expect(latest(page)).not.toContainText('starts again');
+  await expect(latest(page)).toContainText(INFORMATION_ONLY);
 });
 
 test('a change that is already applied stays when the food start moves later, and the check says so', async ({ page }) => {
@@ -124,11 +128,34 @@ test('a change that is already applied stays when the food start moves later, an
   await tab(page, 'Settings').click();
   await page.getByRole('button', { name: 'Change my food start' }).click();
   await question(page).getByRole('button', { name: 'Yes' }).click();
-  await question(page).getByRole('button', { name: is('Monday 11 January') }).click();
+  await question(page).getByRole('button', { name: is('9 and 10 January') }).click();
   await tab(page, 'Progress').click();
   await expect(latest(page)).toContainText('You lost 1,50 kg a week. Information only: nothing changes.');
   await expect(latest(page)).toContainText('The change you applied at this check stays: eat more, step 1.');
   await expect(page.getByTestId('steps-in-use')).toContainText('Eat more, step 1');
+});
+
+test('a change in use is never called "nothing changes yet" alone, also when its check still counts', async ({ page }) => {
+  await openAt(page, '2027-01-31T09:00:00+01:00'); // check 3: the second low one, for food from 21 December
+  await idbPutAll(page, 'weights', ([[1, 80], [2, 79.5], [3, 79.4], [4, 79.3], [5, 79.25], [6, 79.15]] as const).flatMap(([w, kg]) => week(w, kg)));
+  await laterAt(page, '2027-01-31T09:30:00+01:00');
+  await tab(page, 'Progress').click();
+  await page.getByRole('button', { name: 'Apply: eat less, step 1' }).click();
+  await expect(page.getByTestId('steps-in-use')).toBeVisible();
+  // As the rule asked for it: no more to say.
+  await tab(page, 'Settings').click();
+  await tab(page, 'Progress').click();
+  await expect(latest(page)).toContainText('You applied this change.');
+  // The start is put right to a week later: check 2 is information only now, so check 3 is the first low one.
+  await tab(page, 'Settings').click();
+  await page.getByRole('button', { name: 'Change my food start' }).click();
+  await question(page).getByRole('button', { name: 'Yes' }).click();
+  await question(page).getByRole('button', { name: is('2 and 3 January') }).click();
+  await tab(page, 'Progress').click();
+  await expect(latest(page)).toContainText('The first low check: nothing changes yet.');
+  await expect(latest(page)).toContainText('The change you applied at this check stays: eat less, step 1.');
+  await expect(latest(page)).not.toContainText('You applied this change.');
+  await expect(page.getByRole('button', { name: 'Undo: eat less, step 1' })).toBeVisible();
 });
 
 // ---------- apply and undo ----------

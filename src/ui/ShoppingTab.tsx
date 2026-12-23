@@ -1,95 +1,98 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { addDays } from '../domain/dates';
+import { thingsToGet } from '../domain/foodStart';
 import { LAST_WEEK, letterOf, PLAN, PLAN_START, weekStartOf } from '../domain/plan';
 import { firstShop, formatAmount, lineStatus, weekShops, type ShopLineView, type ShopView } from '../domain/shopping';
 import type { StepLevel } from '../domain/steps';
-import * as db from '../storage/db';
+import { getText } from './foodText';
 import { formatDayLong, formatShopDays, readable } from './format';
-import { planWords } from './shopText';
+import { atHomeText, isForSunday, lineWords, shopName } from './shopText';
+import { useShopTicks, type Ticks, type ToggleLine } from './useShopTicks';
 
-function stepWords(line: ShopLineView): string | null {
-  if (line.fromStep) return `For your change: buy ${formatAmount(line.deltaGrams)}.`;
-  if (line.deltaGrams === 0) return null;
-  const change = line.deltaGrams < 0 ? `${formatAmount(-line.deltaGrams)} less` : `${formatAmount(line.deltaGrams)} more`;
-  return `Your change: ${change}. Need now: ${formatAmount(line.nowGrams)}.`;
-}
+const statusOf = (line: ShopLineView, ticks: Ticks) => lineStatus(line.nowGrams, line.ingredientId in ticks, ticks[line.ingredientId]);
+const linesOf = (shop: ShopView) => shop.sections.flatMap((s) => s.lines);
 
-function Line({ line, ticked, onToggle, showPrices }: { line: ShopLineView; ticked: number | undefined; onToggle: (l: ShopLineView, on: boolean) => Promise<void>; showPrices: boolean }) {
-  const status = lineStatus(line.nowGrams, ticked !== undefined, ticked);
-  const words = planWords(line);
-  const change = stepWords(line);
-  const amountText = status.moreGrams > 0 ? `${formatAmount(status.moreGrams)} more` : formatAmount(line.nowGrams);
+/** Frozen chicken bought on the start Sunday does not thaw by the evening. */
+const FRESH = 'Buying it today? Take it fresh, not frozen.';
+
+type LineProps = {
+  line: ShopLineView;
+  ticks: Ticks;
+  onToggle: (line: ShopLineView, on: boolean, row: Element) => void;
+  showPrices: boolean;
+  /** It is the start Sunday, and this trip was for yesterday. */
+  lateTrip: boolean;
+};
+
+/**
+ * One line: its name, in bold what to buy, and the rest under it. In the basket it folds to that struck
+ * through line; only where the food goes at home stays, because at home everything is ticked.
+ */
+function Line({ line, ticks, onToggle, showPrices, lateTrip }: LineProps) {
+  const { done, moreGrams } = statusOf(line, ticks);
+  const words = lineWords(line);
+  const buy = moreGrams > 0 ? `${formatAmount(moreGrams)} more` : words.bold;
+  const atHome = atHomeText(line);
+  const open = lateTrip && isForSunday(line) ? words.small.map((t) => (t === atHome ? FRESH : t)) : words.small;
+  const under = done ? (atHome ? [atHome] : []) : open;
   return (
     <li class="shop-line" data-testid="shop-line">
-      <label class={`tick-row${status.done ? ' is-ticked' : ''}`}>
+      <label class={`tick-row${done ? ' is-ticked' : ''}`}>
         <input
           type="checkbox"
-          checked={status.done}
+          checked={done}
           data-ingredient={line.ingredientId}
-          aria-label={`${line.name}, ${amountText}`}
-          onChange={(e) => void onToggle(line, (e.currentTarget as HTMLInputElement).checked)}
+          aria-label={`${line.name}, ${buy}`}
+          onChange={(e) => onToggle(line, e.currentTarget.checked, e.currentTarget.closest('label')!)}
         />
         <span class="tick-text">
           <span class="tick-name" lang="sv">
             {readable(line.name)}
           </span>
-          <span class="tick-amount">{amountText}</span>
+          <span class="tick-amount">{readable(buy)}</span>
         </span>
       </label>
-      <div class="line-details">
-        {!line.fromStep && <p>{readable(words.buy)}</p>}
-        {change && <p class="meal-note">{change}</p>}
-        {words.details.map((d) => (
-          <p lang="sv">{readable(d)}</p>
-        ))}
-        {showPrices && words.price && <p>Price: {readable(words.price)}</p>}
-      </div>
+      {under.length > 0 && (
+        <div class="line-details">
+          {under.map((t) => (
+            <p lang={line.product && t.includes(line.product) ? 'sv' : undefined}>{readable(t)}</p>
+          ))}
+          {!done && showPrices && words.price && <p>Price: {readable(words.price)}</p>}
+        </div>
+      )}
     </li>
   );
 }
 
-/** A shop with its day: "Shop 1, Sat 2 or Sun 3 Jan", "Trip 1, Sat 2 Jan", "Last shop 2, Wed 23 Jun". */
-function headingName(shop: ShopView): string {
-  const [list, n] = shop.key.split('-') as [string, string];
-  const name = { first: 'Trip', last: 'Last shop' }[list] ?? 'Shop';
-  return `${name} ${n}, ${formatShopDays(shop.days)}`;
-}
-
 type ShopProps = {
   shop: ShopView;
-  /** The Monday of its week: names its ticks. */
-  monday: string;
+  /** Its ticks, or null while they are read. */
+  ticks: Ticks | null;
+  onToggle: ToggleLine;
   showPrices: boolean;
   /** What to know before shopping, open above the list. */
   notes: string[];
-  /** Behind: it waits closed, with only its heading. */
-  past?: boolean;
-  /** One more line for "About this shop". */
-  about?: string;
+  /** What else to buy at this shop ("Before Sunday 3 January, get ..."). */
+  things?: string[];
+  /** What to do with the food at home. */
+  atHome?: string;
+  /** The lines of "About this shop". */
+  about?: string[];
+  /** Not for now: it waits closed, with its heading and these words. */
+  closed?: string;
+  lateTrip?: boolean;
 };
 
-/** One shop: its day, what to know before you go, and the list. */
-function Shop({ shop, monday, showPrices, notes, past = false, about }: ShopProps) {
-  const [ticks, setTicks] = useState<Record<string, number> | null>(null);
-  useEffect(() => {
-    db.getShopTicks(monday, shop.key).then(setTicks);
-  }, [monday, shop.key]);
-
-  const lines = shop.sections.flatMap((s) => s.lines);
-  const toggle = async (line: ShopLineView, on: boolean) => {
-    // The tick is saved first, then shown, so what the screen shows is what is stored.
-    await db.setShopTick(monday, shop.key, line.ingredientId, on, line.nowGrams);
-    setTicks((t) => {
-      const next = { ...(t ?? {}) };
-      if (on) next[line.ingredientId] = line.nowGrams;
-      else delete next[line.ingredientId];
-      return next;
-    });
-  };
-  const done = ticks ? lines.filter((l) => lineStatus(l.nowGrams, ticks[l.ingredientId] !== undefined, ticks[l.ingredientId]).done).length : 0;
+/** One shop: its day, what to know before you go, the list, and what comes after the last product. */
+function Shop({ shop, ticks, onToggle, showPrices, notes, things = [], atHome, about = [], closed, lateTrip = false }: ShopProps) {
+  const lines = linesOf(shop);
+  const done = ticks ? lines.filter((l) => statusOf(l, ticks).done).length : 0;
   const headingId = `shop-${shop.key}`;
-
-  const heading = <h2 id={headingId}>{readable(`${headingName(shop)}: ${done} of ${lines.length} in the basket`)}</h2>;
+  const heading = (
+    <h2 id={headingId} tabIndex={-1}>
+      {readable(`${shopName(shop.key)}, ${formatShopDays(shop.days)}: ${done} of ${lines.length} in the basket`)}
+    </h2>
+  );
   const body = (
     <>
       {notes.map((t) => (
@@ -97,37 +100,51 @@ function Shop({ shop, monday, showPrices, notes, past = false, about }: ShopProp
           {readable(t)}
         </p>
       ))}
+      <p class="shop-minus">Minus what you have at home.</p>
       {ticks &&
         shop.sections.map((sec) => (
           <section class="shop-section" aria-label={sec.section}>
             <h3>{sec.section}</h3>
             <ul class="tick-list">
               {sec.lines.map((l) => (
-                <Line key={l.ingredientId} line={l} ticked={ticks[l.ingredientId]} onToggle={toggle} showPrices={showPrices} />
+                <Line key={l.ingredientId} line={l} ticks={ticks} onToggle={(line, on, row) => void onToggle(shop.key, line, on, row)} showPrices={showPrices} lateTrip={lateTrip} />
               ))}
             </ul>
           </section>
         ))}
       {shop.spices && <Spices heading="h3" title="Spices" lead="Buy only what is missing: " spices={shop.spices} productNotes={shop.productNotes ?? []} />}
+      {things.length > 0 && (
+        <section class="shop-section" aria-label="Things to get">
+          <h3>Things to get</h3>
+          {things.map((t) => (
+            <p>{readable(t)}</p>
+          ))}
+        </section>
+      )}
+      {atHome && (
+        <section class="shop-section" aria-label="When you are home">
+          <h3>When you are home</h3>
+          <p>{readable(atHome)}</p>
+        </section>
+      )}
       {/* Planning, not needed in the aisle: it follows under the list. */}
-      {shop.when && (
+      {about.length > 0 && (
         <details class="shop-about">
           <summary>About this shop</summary>
-          <p>When: {readable(shop.when)}</p>
-          <p>For {readable(shop.for!)}</p>
-          <p>Weight: {readable(shop.weight!)}</p>
-          {about && <p>{readable(about)}</p>}
+          {about.map((t) => (
+            <p>{readable(t)}</p>
+          ))}
         </details>
       )}
     </>
   );
-  if (past) {
+  if (closed) {
     return (
-      <details class="shop-past" data-testid={`shop-${shop.key}`}>
+      <details class="shop-closed" data-testid={`shop-${shop.key}`}>
         <summary>
           {heading}
-          <span class="shop-past-show">Before this week. Show the list</span>
-          <span class="shop-past-hide">Hide the list</span>
+          <span class="shop-closed-show">{closed} Show the list</span>
+          <span class="shop-closed-hide">Hide the list</span>
         </summary>
         <div class="shop">{body}</div>
       </details>
@@ -181,65 +198,109 @@ const LABELS = <p class="note">Always check labels for fish and shellfish.</p>;
 export function FirstShopTab({ monday, today }: { monday: string; today: string }) {
   const [showPrices, setShowPrices] = useState(false);
   const { intro, trips } = firstShop(monday);
+  const [ticks, toggle] = useShopTicks(monday, trips.map((t) => t.key));
   // On Sunday trip 2 is next; trip 1 stays open, because both trips fit in one day.
   const sunday = today === addDays(monday, -1);
-  const ordered = sunday ? [...trips].reverse() : trips;
-  // Bought on Sunday, frozen chicken does not thaw by the evening: the plan's line for that day.
-  const allOnSunday = intro.filter((t) => t.startsWith('Only Sunday free?'));
+  const startWeekend = sunday || today === addDays(monday, -2);
+  const trip1Open = sunday && ticks && linesOf(trips[0]!).some((l) => !statusOf(l, ticks['first-1']!).done);
+  const things = thingsToGet(monday, today).map(getText);
+  const goToTrip1 = () => {
+    const heading = document.getElementById('shop-first-1')!;
+    heading.scrollIntoView({ block: 'start' });
+    heading.focus({ preventScroll: true });
+  };
+  const about = (
+    <details class="shop-about" data-testid="about-first-shop">
+      <summary>About the first shop</summary>
+      {intro.map((t) => (
+        <p>{readable(t)}</p>
+      ))}
+    </details>
+  );
   return (
     <>
       {LABELS}
-      <details class="shop-about" data-testid="about-first-shop">
-        <summary>About the first shop</summary>
-        {intro.map((t) => (
-          <p>{readable(t)}</p>
-        ))}
-      </details>
-      {ordered.map((s) => (
-        <Shop key={s.key} shop={s} monday={monday} showPrices={showPrices} notes={sunday && s.key === 'first-1' ? allOnSunday : [s.note!]} />
-      ))}
+      {trip1Open && (
+        <section data-testid="trip-1-open" aria-label="Trip 1">
+          <p>Trip 1 not done? Do it today too.</p>
+          <button type="button" class="btn btn-secondary btn-wide" onClick={goToTrip1}>
+            Go to trip 1
+          </button>
+        </section>
+      )}
+      {/* Planning comes first; in the store, on the start weekend, the list does. */}
+      {!startWeekend && about}
+      {(sunday ? [...trips].reverse() : trips).map((s) => {
+        // Trip 1 on Sunday: the plan has its own line for that day, and the chicken goes into the pots.
+        const lateTrip = sunday && s.key === 'first-1';
+        return (
+          <Shop
+            key={s.key}
+            shop={s}
+            ticks={ticks && ticks[s.key]!}
+            onToggle={toggle}
+            showPrices={showPrices}
+            notes={lateTrip ? intro.filter((t) => t.startsWith('Only Sunday free?')) : s.note ? [s.note] : []}
+            things={things}
+            atHome={lateTrip ? undefined : s.atHome}
+            closed={!sunday && s.key === 'first-2' ? 'For Sunday.' : undefined}
+            lateTrip={lateTrip}
+          />
+        );
+      })}
+      {startWeekend && about}
       <Prices show={showPrices} onToggle={() => setShowPrices(!showPrices)} />
     </>
   );
 }
 
 /** Shop 1 on 26 and 27 December, after a shop 2 with the older list: that one had no apples for these days. */
-const APPLES = 'Only this time, also buy 3 apples. The old list had them here, the new one has them in shop 2.';
+const APPLES = 'Did you use the old list on 23 December? Then also buy 3 apples here. The new list has them in shop 2.';
 
-type Props = { n: number; level: StepLevel; today: string; /** The first Monday with the plan's food. */ start: string; weekSwitch: boolean };
+type Props = { n: number; level: StepLevel; today: string; /** The first Monday with the plan's food. */ start: string };
 
 /** The shops of a plan week. What was bought before the week waits closed at the end once it has started. */
-export function ShoppingTab({ n, level, today, start, weekSwitch }: Props) {
+export function ShoppingTab({ n, level, today, start }: Props) {
   const [showPrices, setShowPrices] = useState(false);
   const monday = weekStartOf(n);
   const shops = weekShops(n, level, start);
+  const [ticks, toggle] = useShopTicks(monday, shops.map((s) => s.key));
   const isPast = (s: ShopView) => s.beforeWeek && today >= monday;
   const ordered = [...shops.filter((s) => !isPast(s)), ...shops.filter(isPast)];
   const letter = letterOf(n);
   const week = PLAN.shopping.weeks[letter];
+  // In the first food week the lists have the spices themselves.
+  const firstShops = monday === start && start > PLAN_START;
   const notes = (s: ShopView) => [...(s.note ? [s.note] : []), ...(start === PLAN_START && n === 2 && s.beforeWeek ? [APPLES] : [])];
+  const about = (s: ShopView) =>
+    s.when
+      ? [
+          ...(n === LAST_WEEK ? [] : [`Week ${n} of 26, food week ${letter}.`]),
+          `When: ${s.when}`,
+          `For ${s.for}`,
+          `Weight: ${s.weight}`,
+          // After a later start several packs run out in the same week: the lists of the food weeks get heavier.
+          ...(start > PLAN_START && n !== LAST_WEEK ? [PLAN.foodStart.heavyShop] : []),
+        ]
+      : [];
   return (
     <>
-      {/* The week switch (from Friday) and the last shops' own names already say which week it is. */}
-      {!weekSwitch && n !== LAST_WEEK && (
-        <p class="lead">
-          Week {n} ({letter})
-        </p>
-      )}
       {LABELS}
       {ordered.map((s) => (
         <Shop
           key={s.key}
           shop={s}
-          monday={monday}
+          ticks={ticks && ticks[s.key]!}
+          onToggle={toggle}
           showPrices={showPrices}
           notes={notes(s)}
-          past={isPast(s)}
-          // After a later start several packs run out in the same week: the lists of the food weeks get heavier.
-          about={start > PLAN_START && n !== LAST_WEEK ? PLAN.foodStart.heavyShop : undefined}
+          things={firstShops && !isPast(s) ? thingsToGet(start, today).map(getText) : []}
+          atHome={s.atHome}
+          about={about(s)}
+          closed={isPast(s) ? 'Before this week.' : undefined}
         />
       ))}
-      <Spices heading="h2" title="Check you have at home" spices={week.spices} productNotes={week.productNotes} />
+      {!firstShops && <Spices heading="h2" title="Check you have at home" spices={week.spices} productNotes={week.productNotes} />}
       <Prices show={showPrices} onToggle={() => setShowPrices(!showPrices)} />
     </>
   );

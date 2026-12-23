@@ -102,9 +102,9 @@ button, input, select { font: inherit; color: inherit; }
 
 .screen {
   max-width: 40rem;
-  /* At least one screen tall, so a tab's title can always be scrolled to the top (the nav above it
-     scrolls away), also while the content is still loading. */
-  min-height: 100dvh;
+  /* At least one screen under the title, so a tab's title can always be scrolled to the top (the nav
+     above it scrolls away), also while the content is still loading. */
+  min-height: calc(100dvh + var(--space-3));
   margin: 0 auto;
   padding: var(--space-3) var(--gutter) var(--space-4);
   display: flex;
@@ -207,6 +207,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
   background: var(--ok);
   color: var(--bg);
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .meal {
@@ -278,8 +279,7 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 /* ---------- Shopping list ---------- */
 
 .tick-list { list-style: none; margin: 0; padding: 0; }
-/* A shopping line: the checkbox on the left, name and amount on the right; the amount sits next to
-   the name when both fit, and under it at a big font (never under the checkbox). */
+/* A shopping line: the checkbox on the left; on the right its name, and under it in bold what to buy. */
 .tick-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -297,8 +297,8 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
   margin: 0;
   accent-color: var(--ok);
 }
-.tick-text { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
-.tick-amount { font-weight: 700; margin-left: auto; }
+.tick-text { display: flex; flex-direction: column; line-height: 1.3; }
+.tick-amount { font-weight: 700; }
 .tick-row.is-ticked .tick-name,
 .tick-row.is-ticked .tick-amount { text-decoration: line-through; text-decoration-thickness: 0.125rem; }
 
@@ -359,17 +359,19 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 .shop-line .tick-row { border-bottom: 0; }
 /* Under the name, past the checkbox; less on a narrow phone, so long product words still fit. */
 .line-details { display: flex; flex-direction: column; gap: 4px; padding-left: min(40px, 6vw); }
+.shop .shop-section { gap: var(--space-1); }
 .shop .shop-section + .shop-section { margin-top: var(--space-2); }
+.shop-minus { line-height: 1.3; }
 /* An aisle name starts with a thin rule, so at a big font it does not read as part of the shop's heading. */
 .shop-section > h3 { padding-top: 4px; border-top: 2px solid var(--line); }
 
-/* A shop bought before the week: closed at the end, its heading and a "show" link in one tap area. */
-.shop-past { padding-top: var(--space-1); border-top: 4px solid var(--text); }
-.shop-past > summary { display: flex; flex-direction: column; gap: 4px; min-height: var(--tap); cursor: pointer; list-style: none; }
-.shop-past > summary::-webkit-details-marker { display: none; }
-.shop-past-show, .shop-past-hide { color: var(--accent); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
-.shop-past[open] .shop-past-show, .shop-past:not([open]) .shop-past-hide { display: none; }
-.shop-past > .shop { border-top: 0; }
+/* A shop that is not for now: closed, its heading and a "show" link in one tap area. */
+.shop-closed { padding-top: var(--space-1); border-top: 4px solid var(--text); }
+.shop-closed > summary { display: flex; flex-direction: column; gap: 4px; min-height: var(--tap); cursor: pointer; list-style: none; }
+.shop-closed > summary::-webkit-details-marker { display: none; }
+.shop-closed-show, .shop-closed-hide { color: var(--accent); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.shop-closed[open] .shop-closed-show, .shop-closed:not([open]) .shop-closed-hide { display: none; }
+.shop-closed > .shop { border-top: 0; }
 
 .check-latest { display: flex; flex-direction: column; gap: var(--space-1); }
 

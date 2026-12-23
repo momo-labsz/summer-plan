@@ -3,10 +3,13 @@ import { useState } from 'preact/hooks';
 import { gymOn } from '../domain/plan';
 import { formatDayLong, readable } from './format';
 
-/** What a day is, in a few words: its gym routine, then the rest; "Rest day" when there is nothing else. */
-export function dayLabels(date: string, others: string[] = []): string[] {
+/**
+ * What a day is, in a few words: its shop, its gym routine, then the rest ("Cook evening"); "Rest day"
+ * when there is nothing else.
+ */
+export function dayLabels(date: string, shop: string | null = null, rest: string[] = []): string[] {
   const gym = gymOn(date);
-  const labels = [...(gym?.routine ? [`Gym: ${gym.routine}`] : []), ...others];
+  const labels = [...(shop ? [shop] : []), ...(gym?.routine ? [`Gym: ${gym.routine}`] : []), ...rest];
   return labels.length === 0 && gym ? ['Rest day'] : labels;
 }
 
@@ -30,18 +33,16 @@ type Props = {
   date: string;
   today: string;
   labels: string[];
-  /** The words of the folded row, when it has to say more than the open day. */
-  folded?: string[];
   /** What the day holds. A day without anything to open is a plain row, not a button. */
   children?: ComponentChildren;
 };
 
 /** One day: today is open, the other days are rows that open. */
-export function DayFrame({ date, today, labels, folded = labels, children }: Props) {
+export function DayFrame({ date, today, labels, children }: Props) {
   const isToday = date === today;
   const [open, setOpen] = useState(false);
   const bodyId = `day-body-${date}`;
-  const row = folded.map((l, i) => (
+  const row = labels.map((l, i) => (
     <>
       {i > 0 ? ', ' : ''}
       <span lang={labelLang(l)}>{readable(l)}</span>
