@@ -95,3 +95,26 @@ describe('formatNumber: a decimal comma, as the plan writes numbers', () => {
     expect(formatNumber(n)).toBe(text);
   });
 });
+
+import { formatShopDays, formatWeekend } from '../../src/ui/format';
+
+describe('the start weekends and the day of a shop', () => {
+  it('a weekend by its two days', () => {
+    expect(formatWeekend('2026-12-26')).toBe(`26${NB}and 27${NB}December`);
+    expect(formatWeekend('2027-01-02')).toBe(`2${NB}and 3${NB}January`);
+    // No start weekend crosses a month, but the words would still be right.
+    expect(formatWeekend('2027-07-31')).toBe(`31${NB}July and 1${NB}August`);
+  });
+
+  it('a shop on one day, or on Saturday or Sunday', () => {
+    expect(formatShopDays(['2026-12-30'])).toBe(`Wed 30${NB}Dec`);
+    expect(formatShopDays(['2027-01-02', '2027-01-03'])).toBe(`Sat 2 or Sun 3${NB}Jan`);
+    expect(formatShopDays(['2027-07-31', '2027-08-01'])).toBe(`Sat 31${NB}Jul or Sun 1${NB}Aug`);
+  });
+
+  it('kilos round half up, as on paper: a trip of 8,45 kg is about 8,5 kg', () => {
+    expect(formatKg(8.45)).toBe(`8,5${NB}kg`);
+    expect(formatKg(8.44)).toBe(`8,4${NB}kg`);
+    expect(formatKg(8.63)).toBe(`8,6${NB}kg`);
+  });
+});

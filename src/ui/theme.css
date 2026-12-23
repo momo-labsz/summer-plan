@@ -398,3 +398,16 @@ section { display: flex; flex-direction: column; gap: var(--space-2); }
 
 /* After midsommar: the plan's closing lines, with room between them. */
 .after { display: flex; flex-direction: column; gap: var(--space-1); }
+
+/* ---------- when the food starts ---------- */
+
+/* One question at a time: the question is the biggest thing on the screen, its answers are bars over
+   the full width, far enough apart that a thumb hits one. */
+.question { gap: var(--space-2); }
+.question h2 { font-size: max(var(--step-0), min(2.25rem, 10vw)); }
+.question h2:focus { outline: none; }
+.question-answers { display: flex; flex-direction: column; gap: 14px; }
+.question-answers .btn { min-height: 64px; font-size: max(var(--step-0), min(var(--step-1), 7.5vw)); }
+
+/* A day with nothing to open (only the gym): its name, and what it is. */
+.day-row { display: flex; flex-direction: column; padding-bottom: var(--space-1); }

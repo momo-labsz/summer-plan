@@ -4,8 +4,9 @@ import { LAST_DAYS, LAST_WEEK, PLAN, planDay, quickMeal, targetsFor, VALID_FROM,
 import type { StepLevel } from '../domain/steps';
 import type { MealSlot } from '../domain/types';
 import { CookCard } from './CookCard';
+import { DayFrame, dayLabels } from './DayFrame';
 import { INGREDIENT_MAP } from './data';
-import { formatDayLong, formatGrams, formatKcal, formatWeekRange, readable } from './format';
+import { formatGrams, formatKcal, formatWeekRange, readable } from './format';
 
 const SLOT_NAMES: Record<MealSlot, string> = {
   breakfast: 'Breakfast',
@@ -78,7 +79,8 @@ export function QuickMealCard({ meal, date }: { meal: MealView; date: string }) 
   );
 }
 
-function BoxCard({ meal, weekLetter, date }: { meal: MealView; weekLetter: string; date: string }) {
+/** A box of one day: from which pot, and how to get it on the table. */
+export function BoxCard({ meal, weekLetter, date }: { meal: MealView; weekLetter: string; date: string }) {
   const [open, setOpen] = useState(false);
   const info = meal.potInfo!;
   const nextWeeks = !info.id.startsWith(`${weekLetter}-`);
@@ -141,11 +143,6 @@ function DayTotal({ day, targets }: { day: DayView; targets: Targets }) {
   );
 }
 
-/** "Midsommarafton" is Swedish (and one long word that may break at its join); the other badges are English. */
-function badgeLang(badge: string): string | undefined {
-  return badge === 'Midsommarafton' ? 'sv' : undefined;
-}
-
 /**
  * The dinner of midsommarafton, in the plan's own words: its first sentence names the dinner, the rest
  * is the reminder to check every dish.
@@ -162,67 +159,40 @@ function Celebration({ text }: { text: string }) {
 }
 
 function Day({ day, today, targets }: { day: DayView; today: string; targets: Targets }) {
-  const isToday = day.date === today;
-  const [open, setOpen] = useState(isToday);
-  const bodyId = `day-body-${day.date}`;
-  const cookingNextWeek = day.day === 'sun';
-  const badges = [day.gym?.routine ? `Gym: ${day.gym.routine}` : null, day.cooking.length > 0 ? 'Cook evening' : null, day.celebration ? 'Midsommarafton' : null].filter(Boolean) as string[];
+  const labels = dayLabels(day.date, [...(day.cooking.length > 0 ? ['Cook evening'] : []), ...(day.celebration ? ['Midsommarafton'] : [])]);
   return (
-    <section class={`day${isToday ? ' is-today' : ''}`} data-testid="day" aria-labelledby={`day-${day.date}`}>
-      {isToday ? (
-        <div class="day-head">
-          <h2 id={`day-${day.date}`}>Today, {formatDayLong(day.date)}</h2>
-          {badges.map((b) => (
-            <p class="badge" lang={badgeLang(b)}>
-              {readable(b)}
-            </p>
-          ))}
-        </div>
-      ) : (
-        <h2 class="day-toggle-heading">
-          <button type="button" id={`day-${day.date}`} class="day-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
-            <span class="day-toggle-name">{formatDayLong(day.date)}</span>
-            <span class="day-toggle-sub">
-              {badges.length
-                ? badges.map((b, i) => (
-                    <>
-                      {i > 0 ? ', ' : ''}
-                      <span lang={badgeLang(b)}>{readable(b)}</span>
-                    </>
-                  ))
-                : day.gym && 'Rest day'}
-            </span>
-            <span class="day-toggle-icon" aria-hidden="true">
-              {open ? '−' : '+'}
-            </span>
-          </button>
-        </h2>
+    <DayFrame date={day.date} today={today} labels={labels}>
+      {day.thaw.length > 0 && (
+        <p class="note" data-testid="thaw">
+          Today, move to the fridge, in a bowl on the lowest shelf, to thaw for tomorrow's cooking: {readable(day.thaw.join('; '))}.
+        </p>
       )}
-      <div id={bodyId} class="day-body" hidden={!(isToday || open)}>
-        {day.thaw.length > 0 && (
-          <p class="note" data-testid="thaw">
-            Today, move to the fridge, in a bowl on the lowest shelf, to thaw for tomorrow's cooking: {readable(day.thaw.join('; '))}.
-          </p>
-        )}
-        {day.meals.map((m) => (
-          <>
-            {/* Midsommarafton's dinner sits where dinner is in the day: before the evening meal. */}
-            {m.slot === 'evening' && day.celebration && <Celebration text={day.celebration} />}
-            {m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} date={day.date} /> : <QuickMealCard meal={m} date={day.date} />}
-          </>
-        ))}
-        {day.celebration && !day.meals.some((m) => m.slot === 'evening') && <Celebration text={day.celebration} />}
-        {day.cooking.map((pot) => (
-          <CookCard pot={pot} forNextWeek={cookingNextWeek} />
-        ))}
-        <DayTotal day={day} targets={targets} />
-      </div>
-    </section>
+      {day.meals.map((m) => (
+        <>
+          {/* Midsommarafton's dinner sits where dinner is in the day: before the evening meal. */}
+          {m.slot === 'evening' && day.celebration && <Celebration text={day.celebration} />}
+          {m.potInfo ? <BoxCard meal={m} weekLetter={day.weekLetter} date={day.date} /> : <QuickMealCard meal={m} date={day.date} />}
+        </>
+      ))}
+      {day.cooking.map((pot) => (
+        <CookCard pot={pot} forNextWeek={day.day === 'sun'} />
+      ))}
+      <DayTotal day={day} targets={targets} />
+    </DayFrame>
   );
 }
 
-/** One plan week, today first; days before today are folded under "Earlier this week". */
-export function WeekTab({ n, today, level, stepKcal }: { n: number; today: string; level: StepLevel; stepKcal: number }) {
+type Props = {
+  n: number;
+  today: string;
+  level: StepLevel;
+  stepKcal: number;
+  /** In the first food week: the planned start did not happen. */
+  onNotStarted?: () => void;
+};
+
+/** One plan week with the plan's food, today first; days before today are under "Earlier this week". */
+export function WeekTab({ n, today, level, stepKcal, onNotStarted }: Props) {
   const weekStart = weekStartOf(n);
   const length = n === LAST_WEEK ? LAST_DAYS.days.length : 7;
   // The days before validFrom followed an older plan: this file is not right for them.
@@ -261,6 +231,11 @@ export function WeekTab({ n, today, level, stepKcal }: { n: number; today: strin
             <Day key={d.date} day={d} today={today} targets={targets} />
           ))}
         </section>
+      )}
+      {onNotStarted && (
+        <button type="button" class="btn btn-secondary btn-wide" onClick={onNotStarted}>
+          I did not start yet
+        </button>
       )}
     </>
   );

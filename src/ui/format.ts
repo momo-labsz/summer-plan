@@ -29,9 +29,25 @@ export function formatDayShort(date: string): string {
 export function formatWeekRange(weekStart: string, days = 7): string {
   const start = utc(weekStart);
   const end = new Date(start.getTime() + (days - 1) * DAY_MS);
-  const dayMonth = (d: Date) => DAY_MONTH.format(d).replace(' ', NB);
-  if (start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()} to ${dayMonth(end)}`;
-  return `${dayMonth(start)} to ${dayMonth(end)}`;
+  const text = (d: Date) => DAY_MONTH.format(d).replace(' ', NB);
+  if (start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()} to ${text(end)}`;
+  return `${text(start)} to ${text(end)}`;
+}
+
+const sameMonth = (a: string, b: string) => a.slice(0, 7) === b.slice(0, 7);
+const dayMonth = (date: string) => DAY_MONTH.format(utc(date)).replace(' ', NB);
+const nextDay = (date: string) => new Date(utc(date).getTime() + DAY_MS).toISOString().slice(0, 10);
+
+/** A weekend by its Saturday: "26 and 27 December". */
+export function formatWeekend(saturday: string): string {
+  const sunday = nextDay(saturday);
+  return `${sameMonth(saturday, sunday) ? `${utc(saturday).getUTCDate()}${NB}` : `${dayMonth(saturday)} `}and ${dayMonth(sunday)}`;
+}
+
+/** The day of a shop: "Wed 30 Dec", or the two days to choose from: "Sat 2 or Sun 3 Jan". */
+export function formatShopDays(days: string[]): string {
+  const last = days[days.length - 1]!;
+  return days.map((d) => (d !== last && sameMonth(d, last) ? formatDayShort(d).replace(/\u00A0.*$/, '') : formatDayShort(d))).join(' or ');
 }
 
 /** A number with a decimal comma, as the plan writes them: 1.2 -> "1,2". */
@@ -49,9 +65,9 @@ export function formatGrams(g: number): string {
   return `${Math.round(g)}${NB}g`;
 }
 
-/** "79,4 kg" (Swedish decimal comma, like the scale and the shop) */
+/** "79,4 kg" (Swedish decimal comma, like the scale and the shop); 8,45 rounds up to 8,5. */
 export function formatKg(kg: number): string {
-  return `${kg.toFixed(1).replace('.', ',')}${NB}kg`;
+  return `${(Math.round(kg * 10 + 1e-9) / 10).toFixed(1).replace('.', ',')}${NB}kg`;
 }
 
 /** "lost 0,60 kg a week", "gained 0,20 kg a week" */
