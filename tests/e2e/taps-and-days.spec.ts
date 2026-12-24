@@ -147,6 +147,16 @@ test('another day starts at the top with today, wherever the app was left', asyn
   await expect(today(page).locator('.day-body > *').first()).toHaveText('I did not start yet');
 });
 
+test.describe('a phone that holds no files of the app (a private window)', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('another day without internet: the app stays, and shows that day', async ({ page, context }) => {
+    await openAt(page, '2027-01-15T20:00:00+01:00', '2026-12-28');
+    await context.setOffline(true);
+    await comeBack(page, '2027-01-16T08:00:00+01:00');
+    await expect(today(page)).toHaveText(has('Today, Saturday 16 January'));
+  });
+});
+
 test('"Next week" is a look ahead: another day and a new answer show this week again', async ({ page }) => {
   await openAt(page, '2027-01-08T09:00:00+01:00', '2026-12-28'); // Friday
   await page.getByRole('button', { name: 'Next week' }).click();

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -34,13 +34,17 @@ let flapping: boolean;
 let gapAt: string | null;
 /** The server says only then whether there is a new version. */
 let slow: Promise<void>;
+/** This file is still given as version A had it, as a copy on the way that is some minutes old. */
+let oldCopyOf: string | null;
+let oldCopiesGiven: number;
 let server: http.Server;
 let base: string;
 
 test.beforeAll(async ({}, testInfo) => {
   for (const label of ['A', 'B'] as const) {
     versions[label] = path.join(testInfo.project.outputDir, `sw-update-${testInfo.workerIndex}-${label}`);
-    execSync(`npx vite build --outDir "${versions[label]}" --emptyOutDir`, { env: { ...process.env, APP_BUILD: `update-test-${label}` }, stdio: 'ignore' });
+    // Two builds of one project at a time are refused. These have their own folders, so they may.
+    execSync(`npx vite build --bypass-lock --outDir "${versions[label]}" --emptyOutDir`, { env: { ...process.env, APP_BUILD: `update-test-${label}` }, stdio: 'ignore' });
   }
   // A tiny static server under /summer-plan/, whose files can be switched from A to B.
   server = http.createServer(async (req, res) => {
@@ -54,7 +58,8 @@ test.beforeAll(async ({}, testInfo) => {
       res.writeHead(503).end();
       return;
     }
-    const root = versions[online];
+    if (rel === oldCopyOf) oldCopiesGiven++;
+    const root = versions[rel === oldCopyOf ? 'A' : online];
     const file = path.join(root, rel);
     if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404).end();
@@ -77,10 +82,12 @@ async function phoneWithA(page: Page): Promise<string[]> {
   flapping = false;
   gapAt = null;
   slow = Promise.resolve();
+  oldCopyOf = null;
+  oldCopiesGiven = 0;
   const loads: string[] = [];
   page.on('load', () => loads.push(page.url()));
   await page.goto(base);
-  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 20_000 }).toBe(true);
   // The very first opening has nothing to open again.
   await page.waitForTimeout(1000);
   expect(loads).toHaveLength(1);
@@ -96,11 +103,26 @@ async function buildShown(page: Page) {
   return page.getByText(/^App build /).textContent();
 }
 
+/** The new version is there about three seconds after an opening, later on a busy machine. */
+const expectLoads = (count: () => number, n: number) => expect.poll(count, { timeout: 20_000 }).toBe(n);
+
+/** The app is closed and opened again. Returns the version it shows after that many page loads. */
+async function nextOpening(context: BrowserContext, loads: number) {
+  for (const p of context.pages()) await p.close();
+  const page = await context.newPage();
+  let seen = 0;
+  page.on('load', () => seen++);
+  await page.goto(base).catch(() => undefined);
+  await expectLoads(() => seen, loads);
+  await expect(page.getByRole('navigation', { name: 'Main' }), 'the app opens').toBeVisible();
+  return buildShown(page);
+}
+
 test('the first opening after a release shows the new version by itself, and opens again only once', async ({ page }) => {
   const loads = await phoneWithA(page);
   online = 'B';
   await page.goto(base);
-  await expect.poll(() => loads.length).toBe(2);
+  await expectLoads(() => loads.length, 2);
   expect(await buildShown(page)).toBe('App build update-test-B');
   await page.waitForTimeout(1500);
   expect(loads).toHaveLength(2);
@@ -116,19 +138,23 @@ test('while the server gives now the old and now the new version, the app does n
   const loads = await phoneWithA(page);
   flapping = true;
   await page.goto(base);
-  await expect.poll(() => loads.length).toBe(2);
+  await expectLoads(() => loads.length, 2);
   await page.waitForTimeout(3000);
   expect(loads).toHaveLength(2);
   expect(await buildShown(page)).toMatch(/^App build update-test-[AB]$/);
 });
 
-test('a screen in use is not opened again: what is typed stays, and the next opening is the new version', async ({ page, context }) => {
+const PRESS = {
+  'a tap': (button: Locator) => button.click(),
+  'a click without a touch, as from a screen reader': (button: Locator) => button.evaluate((e) => (e as HTMLElement).click()),
+};
+for (const [how, press] of Object.entries(PRESS)) test(`a screen in use is not opened again (${how}): what is typed stays, and the next opening is the new version`, async ({ page, context }) => {
   const loads = await phoneWithA(page);
   let answer = () => {};
   slow = new Promise((r) => (answer = r));
   online = 'B';
   await page.goto(base);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }).click();
+  await press(page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Progress' }));
   await page.getByLabel('Weight in kg').fill('79,4');
   const newWorker = page.evaluate(async () => {
     const old = navigator.serviceWorker.controller;
@@ -143,6 +169,29 @@ test('a screen in use is not opened again: what is typed stays, and the next ope
   const next = await context.newPage();
   await next.goto(base);
   expect(await buildShown(next)).toBe('App build update-test-B');
+});
+
+test('the first tap comes while the new version waits for the answer: the screen is in use all the same', async ({ page }) => {
+  const loads = await phoneWithA(page);
+  let answer = () => {};
+  slow = new Promise((r) => (answer = r));
+  online = 'B';
+  await page.goto(base);
+  const tapped = page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const tap = () => {
+          [...document.querySelectorAll<HTMLElement>('nav button')].find((b) => b.textContent === 'Shopping list')!.click();
+          done();
+        };
+        navigator.serviceWorker.addEventListener('message', () => setTimeout(tap, 50));
+      }),
+  );
+  answer();
+  await tapped;
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shopping list');
+  expect(loads).toHaveLength(1);
 });
 
 /** The app was left open; the phone comes back to it at that time. */
@@ -161,7 +210,7 @@ test('an app that was left open: on the same day nothing moves, and another day 
   // A new version comes in the night. The next morning shows this day, and then the new version by itself.
   online = 'B';
   await comeBack(page, '2027-01-17T08:00:00+01:00');
-  await expect.poll(() => loads.length).toBe(2);
+  await expectLoads(() => loads.length, 2);
   await expect(page.locator('main')).toHaveAttribute('data-today', '2027-01-17');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('This week');
   expect(await buildShown(page)).toBe('App build update-test-B');
@@ -176,30 +225,38 @@ test('an app that was left open: on the same day nothing moves, and another day 
 for (const file of ['refresh-after-update.js', 'index.html']) {
   test(`a gap in the connection at ${file}: the version on the phone stays whole, and the next opening brings the new one`, async ({ page, context }) => {
     await phoneWithA(page);
-    /** The app is closed and opened again. Returns the version it shows after that many page loads. */
-    const nextOpening = async (loads: number) => {
-      for (const p of context.pages()) await p.close();
-      const p = await context.newPage();
-      let seen = 0;
-      p.on('load', () => seen++);
-      await p.goto(base).catch(() => undefined);
-      await expect.poll(() => seen, { timeout: 15_000 }).toBe(loads);
-      await expect(p.getByRole('navigation', { name: 'Main' }), 'the app opens').toBeVisible();
-      return buildShown(p);
-    };
     online = 'B';
     gapAt = file;
     await page.goto(base);
-    await expect.poll(() => gapAt).toBeNull();
+    await expect.poll(() => gapAt, { timeout: 20_000 }).toBeNull();
     await page.waitForTimeout(1500);
     await context.setOffline(true);
-    expect(await nextOpening(1)).toBe('App build update-test-A');
+    expect(await nextOpening(context, 1)).toBe('App build update-test-A');
     await context.setOffline(false);
-    expect(await nextOpening(2)).toBe('App build update-test-B');
+    expect(await nextOpening(context, 2)).toBe('App build update-test-B');
     await context.setOffline(true);
-    expect(await nextOpening(1)).toBe('App build update-test-B');
+    expect(await nextOpening(context, 1)).toBe('App build update-test-B');
   });
 }
+
+// GitHub lets copies of its files stand for ten minutes, so right after a release a phone can get the new
+// sw.js with the old index.html. That page asks for a bundle that is gone: kept, it would be white for good.
+test('the new sw.js comes with an old copy of index.html: the version on the phone stays whole until all of the new one is there', async ({ page, context }) => {
+  await phoneWithA(page);
+  online = 'B';
+  oldCopyOf = 'index.html';
+  await page.goto(base);
+  await expect.poll(() => oldCopiesGiven, { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(1500);
+  expect(await nextOpening(context, 1)).toBe('App build update-test-A');
+  await context.setOffline(true);
+  expect(await nextOpening(context, 1)).toBe('App build update-test-A');
+  await context.setOffline(false);
+  oldCopyOf = null;
+  expect(await nextOpening(context, 2)).toBe('App build update-test-B');
+  await context.setOffline(true);
+  expect(await nextOpening(context, 1)).toBe('App build update-test-B');
+});
 
 test('without a connection the app opens from the phone, before and after a release', async ({ page, context }) => {
   const loads = await phoneWithA(page);
@@ -210,7 +267,7 @@ test('without a connection the app opens from the phone, before and after a rele
   online = 'B';
   loads.length = 0;
   await page.goto(base);
-  await expect.poll(() => loads.length).toBe(2);
+  await expectLoads(() => loads.length, 2);
   await context.setOffline(true);
   await page.goto(base);
   expect(await buildShown(page)).toBe('App build update-test-B');

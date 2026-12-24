@@ -7,9 +7,18 @@ import { App } from './ui/App';
 render(<App />, document.getElementById('app')!);
 
 // A new version opens the screen again (public/refresh-after-update.js), unless somebody is using it:
-// a half typed weight, or the place in the shopping list, would be gone.
+// a half typed weight, or the place in the shopping list, would be gone. It asks, and waits a moment for
+// a "yes", so the first tap counts also when it comes in that moment.
 let inUse = false;
-for (const touch of ['pointerdown', 'keydown']) addEventListener(touch, () => (inUse = true), { capture: true, passive: true });
+let asked: MessagePort | undefined;
+const answer = () => {
+  if (inUse) asked?.postMessage('yes');
+};
+// A screen reader sends only the click.
+for (const use of ['pointerdown', 'keydown', 'click']) {
+  addEventListener(use, () => { inUse = true; answer(); }, { capture: true, passive: true });
+}
 navigator.serviceWorker?.addEventListener('message', (e) => {
-  if (inUse) e.ports[0]?.postMessage('yes');
+  asked = e.ports[0];
+  answer();
 });

@@ -65,7 +65,10 @@ export function App() {
       if (document.visibilityState !== 'visible') return;
       // Another day has come while the app was in the background. That is like a new opening: today on
       // top, nothing left of what was said or asked yesterday, and a new version when there is one.
-      if (shownDay.current && shownDay.current !== todayIso(new Date())) location.replace(import.meta.env.BASE_URL);
+      const anotherDay = shownDay.current !== null && shownDay.current !== todayIso(new Date());
+      // Without internet that needs the files on the phone. A private window has none, and stays open.
+      const canOpen = navigator.onLine || !!navigator.serviceWorker?.controller;
+      if (anotherDay && canOpen) location.replace(import.meta.env.BASE_URL);
       else void reload();
     };
     document.addEventListener('visibilitychange', onVisible);
