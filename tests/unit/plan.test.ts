@@ -244,8 +244,7 @@ describe('the first shop with an eat less or eat more step in use', () => {
     for (const level of [-2, -1, 1, 2] as const) {
       const [trip1, trip2, shop2] = weekShops(3, level, '2027-01-04');
       expect([trip1, trip2]).toEqual(firstShop('2027-01-04', level).trips);
-      const grams = (s: ShopView) => s.sections.map((x) => [x.section, x.lines.map((l) => [l.ingredientId, l.needGrams, l.deltaGrams, l.nowGrams, l.fromStep])]);
-      expect(grams(shop2!)).toEqual(grams(weekShops(3, level, '2026-12-28')[1]!));
+      expect(shop2!.sections).toEqual(weekShops(3, level, '2026-12-28')[1]!.sections);
     }
   });
 });
@@ -313,17 +312,6 @@ describe('the shops of a week', () => {
       expect([...first!.productNotes!, ...shop2!.productNotes!], letter).toEqual(plan.shopping.weeks[letter].productNotes);
     }
     for (const s of [...weekShops(3, 0, '2026-12-28'), ...weekShops(1, 0, PLAN_START)]) expect(s.spices, s.key).toBeUndefined();
-  });
-
-  it('shop 2 of the first food week does not say what is enough in most weeks: the trips leave less than a shop 1', () => {
-    // Trip 2 for week A has 120 g of ham, and that is eaten by Wednesday. "Most weeks only the 200 g
-    // pack: what is left from shop 1 covers the rest" would leave Sunday's evening meal without.
-    for (const [n, start] of [[2, '2026-12-28'], [3, '2027-01-04']] as const) {
-      const texts = (from: string) => weekShops(n, 0, from).at(-1)!.sections.flatMap((s) => s.lines.flatMap((l) => l.text));
-      const mostWeeks = texts(PLAN_START).filter((t) => t.startsWith('Most weeks '));
-      expect(mostWeeks, start).toHaveLength(1);
-      expect(texts(start), start).toEqual(texts(PLAN_START).filter((t) => !mostWeeks.includes(t)));
-    }
   });
 
   it('marks what is bought before the week starts (shop 1, the two trips) apart from shop 2 on Wednesday', () => {

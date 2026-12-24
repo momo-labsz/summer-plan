@@ -129,16 +129,11 @@ export function firstShop(monday: string, level: StepLevel): { letter: WeekLette
   };
 }
 
-/** Without "Most weeks only the 200 g pack: what is left from shop 1 covers the rest." */
-const withoutMostWeeks = (sections: ShopView['sections']): ShopView['sections'] =>
-  sections.map((s) => ({ ...s, lines: s.lines.map((l) => ({ ...l, text: l.text.filter((t) => !t.startsWith('Most weeks ')) })) }));
-
 /**
  * The shops of plan week n, as the JSON lists them, for food from the Monday `start`. In the first
- * food week the two trips of the first shop stand in for shop 1. They leave less for later than a shop
- * 1 does, so shop 2 does not say what is enough in most weeks, and it names the spices they did not
- * have. Food from 21 December was bought with an older list, so that week has only shop 2. The last
- * days have their own two lists.
+ * food week the two trips of the first shop stand in for shop 1, and shop 2 names the spices they did
+ * not have. Food from 21 December was bought with an older list, so that week has only shop 2. The
+ * last days have their own two lists.
  */
 export function weekShops(n: number, level: StepLevel, start: string): ShopView[] {
   const monday = weekStartOf(n);
@@ -150,10 +145,7 @@ export function weekShops(n: number, level: StepLevel, start: string): ShopView[
   const { trips } = firstShop(start, level);
   const missing = (all: string[], had: string[]) => all.filter((x) => !had.includes(x));
   const week = PLAN.shopping.weeks[letter];
-  return [
-    ...trips,
-    { ...shop2, sections: withoutMostWeeks(shop2.sections), spices: missing(week.spices, trips[0]!.spices!), productNotes: missing(week.productNotes, trips[0]!.productNotes!) },
-  ];
+  return [...trips, { ...shop2, spices: missing(week.spices, trips[0]!.spices!), productNotes: missing(week.productNotes, trips[0]!.productNotes!) }];
 }
 
 /** The shop that falls on a date: shop 2 on Wednesday, the next week's shop 1 on Saturday. Its key, or null. */
